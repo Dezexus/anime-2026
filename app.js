@@ -1,0 +1,1326 @@
+{
+const Y = window.YEAR;
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const plural = (n, f) => { const a = Math.abs(n) % 100, b = a % 10; return f[a > 10 && a < 20 ? 2 : b === 1 ? 0 : b >= 2 && b <= 4 ? 1 : 2]; };
+const nf = n => Math.round(n).toLocaleString('ru-RU');
+const MONTHS = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+const MON3 = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+const KINDS = {tv:'TV-сериалы',movie:'Фильмы',ova:'OVA',ona:'ONA',special:'Спешлы',tv_special:'TV-спешлы',music:'Клипы',pv:'Промо',cm:'Реклама'};
+const W = {тайтл:['тайтл','тайтла','тайтлов'],серия:['серия','серии','серий'],час:['час','часа','часов'],день:['день','дня','дней']};
+const T = id => Y.titles[id] || {n:'?', p:null};
+const U = Object.fromEntries(Y.users.map(u => [u.nick, u]));
+const ava = nick => U[nick] ? `<img src="${esc(U[nick].avatar)}" alt="${esc(nick)}" loading="lazy">` : '';
+const poster = (id, cls = 'cover') => { const t = T(id); return t.p ? `<img class="${cls}" src="${esc(t.p)}" alt="${esc(t.n)}" loading="lazy">` : `<img class="${cls}" alt="">`; };
+const fmtDate = d => { const [y, m, dd] = d.split('-'); return `${+dd} ${['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][m - 1]}`; };
+const byHours = [...Y.users].sort((a, b) => b.s.hours - a.s.hours);
+
+/* ---------- обратный отсчёт: перекидные таблички ---------- */
+const target = new Date(Y.year + 1, 0, 1, 0, 0, 0);
+const UNITS = [['d', W.день], ['h', W.час], ['m', ['минута','минуты','минут']], ['s', ['секунда','секунды','секунд']]];
+$('countdown').innerHTML = UNITS.map(([k], i) => `${i ? '<span class="sep" aria-hidden="true">:</span>' : ''}<div class="unit"><b id="cd-${k}">00</b><span id="cd-${k}l"></span></div>`).join('');
+let newYearDone = false;
+function tick() {
+  let ms = target - new Date();
+  if (ms <= 0) {
+    if (!newYearDone) { newYearDone = true; $('intro-cd').textContent = 'уже пробили!'; $('countdown').innerHTML = `<b style="font-family:var(--display);font-size:34px">С Новым ${Y.year + 1}!</b>`; celebrate(); }
+    return;
+  }
+  const v = {d: Math.floor(ms / 864e5), h: Math.floor(ms % 864e5 / 36e5), m: Math.floor(ms % 36e5 / 6e4), s: Math.floor(ms % 6e4 / 1e3)};
+  for (const [k, f] of UNITS) {
+    const el = $('cd-' + k), txt = String(v[k]).padStart(2, '0');
+    if (el.textContent !== txt) { el.textContent = txt; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); }
+    $('cd-' + k + 'l').textContent = plural(v[k], f);
+  }
+  const p2 = n => String(n).padStart(2, '0');
+  $('intro-cd').textContent = `${v.d} ${plural(v.d, W.день)} ${p2(v.h)}:${p2(v.m)}:${p2(v.s)}`;
+}
+function celebrate() { for (let i = 0; i < 6; i++) setTimeout(() => FX.burst(innerWidth * (0.2 + Math.random() * .6), innerHeight * .4, 120), i * 400); }
+tick(); setInterval(tick, 1000);
+
+/* ---------- гирлянда и буквы заголовка ---------- */
+function garland() {
+  const g = $('garland'), w = g.clientWidth, swags = Math.max(2, Math.round(w / 420)), per = 11, sag = w < 600 ? 34 : 46;
+  const cols = ['#e23b2e', '#f1b84b', '#4fd1a5', '#7fb8ff', '#ff8fb1'];
+  let path = '', bulbs = '', n = 0;
+  for (let k = 0; k < swags; k++) {
+    const x0 = k / swags * w, x1 = (k + 1) / swags * w;
+    path += `M${x0},6 Q${(x0 + x1) / 2},${6 + sag * 2} ${x1},6 `;
+    for (let i = 1; i < per; i++) {
+      const t = i / per, x = x0 + (x1 - x0) * t, y = 6 + sag * 4 * t * (1 - t), slope = Math.atan2(sag * 4 * (1 - 2 * t), x1 - x0);
+      bulbs += `<i class="bulb" style="left:${x.toFixed(1)}px;top:${(y + 2).toFixed(1)}px;--c:${cols[n % cols.length]};--d:${(Math.random() * 2).toFixed(2)}s;--t:${(1.4 + Math.random() * 1.4).toFixed(2)}s;--r:${(slope * 57).toFixed(0)}deg"></i>`;
+      n++;
+    }
+  }
+  g.innerHTML = `<svg aria-hidden="true"><path d="${path}" fill="none" stroke="#2b2836" stroke-width="2"/></svg>${bulbs}`;
+}
+garland(); new ResizeObserver(garland).observe($('garland'));
+let ci = 0;
+for (const w of document.querySelectorAll('#h1 .w')) w.innerHTML = [...w.textContent].map(c => `<span class="ch" style="--i:${ci++}">${esc(c)}</span>`).join('');
+document.querySelector('.hero').addEventListener('click', e => { if (!e.target.closest('a,button')) { FX.launchAt(e.clientX, e.clientY); SND.whoosh(true, .5, .012); } });
+FX.onBoom = () => SND.boom(.045);
+const fxBtn = $('fx-toggle');
+const syncFx = () => fxBtn.setAttribute('aria-pressed', FX.enabled);
+fxBtn.onclick = () => { FX.setEnabled(!FX.enabled); syncFx(); };
+if (FX.reduce) fxBtn.hidden = true;
+syncFx();
+
+/* ---------- шапка ---------- */
+const G = Y.group;
+$('hero-scene').innerHTML = Scene.scene({noFront: true, id: 'hero'});
+$('foot-scene').innerHTML = Scene.scene({noFront: true, noMoon: true, id: 'foot'});
+$('foot-hny').textContent = `С Новым ${Y.year + 1} годом!`;
+// обёрточная бумага подарка человека — та же, что под ёлкой
+const wrapSvg = (k, cls = 'wrap') => `<svg class="${cls}" aria-hidden="true"><rect width="100%" height="100%" fill="url(#gp${k % Scene.GIFTS.length})"/></svg>`;
+$('hero-figs').innerHTML = [
+  [nf(G.hours), 'часов аниме на всех'],
+  [nf(G.episodes), 'серий'],
+  [G.unique, `${plural(G.unique, W.тайтл)} без повторов`],
+  [Math.round(G.hours / 24), 'суток, если смотреть без сна'],
+].map(([n, l]) => `<div><div class="fig-n">${esc(n)}</div><div class="fig-l">${esc(l)}</div></div>`).join('');
+
+const wallIds = Object.keys(Y.titles).filter(i => Y.titles[i].p)
+  .map(i => [i, Y.users.filter(u => u.titles.some(r => r.id === i)).length]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+$('wall').innerHTML = [0, 1, 2].map(r => {
+  const ids = wallIds.filter((_, k) => k % 3 === r).slice(0, 26);
+  const imgs = ids.map(i => `<img src="${esc(Y.titles[i].p)}" alt="" loading="lazy">`).join('');
+  return `<div class="wall-row">${imgs}${imgs}</div>`;
+}).join('');
+
+/* ---------- карточки ---------- */
+$('cards').innerHTML = Y.users.map((u, k) => `
+  <button class="card" data-u="${k}" style="--rb:${Scene.GIFTS[k % Scene.GIFTS.length].r}">
+    <span class="c-top">${wrapSvg(k)}<i class="c-rib" aria-hidden="true"></i><i class="c-bow" aria-hidden="true"></i></span>
+    <img class="ava" src="${esc(u.avatar)}" alt="">
+    <span class="nick">${esc(u.nick)}</span>
+    <span class="big">${nf(u.s.hours)} <small>${plural(Math.round(u.s.hours), W.час)}</small></span>
+    <span class="meta">${u.s.titles} ${plural(u.s.titles, W.тайтл)} · ${esc((u.s.genres[0] || ['—'])[0].toLowerCase())}</span>
+    <span class="go">Развернуть итоги →</span>
+  </button>`).join('') + `
+  <a class="card all" href="#group">
+    <span class="c-top"><i class="c-stars" aria-hidden="true"></i></span>
+    <span class="nick">Вся компания</span>
+    <span class="big">${nf(G.hours)} <small>${plural(Math.round(G.hours), W.час)}</small></span>
+    <span class="meta">таблица, номинации, общие тайтлы и споры года</span>
+    <span class="go">Смотреть ↓</span>
+  </a>`;
+$('cards').addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (b) openStory(+b.dataset.u); });
+
+/* ---------- таблица ---------- */
+const maxH = byHours[0].s.hours;
+$('board-title').textContent = `Больше всех часов у ${byHours[0].nick}: ${nf(maxH)}`;
+$('board-sub').textContent = `Вся компания вместе — ${nf(G.hours)} ${plural(Math.round(G.hours), W.час)}. Часы считаются по длительности серий.`;
+$('board').innerHTML = `<div class="row head"><span>Кто</span><span>Часы</span><span class="num main">Тайтлы</span><span class="num">Серии</span><span class="num opt">Ср. оценка</span><span class="num opt">Брошено</span></div>` +
+  byHours.map((u, i) => `<div class="row">
+    <span class="who"><em class="place p${i + 1}">${i + 1}</em>${ava(u.nick)}${esc(u.nick)}</span>
+    <span class="bar"><i style="width:${(u.s.hours / maxH * 82).toFixed(1)}%">${wrapSvg(Y.users.indexOf(u), 'rib')}</i><b>${nf(u.s.hours)}</b></span>
+    <span class="num main">${u.s.titles}</span><span class="num">${nf(u.s.episodes)}</span>
+    <span class="num opt">${u.s.scored >= 10 ? u.s.avg.toFixed(2) : '—'}</span><span class="num opt">${u.s.dropped}</span></div>`).join('');
+
+/* ---------- номинации: подарки, у которых слетает крышка ---------- */
+$('awards').innerHTML = Y.awards.map((a, k) => `<button class="aw" data-k="${k}" aria-expanded="false">
+  <span class="aw-gift">${Scene.gift((k * 3) % Scene.GIFTS.length)}</span>
+  <span class="aw-tag"><b>${esc(a.title)}</b><span>нажми, чтобы открыть</span></span>
+  <span class="aw-card"><h3>${esc(a.title)}</h3><span class="val">${esc(a.value)}</span><p>${esc(a.note)}</p>
+    <span class="who">${a.nick.split(' и ').map(ava).join('')}<span>${esc(a.nick)}</span></span></span>
+</button>`).join('');
+function openEnv(el, quiet) {
+  if (el.classList.contains('open')) return;
+  el.classList.add('open'); el.setAttribute('aria-expanded', 'true');
+  if (!quiet) { const r = el.getBoundingClientRect(); setTimeout(() => FX.burst(r.left + r.width / 2, r.top + r.height / 3, 70), 300); SND.jingle(0, .005, 4); SND.pop(.04, .28); SND.sparkle(.011); }
+  else SND.pop(.022);
+}
+$('awards').addEventListener('click', e => { const el = e.target.closest('.aw'); if (el) openEnv(el); });
+$('open-all').onclick = () => {
+  document.querySelectorAll('.aw:not(.open)').forEach((el, i) => setTimeout(() => openEnv(el, i % 3 !== 0), i * 140));
+  $('open-all').hidden = true;
+};
+
+/* ---------- общие тайтлы ---------- */
+const faces = w => `<div class="faces">${w.map(x => `<span class="face" title="${esc(x.nick)}${x.score ? ': ' + x.score : ''}">${ava(x.nick)}${x.score ? `<b>${x.score}</b>` : ''}</span>`).join('')}</div>`;
+const shAvg = w => { const v = w.filter(x => x.score).map(x => x.score); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
+const f1r = v => v.toFixed(1).replace('.', ',');
+const seats = (w, big) => `<div class="seats${big ? ' big' : ''}">${Y.users.map(x => { const m = w.find(y => y.nick === x.nick);
+  return `<span class="seat${m ? ' on' : ''}" data-nick="${esc(x.nick)}" title="${esc(x.nick)}${m ? (m.score ? ': ' + m.score : ': без оценки') : ': мимо'}">${ava(x.nick)}${m && m.score ? `<b>${m.score}</b>` : ''}</span>`; }).join('')}</div>`;
+{
+  const s0 = G.shared[0], t0 = T(s0.id), a0 = shAvg(s0.w);
+  $('shared-hero').innerHTML = `<img class="sh-bg" src="${esc(t0.p || '')}" alt="">
+    <div class="sh-poster">${poster(s0.id)}<span class="sh-badge">№1</span></div>
+    <div class="sh-info"><p class="sh-k">Главный общий тайтл года</p><h3>${esc(t0.n)}</h3>
+      <p class="sh-meta">${[t0.y, KINDS[t0.k] || '', (t0.g || []).slice(0, 3).join(', ')].filter(Boolean).join(' · ')}</p>
+      ${t0.d ? `<p class="sh-d">${esc(t0.d)}</p>` : ''}
+      <div class="sh-row"><div class="sh-num"><b>${s0.w.length}<small>/${Y.users.length}</small></b>в зале</div>${a0 ? `<div class="sh-num"><b>${f1r(a0)}</b>средняя оценка</div>` : ''}</div>
+      ${seats(s0.w, true)}</div>`;
+}
+$('sh-filter').innerHTML = `<button class="on" data-f="">Все</button>` + Y.users.map(x => `<button data-f="${esc(x.nick)}">${ava(x.nick)}<span>${esc(x.nick)}</span></button>`).join('');
+$('shared').innerHTML = G.shared.slice(1).map((s, k) => { const a = shAvg(s.w), t = T(s.id);
+  return `<article class="tk" data-w="${esc(s.w.map(x => x.nick).join('|'))}" style="--r:${(((k * 37) % 7) - 3) * .35}deg">
+    <div class="tk-p">${poster(s.id)}</div>
+    <div class="tk-b"><small>Билет №${k + 2} · ${s.w.length} из ${Y.users.length}</small><b>${esc(t.n)}</b>${seats(s.w)}</div>
+    <div class="tk-s">${a ? `<span>${f1r(a)}</span><small>средняя</small>` : '<span>—</span><small>без оценок</small>'}<i>${String(k + 2).padStart(3, '0')}</i></div></article>`; }).join('');
+$('sh-filter').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const f = b.dataset.f;
+  $('sh-filter').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('#shared .tk').forEach(t => t.classList.toggle('dim', !!f && !t.dataset.w.split('|').includes(f)));
+  document.querySelectorAll('#shared-sec .seat').forEach(st => st.classList.toggle('hl', !!f && st.dataset.nick === f));
+});
+
+/* ---------- споры ---------- */
+const pos = sc => ((sc - 1) / 9 * 100).toFixed(1);
+/* споры: все тайтлы, где оценки разошлись хотя бы на 2 балла */
+const FIGHTS = (() => {
+  const m = {};
+  for (const x of Y.users) for (const r of x.titles) if (r.score) (m[r.id] ||= []).push({nick: x.nick, score: r.score});
+  return Object.entries(m).filter(([, w]) => w.length >= 2).map(([id, w]) => {
+    const v = w.map(x => x.score), lo = Math.min(...v), hi = Math.max(...v);
+    return {id, w, lo, hi, spread: hi - lo, avg: v.reduce((a, b) => a + b, 0) / v.length};
+  }).filter(f => f.spread >= 2).sort((a, b) => b.spread - a.spread || b.w.length - a.w.length);
+})();
+const heat = sp => sp >= 5 ? ['пожар', 'h5'] : sp >= 4 ? ['горячо', 'h4'] : sp >= 3 ? ['жарко', 'h3'] : ['тепло', 'h2'];
+const fightRow = (c, n) => {
+  const [hl, hc] = heat(c.spread);
+  return `<div class="fight" data-w="${esc(c.w.map(x => x.nick).join('|'))}">${poster(c.id)}<div><small class="fi-n">№${n}</small><div class="t">${esc(T(c.id).n)}</div><div class="spread"><span class="hot ${hc}">${hl}</span>разброс ${c.spread} ${plural(c.spread, ['балл','балла','баллов'])} · средняя ${f1r(c.avg)}</div></div>
+  <div class="scale-wrap"><div class="scale"><span class="avg" style="left:${pos(c.avg)}%"></span>
+  ${c.w.map(x => { const same = c.w.filter(y => y.score === x.score), i = same.indexOf(x); return `<span class="dot${x.score === c.lo ? ' lo' : x.score === c.hi ? ' hi' : ''}" style="left:calc(${pos(x.score)}% + ${(i - (same.length - 1) / 2) * 24}px);z-index:${i}" title="${esc(x.nick)}: ${x.score}">${ava(x.nick)}</span>`; }).join('')}
+  </div><div class="ticks">${Array.from({length: 10}, (_, k) => `<span>${k + 1}</span>`).join('')}</div></div></div>`;
+};
+/* ринг: главный спор */
+{
+  const c = FIGHTS[0], t = T(c.id), los = c.w.filter(x => x.score === c.lo), his = c.w.filter(x => x.score === c.hi);
+  const corner = (arr, side, cap) => `<div class="corner ${side}"><p class="cap">${cap}</p><div class="c-avas">${arr.map(x => ava(x.nick)).join('')}</div>
+    <b class="c-score">${arr[0].score}</b><span class="c-name">${esc(arr.map(x => x.nick).join(', '))}</span></div>`;
+  $('ring').innerHTML = `<img class="sh-bg" src="${esc(t.p || '')}" alt="">
+    <p class="ring-k">Спор года №1 · разброс ${c.spread} ${plural(c.spread, ['балл','балла','баллов'])}</p>
+    <div class="ring-row">${corner(los, 'blue', 'Синий угол — против')}
+      <div class="ring-mid">${poster(c.id)}<span class="vs">VS</span><h3>${esc(t.n)}</h3><p>${[t.y, (t.g || []).slice(0, 2).join(', ')].filter(Boolean).join(' · ')}</p></div>
+      ${corner(his, 'red', 'Красный угол — за')}</div>
+    ${c.w.length > 2 ? `<p class="ring-judges">Остальные судьи: ${c.w.filter(x => x.score !== c.lo && x.score !== c.hi).map(x => `${ava(x.nick)}<span>${esc(x.nick)} — <b>${x.score}</b></span>`).join('')}</p>` : ''}`;
+}
+/* дуэли: пары, которые чаще всего расходятся и сходятся */
+{
+  const seen = new Set(), pairs = [];
+  for (const x of Y.users) for (const [n, p] of Object.entries(x.pairs || {})) {
+    const key = [x.nick, n].sort().join('|');
+    if (seen.has(key) || p.rated < 8 || p.diff == null) continue; seen.add(key);
+    const mine = Object.fromEntries(x.titles.filter(r => r.score).map(r => [r.id, r.score]));
+    const clash = U[n].titles.filter(r => r.score && mine[r.id]).map(r => [r.id, mine[r.id], r.score, Math.abs(mine[r.id] - r.score)]).sort((a, b) => b[3] - a[3])[0];
+    pairs.push({a: x.nick, b: n, diff: p.diff, rated: p.rated, clash});
+  }
+  pairs.sort((p, q) => q.diff - p.diff);
+  const card = (p, kind, cap, note) => `<div class="duel ${kind}"><p class="d-cap">${cap}</p>
+    <div class="d-avas">${ava(p.a)}<span>${kind === 'war' ? '⚔' : '♥'}</span>${ava(p.b)}</div>
+    <p class="d-names">${esc(p.a)} и ${esc(p.b)}</p>
+    <div class="d-num"><b>${f1r(p.diff)}</b><span>балла — средняя разница<br>на ${p.rated} общих оценках</span></div>
+    ${p.clash ? `<div class="d-clash">${poster(p.clash[0], '')}<div><small>${note}</small><b>${esc(T(p.clash[0]).n)}</b><span>${esc(p.a)}: <em>${p.clash[1]}</em> · ${esc(p.b)}: <em>${p.clash[2]}</em></span></div></div>` : ''}</div>`;
+  const war = pairs[0], peace = pairs[pairs.length - 1], war2 = pairs[1];
+  $('duels').innerHTML = [war && card(war, 'war', 'Вечные спорщики', 'Главная стычка'), war2 && card(war2, 'war', 'Спорят на втором месте', 'Главная стычка'), peace && peace !== war && card(peace, 'peace', 'Родственные души', 'Даже тут почти сошлись')].filter(Boolean).join('');
+}
+/* все споры: фильтр и «показать ещё» */
+{
+  let shown = 6, who = '';
+  const list = () => FIGHTS.filter(c => !who || c.w.some(x => x.nick === who));
+  const draw = (from = 0) => {
+    const L = list();
+    $('fights-count').textContent = `Все споры · ${L.length}`;
+    const html = L.slice(from, shown).map((c, k) => fightRow(c, FIGHTS.indexOf(c) + 1)).join('');
+    if (from) { $('fights').insertAdjacentHTML('beforeend', html); [...$('fights').children].slice(from).forEach((el, k) => { el.classList.add('pop-in'); el.style.animationDelay = k * 60 + 'ms'; }); }
+    else $('fights').innerHTML = html;
+    $('fights-more').hidden = shown >= L.length;
+    $('fights-more').textContent = `Показать ещё ${Math.min(6, L.length - shown)}`;
+  };
+  $('fi-filter').innerHTML = `<button class="on" data-f="">Все</button>` + Y.users.filter(x => x.s.scored >= 3).map(x => `<button data-f="${esc(x.nick)}" title="${esc(x.nick)}">${ava(x.nick)}</button>`).join('');
+  $('fi-filter').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    who = b.dataset.f; shown = 6;
+    $('fi-filter').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    draw(); [...$('fights').children].forEach((el, k) => { el.classList.add('pop-in'); el.style.animationDelay = k * 50 + 'ms'; });
+  });
+  $('fights-more').onclick = () => { const from = shown; shown += 6; draw(from); };
+  draw();
+}
+
+/* ---------- хиты и жемчужины ---------- */
+/* единогласные хиты: пьедестал + весь золотой фонд */
+const HITS = (() => {
+  const m = {};
+  for (const x of Y.users) for (const r of x.titles) if (r.score) (m[r.id] ||= []).push({nick: x.nick, score: r.score});
+  return Object.entries(m).filter(([, w]) => w.length >= 3).map(([id, w]) => ({id, w, avg: w.reduce((a, b) => a + b.score, 0) / w.length}))
+    .filter(h => h.avg >= 8).sort((a, b) => b.avg - a.avg || b.w.length - a.w.length).slice(0, 15);
+})();
+/* кто видел тайтл: этот год + полные списки за все годы (Y.seen) */
+const WATCH = (() => { const m = {}; for (const x of Y.users) for (const r of x.titles) (m[r.id] ||= new Set()).add(x.nick);
+  for (const [nick, ids] of Object.entries(Y.seen || {})) for (const id of ids) (m[id] ||= new Set()).add(nick); return m; })();
+const voters = w => `<div class="voters">${w.map(x => `<span title="${esc(x.nick)}: ${x.score}">${ava(x.nick)}<b>${x.score}</b></span>`).join('')}</div>`;
+const notYet = id => { const n = Y.users.filter(x => !WATCH[id].has(x.nick)); return n.length ? `<div class="notyet"><small>ещё не видели</small>${n.map(x => `<span title="${esc(x.nick)}">${ava(x.nick)}</span>`).join('')}</div>` : '<div class="notyet all"><small>видели все</small></div>'; };
+{
+  const order = [1, 0, 2], cls = ['gold', 'silver', 'bronze'];
+  $('podium').innerHTML = order.filter(i => HITS[i]).map(i => { const h = HITS[i], t = T(h.id);
+    return `<div class="pd ${cls[i]}" data-id="${h.id}"><div class="pd-top">${poster(h.id)}<span class="medal">${i + 1}</span></div>
+      <b class="pd-t">${esc(t.n)}</b><div class="pd-avg">${f1r(h.avg)}<small>${h.w.length} ${plural(h.w.length, ['оценка','оценки','оценок'])}</small></div>${voters(h.w)}
+      <div class="step"><span>${i + 1}</span></div></div>`; }).join('');
+  $('hitlist').innerHTML = HITS.slice(3).map((h, k) => `<div class="hit" data-id="${h.id}">${poster(h.id)}<div class="hit-b"><small>№${k + 4}</small><b>${esc(T(h.id).n)}</b>${voters(h.w)}${notYet(h.id)}</div><span class="hit-s">${f1r(h.avg)}</span><em class="tome">Тебе в список!</em></div>`).join('');
+  $('hl-count').textContent = `Весь золотой фонд · ${HITS.length}`;
+  $('hl-filter').innerHTML = `<button class="on" data-f="">Все</button>` + Y.users.map(x => `<button data-f="${esc(x.nick)}" title="Хиты впереди: ${esc(x.nick)}">${ava(x.nick)}</button>`).join('');
+  $('hl-filter').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const f = b.dataset.f;
+    $('hl-filter').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    let miss = 0;
+    document.querySelectorAll('#podium .pd, #hitlist .hit').forEach(el => { const seen = !!f && WATCH[el.dataset.id].has(f); el.classList.toggle('seen', seen); el.classList.toggle('miss', !!f && !seen); if (f && !seen) miss++; });
+    $('hl-count').textContent = f ? `${f}: впереди ${miss} из ${HITS.length}` : `Весь золотой фонд · ${HITS.length}`;
+  });
+}
+/* новогоднее гадание: каждому — своя карта, сюжет из его же года */
+{
+  const NY = Y.year + 1;
+  const hoursRank = [...Y.users].sort((a, b) => b.s.hours - a.s.hours);
+  const avgRank = Y.users.filter(x => x.s.scored >= 10).sort((a, b) => a.s.avg - b.s.avg);
+  const nightRank = [...Y.users].filter(x => x.s.hoursOfDay.reduce((a, b) => a + b, 0) >= 20).sort((a, b) => b.s.nightShare - a.s.nightShare);
+  const soloN = x => x.titles.filter(r => !r.drop && WATCH[r.id] && WATCH[r.id].size === 1).length;
+  const MONTH_ACC = ['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'];
+  // [ключ, вес, номер, название, символ, текст, совет]
+  const cards = u => {
+    const s = u.s, out = [], add = (...c) => out.push(c);
+    const g = s.genres[0] ? s.genres[0][0].toLowerCase() : 'аниме', pm = s.months.indexOf(Math.max(...s.months));
+    const ni = nightRank.indexOf(u), place = hoursRank.indexOf(u), solo = soloN(u);
+    if (ni === 0 || ni === 1) add('moon', 9, 'XVIII', 'Луна', '☾',
+      `Тебе выпала Луна. Твой год начинается там, где у других он заканчивается, — после полуночи. Где-то между третьей и четвёртой серией ты увидишь рассвет и решишь, что это знак. Знак, конечно. Но для сна.`,
+      'Ставь будильник не на утро, а на финал сезона.');
+    if (place === 0) add('emperor', 9, 'IV', 'Император', '♔',
+      `Император восседает на троне из ${nf(s.hours)} часов и вставать не собирается. В ${NY}-м трон станет ещё выше, а подданные — ещё дальше позади. Корона тяжела, зато пульт лёгкий.`,
+      'Делись временем — у тебя его явно больше, чем у всех.');
+    if (s.scored < 5) add('hermit', 9, 'IX', 'Отшельник', '✧',
+      `Отшельник идёт молча, с фонарём, и никто не знает, что ему на самом деле нравится. В этом его сила. Но звёзды видят: в ${NY} году одна-единственная оценка нарушит тишину — и это будет десятка.`,
+      'Одна звёздочка в год — уже традиция.');
+    else if (avgRank[0] === u) add('justice', 9, 'XI', 'Правосудие', '⚖',
+      `Весы Правосудия вздрагивают каждый раз, когда ты ставишь оценку. В ${NY}-м на них ляжет тайтл, перед которым дрогнут и весы, и ты, — и случится невозможное: десятка.`,
+      'Щедрость не заразна, попробуй.');
+    else if (avgRank[avgRank.length - 1] === u) add('sun', 9, 'XIX', 'Солнце', '☀',
+      `Солнце светит всем одинаково — как и твои девятки. В новом году оно найдёт тайтл, который заслужит их по-настоящему, и о нём ты будешь рассказывать громче всех.`,
+      'Иногда можно поставить и семёрку. Мы никому не скажем.');
+    if (s.genres.some(([n, v]) => /исэкай/i.test(n) && v / s.titles > .2)) add('chariot', 8, 'VII', 'Колесница', '⚜',
+      `Колесница уже запряжена, и мчит она в другой мир. Портал откроется неожиданно — посреди обычной недели, — и за ним окажется тайтл, после которого всё прочее покажется черновиком. Главное — вернуться к следующему Новому году.`,
+      'Бери с собой тёплый плед: в других мирах тоже бывает зима.');
+    if (u.twin) add('lovers', 6, 'VI', 'Влюблённые', '♡',
+      `Карта Влюблённых — про вас с ${u.twin.nick}. ${u.twin.common} общих ${plural(u.twin.common, W.тайтл)} за год — это уже не совпадение, это судьба. В ${NY}-м вы начнёте один и тот же сериал в один вечер, не сговариваясь, и узнаете об этом из одинаковых сообщений.`,
+      `Следующий тайтл предложи ${u.twin.nick} первым — пусть судьба хоть раз останется без работы.`);
+    if (solo >= 5) add('star', 7, 'XVII', 'Звезда', '★',
+      `Звезда освещает тропы, по которым не ходят остальные: ${solo} ${plural(solo, W.тайтл)} этого года не видел больше никто из нас. В новом году ты найдёшь ещё одну такую жемчужину — и впервые уговоришь кого-нибудь её посмотреть.`,
+      'Советуй смелее: однажды кто-то послушает.');
+    if (place === hoursRank.length - 1) add('fool', 8, '0', 'Шут', '✺',
+      `Шут стоит на краю обрыва и улыбается: впереди целый год и ни одного обязательства. Начнётся он тихо, а потом случится внезапный марафон, о котором в чате будут говорить до весны.`,
+      'Не бойся начинать с первой серии.');
+    if (s.busiest && s.busiest.episodes >= 15) add('strength', 6, 'VIII', 'Сила', '♌',
+      `Сила — это ${s.busiest.episodes} ${plural(s.busiest.episodes, W.серия)} за один день и ни капли сожаления. Звёзды предупреждают: в новом году рекорд падёт, а чайник попросит отпуск.`,
+      'Между сериями иногда моргай.');
+    if (s.months[pm]) add('wheel', 4, 'X', 'Колесо Фортуны', '☸',
+      `Колесо Фортуны крутится весь год и остановится в ${MONTH_ACC[pm]}. Именно тогда начнётся сериал, который ты будешь пересказывать всем, кто не успеет убежать.`,
+      `Отметь ${MONTHS[pm]} в календаре заранее.`);
+    if (s.dropped >= 3) add('hanged', 5, 'XII', 'Повешенный', '⚲',
+      `Повешенный смотрит на мир вверх ногами — примерно так, как ты на брошенные тайтлы. Один из них вернётся, и окажется, что зря его тогда отложили.`,
+      'Дай второй шанс хотя бы одному.');
+    add('world', 1, 'XXI', 'Мир', '◎',
+      `Мир — карта завершённого пути: ${s.titles} ${plural(s.titles, W.тайтл)} позади, и ${g} всё ещё зовёт. Впереди столько же — и ещё немного сверху.`,
+      'Продолжай в том же духе.');
+    return out;
+  };
+  // каждому — своя карта: сначала самые «говорящие» совпадения, без повторов
+  const pairs = [];
+  Y.users.forEach((u, k) => cards(u).forEach(c => pairs.push([k, c])));
+  pairs.sort((a, b) => b[1][1] - a[1][1]);
+  const CARD = [], usedC = new Set();
+  for (const [k, c] of pairs) if (!CARD[k] && (!usedC.has(c[0]) || c[0] === 'world')) { CARD[k] = c; usedC.add(c[0]); }
+  $('preds').innerHTML = Y.users.map((u, k) => {
+    const [, , num, name, sym, text, advice] = CARD[k];
+    const lucky = [...u.nick].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) % 99 + 1;
+    return `<button class="tarot" type="button" style="--j:${k}" aria-label="Карта для ${esc(u.nick)}">
+      <span class="tr-in">
+        <span class="tr-back"><span class="tr-stars"></span><span class="tr-who">${ava(u.nick)}<b>${esc(u.nick)}</b></span><i>${NY}</i></span>
+        <span class="tr-face"><span class="tr-num">${num}</span><span class="tr-sym">${sym}</span><b class="tr-name">${name}</b>
+          <span class="tr-for">${ava(u.nick)}для ${esc(u.nick)}</span>
+          <span class="tr-text">${esc(text)}</span><span class="tr-adv">Совет карты: ${esc(advice)}</span>
+          <span class="tr-lucky">счастливое число — <b>${lucky}</b></span></span>
+      </span></button>`;
+  }).join('');
+  const open = (el, quiet) => { if (el.classList.contains('open')) return; el.classList.add('open'); SND.paper(quiet ? .012 : .022); if (!quiet) { SND.bell(SND.N.A5, .12, 2.6, .014); SND.bell(SND.N.E6, .2, 2.6, .01); } };
+  $('preds').addEventListener('click', e => { const el = e.target.closest('.tarot'); if (el) open(el); });
+  $('pred-all').onclick = () => document.querySelectorAll('#preds .tarot').forEach((el, k) => setTimeout(() => open(el, true), k * 180));
+}
+
+/* ---------- игра «Чей это год?» ---------- */
+{
+  const WEEK_DAT = ['понедельникам','вторникам','средам','четвергам','пятницам','субботам','воскресеньям'];
+  const MONTH_IN_ = ['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'];
+  const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pick = a => a[Math.random() * a.length | 0];
+  const nfx = (v, d = 1) => v.toFixed(d).replace('.', ',');
+  const kindsOf = u => Object.fromEntries(u.s.kinds);
+  const groupGenre = {};
+  for (const u of Y.users) for (const [g, v] of u.s.genres) groupGenre[g] = (groupGenre[g] || 0) + v / Math.max(1, u.s.titles) / Y.users.length;
+
+  /* подсказки: от туманных к почти прямым */
+  function clues(u) {
+    const s = u.s, t1 = [], t2 = [], t3 = [];
+    const g = s.genres.map(([n, v]) => [n, v, v / Math.max(1, s.titles) - (groupGenre[n] || 0)]).sort((a, b) => b[2] - a[2])[0];
+    if (g && g[2] > .04) t1.push(`Жанр, которого в этом году больше, чем у остальных, — <b>${esc(g[0].toLowerCase())}</b>`);
+    if (s.genres[0]) t1.push(`Любимый жанр — <b>${esc(s.genres[0][0].toLowerCase())}</b>: ${s.genres[0][1]} ${plural(s.genres[0][1], W.тайтл)}`);
+    const wd = s.weekdays || [], wm = Math.max(0, ...wd);
+    if (wm > 0) t1.push(`Чаще всего смотрит по <b>${WEEK_DAT[wd.indexOf(wm)]}</b>`);
+    if (s.activeDays) t1.push(s.nightShare >= .1 ? `<b>${Math.round(s.nightShare * 100)}%</b> серий — после полуночи` : `После полуночи почти не смотрит: <b>${Math.round(s.nightShare * 100)}%</b> серий`);
+    const k = kindsOf(u);
+    if ((k.movie || 0) >= 3) t1.push(`Полнометражек за год: <b>${k.movie}</b>`);
+    if (s.scored >= 5) t2.push(`Средняя оценка — <b>${nfx(s.avg, 2)}</b>`);
+    else t2.push(s.scored ? `Оценки ставит редко: всего <b>${s.scored}</b> за год` : `За год — <b>ни одной</b> оценки`);
+    const mm = Math.max(...s.months);
+    if (mm > 0) t2.push(`Самый плотный месяц — <b>${MONTHS[s.months.indexOf(mm)]}</b>: ${nf(mm)} ${plural(mm, W.серия)}`);
+    if (s.busiest) t2.push(`Рекорд дня — <b>${s.busiest.episodes}</b> ${plural(s.busiest.episodes, W.серия)} ${fmtDate(s.busiest.date)}`);
+    if (s.streak >= 5) t2.push(`<b>${s.streak}</b> ${plural(s.streak, W.день)} подряд без перерыва на аниме`);
+    if (s.studios[0] && s.studios[0][1] >= 3) t2.push(`Любимая студия — <b>${esc(s.studios[0][0])}</b>`);
+    if (s.dropped >= 3) t2.push(`Брошено за год: <b>${s.dropped}</b> ${plural(s.dropped, W.тайтл)}`);
+    t3.push(`За год: <b>${nf(s.titles)}</b> ${plural(s.titles, W.тайтл)} и <b>${nf(s.hours)}</b> ${plural(Math.round(s.hours), W.час)}`);
+    const best = s.top[0] || (u.titles.filter(r => r.done && T(r.id).p).sort((a, b) => (T(b.id).ep || 0) - (T(a.id).ep || 0))[0] || {}).id;
+    if (best && T(best).p) t3.push({html: s.top[0] ? `Лучший тайтл года — <b>«${esc(T(best).n)}»</b>` : `Один из тайтлов года — <b>«${esc(T(best).n)}»</b>`, id: best});
+    return [pick(t1), pick(t2), pick(t3)].filter(Boolean);
+  }
+
+  function makeRounds() {
+    const R = [];
+    for (const u of shuffle(Y.users).slice(0, 4)) R.push({type: 'who', answer: u.nick, clues: clues(u), pts: 3});
+    const byOwner = {};
+    for (const [id, w] of Object.entries(WATCH)) if (w.size === 1 && T(id).p) (byOwner[[...w][0]] ||= []).push(id);
+    for (const nick of shuffle(Object.keys(byOwner)).slice(0, 2)) R.push({type: 'solo', answer: nick, id: pick(byOwner[nick]), pts: 2});
+    const fights = shuffle(FIGHTS.filter(f => T(f.id).p)).map(f => {
+      const dev = v => { const o = f.w.filter(x => x.score !== v).map(x => x.score); return o.length ? Math.abs(v - o.reduce((a, b) => a + b, 0) / o.length) : 0; };
+      const ext = dev(f.lo) >= dev(f.hi) ? f.lo : f.hi;
+      const who = f.w.filter(x => x.score === ext);
+      return who.length === 1 && dev(ext) >= 2 ? {type: 'score', answer: who[0].nick, id: f.id, score: ext, f, pts: 2} : null;
+    }).filter(Boolean);
+    const used = new Set();
+    for (const r of fights) { if (used.size >= 2) break; if (!used.has(r.answer)) { used.add(r.answer); R.push(r); } }
+    const METRICS = [
+      ['Кто провёл с аниме больше часов?', u => u.s.hours, v => `${nf(v)} ч`],
+      ['У кого больше тайтлов за год?', u => u.s.titles, v => nf(v)],
+      ['Кто чаще смотрит после полуночи?', u => u.s.activeDays ? u.s.nightShare : null, v => `${Math.round(v * 100)}%`],
+      ['У кого средняя оценка выше?', u => u.s.scored >= 5 ? u.s.avg : null, v => nfx(v, 2)],
+      ['Кто чаще бросает тайтлы?', u => u.s.dropped, v => nf(v)],
+      ['Чей рекорд серий за день больше?', u => u.s.busiest ? u.s.busiest.episodes : null, v => nf(v)],
+    ];
+    for (const [q, f, fmt] of shuffle(METRICS).slice(0, 2)) {
+      const pool = shuffle(Y.users.filter(u => f(u) != null));
+      const a = pool[0], b = pool.find(x => f(x) !== f(a));
+      if (!b) continue;
+      R.push({type: 'duel', q, pair: [a.nick, b.nick], vals: [fmt(f(a)), fmt(f(b))], answer: f(a) > f(b) ? a.nick : b.nick, pts: 1});
+    }
+    const [first, ...rest] = R;
+    return [first, ...shuffle(rest)];
+  }
+
+  const LEVELS = [
+    [.85, 'Звезда на макушке', 'Видишь всех насквозь — даже тех, кто не ставит оценок.'],
+    [.6, 'Гирлянда', 'Горишь ярко, хотя пару лампочек стоит проверить.'],
+    [.3, 'Мандарин', 'Сладко, но с кожурой: друзей пора узнать поближе.'],
+    [0, 'Снежинка', 'Каждый ответ уникален. И почти все — мимо.'],
+  ];
+  const TYPE = {who: 'Чей это год?', solo: 'Чья находка?', score: 'Чья оценка?', duel: 'Кто больше?'};
+  const box = $('quiz');
+  let rounds, i, score, max, st;
+
+  function intro() {
+    box.innerHTML = `<div class="qz-start">
+      <div class="qz-badge" aria-hidden="true">?</div>
+      <p>${makeRounds().length} вопросов о друзьях: чей это год, чья находка, чья оценка и кто кого обогнал. Чем меньше подсказок понадобилось, тем больше очков.</p>
+      <p class="qz-tip">Лучше всего — на созвоне: один показывает экран, все выкрикивают ответы.</p>
+      <button class="qz-go" id="qz-go">Начать игру</button></div>`;
+    $('qz-go').onclick = start;
+  }
+  function start() { SND.jingle(0, .006, 6); rounds = makeRounds(); i = 0; score = 0; max = rounds.reduce((a, r) => a + r.pts, 0); next(); }
+
+  function head(r) {
+    return `<div class="qz-top"><span class="qz-type">${TYPE[r.type]}</span>
+      <div class="qz-dots" aria-label="Вопрос ${i + 1} из ${rounds.length}">${rounds.map((_, k) => `<i class="${k < i ? 'done' : k === i ? 'now' : ''}"></i>`).join('')}</div>
+      <span class="qz-score">Очки: <b>${score}</b></span></div>`;
+  }
+  const opt = n => `<button class="qz-opt" data-n="${esc(n)}">${ava(n)}<span>${esc(n).replace(/_/g, '_<wbr>')}</span></button>`;
+
+  function next() {
+    const r = rounds[i];
+    st = {r, level: r.pts, shown: 1, over: false, narrowed: false};
+    let body = '';
+    if (r.type === 'who') body = `<h3 class="qz-q">Чей это год?</h3><ol class="qz-clues" id="qz-clues"></ol>`;
+    if (r.type === 'solo') body = `<div class="qz-media">${poster(r.id, 'qz-poster')}<div><h3 class="qz-q">«${esc(T(r.id).n)}»</h3><p>Этот тайтл в компании видел только один человек. Кто?</p></div></div>`;
+    if (r.type === 'score') {
+      const others = r.f.w.filter(x => x.nick !== r.answer).map(x => x.score), oa = others.reduce((a, b) => a + b, 0) / others.length;
+      body = `<div class="qz-media">${poster(r.id, 'qz-poster')}<div><h3 class="qz-q">«${esc(T(r.id).n)}»</h3>
+        <p>Кто-то поставил этому тайтлу <b class="qz-big ${r.score >= oa ? 'hi' : 'lo'}">${r.score}</b>, а у остальных зрителей в среднем <b>${nfx(oa)}</b>. Кто?</p></div></div>`;
+    }
+    if (r.type === 'duel') body = `<h3 class="qz-q">${esc(r.q)}</h3>`;
+    const opts = r.type === 'duel' ? r.pair : Y.users.map(u => u.nick);
+    box.innerHTML = `${head(r)}<div class="qz-body">${body}</div>
+      <div class="qz-opts ${r.type === 'duel' ? 'two' : ''}" id="qz-opts">${opts.map(opt).join('')}</div>
+      <div class="qz-foot" id="qz-foot">${r.type === 'duel' ? '' : `<button class="ghost qz-hint" id="qz-hint">Подсказка (−1 очко)</button>`}<span class="qz-worth" id="qz-worth"></span></div>`;
+    if (r.type === 'who') renderClues();
+    worth();
+    box.querySelectorAll('.qz-opt').forEach(b => b.onclick = () => guess(b));
+    const h = $('qz-hint'); if (h) h.onclick = hint;
+    box.classList.remove('qz-in'); void box.offsetWidth; box.classList.add('qz-in');
+  }
+  const worth = () => { if (!st.over) $('qz-worth').textContent = `Сейчас за ответ: ${st.level} ${plural(st.level, ['очко', 'очка', 'очков'])}`; };
+  function renderClues() {
+    const r = st.r;
+    $('qz-clues').innerHTML = r.clues.slice(0, st.shown).map((c, k) => typeof c === 'string'
+      ? `<li class="${k === st.shown - 1 ? 'new' : ''}">${c}</li>`
+      : `<li class="${k === st.shown - 1 ? 'new' : ''} pic">${poster(c.id, 'qz-mini')}<span>${c.html}</span></li>`).join('');
+  }
+  function hint() {
+    const r = st.r;
+    if (st.over || st.level <= 1) return;
+    st.level--; SND.tick(.008);
+    if (r.type === 'who') { st.shown++; renderClues(); }
+    else if (!st.narrowed) {
+      st.narrowed = true;
+      const keep = r.type === 'score' ? new Set(r.f.w.map(x => x.nick))
+        : new Set([r.answer, ...shuffle(Y.users.map(u => u.nick).filter(n => n !== r.answer)).slice(0, 3)]);
+      box.querySelectorAll('.qz-opt').forEach(b => { if (!keep.has(b.dataset.n)) { b.disabled = true; b.classList.add('out'); } });
+      $('qz-body-note')?.remove();
+      box.querySelector('.qz-body').insertAdjacentHTML('beforeend', `<p class="qz-note" id="qz-body-note">${r.type === 'score' ? 'Подсказка: остались только те, кто смотрел этот тайтл.' : 'Подсказка: осталось 4 варианта.'}</p>`);
+    }
+    if (st.level <= 1 || (r.type === 'who' && st.shown >= r.clues.length) || (r.type !== 'who' && st.narrowed)) $('qz-hint').disabled = true;
+    worth();
+  }
+  function guess(b) {
+    if (st.over) return;
+    const r = st.r;
+    if (b.dataset.n === r.answer) return finish(true, b);
+    b.disabled = true; b.classList.add('wrong');
+    if (r.type === 'duel' || st.level <= 1) return finish(false);
+    SND.bad();
+    hint();
+    if (st.level < 1) finish(false);
+  }
+  function finish(ok, b) {
+    const r = st.r; st.over = true;
+    if (ok) score += st.level; ok ? SND.good() : SND.bad();
+    box.querySelectorAll('.qz-opt').forEach(x => { x.disabled = true; if (x.dataset.n === r.answer) x.classList.add('right'); });
+    if (r.type === 'who') { st.shown = r.clues.length; renderClues(); }
+    let extra = '';
+    if (r.type === 'duel') extra = r.pair.map((n, k) => `${esc(n)} — <b>${r.vals[k]}</b>`).join(' · ');
+    if (r.type === 'score') extra = r.f.w.map(x => `${esc(x.nick)}: <b>${x.score}</b>`).join(' · ');
+    if (r.type === 'solo') { const sc = (U[r.answer].titles.find(x => x.id === r.id) || {}).score; extra = sc ? `Оценка — <b>${sc}</b>. Есть что посоветовать остальным.` : 'Есть что посоветовать остальным.'; }
+    
+    $('qz-foot').innerHTML = `<p class="qz-res ${ok ? 'ok' : 'no'}">${ok ? `Верно! +${st.level} ${plural(st.level, ['очко', 'очка', 'очков'])}` : `Мимо. Правильный ответ — ${esc(r.answer)}`}<span>${extra}</span></p>
+      <button class="qz-go" id="qz-next">${i + 1 < rounds.length ? 'Дальше →' : 'Итог игры'}</button>`;
+    box.querySelector('.qz-score b').textContent = score;
+    if (ok && b) { const rc = b.getBoundingClientRect(); FX.burst(rc.left + rc.width / 2, rc.top + rc.height / 2, 50); }
+    $('qz-next').onclick = () => { i++; i < rounds.length ? next() : end(); };
+    $('qz-next').focus({preventScroll: true});
+  }
+  function end() {
+    const p = score / max, [, name, text] = LEVELS.find(([t]) => p >= t);
+    box.innerHTML = `<div class="qz-end">
+      <p class="qz-kick">Твой результат</p>
+      <div class="qz-total"><b>${score}</b><span>из ${max}</span></div>
+      <p class="qz-lvl script">${name}</p>
+      <p>${text}</p>
+      <div class="qz-btns"><button class="qz-go" id="qz-again">Сыграть ещё раз</button><button class="ghost" id="qz-share">Скопировать результат</button></div></div>`;
+    if (p >= .6) { celebrate(); SND.arp(['C5', 'E5', 'G5', 'C6', 'E6'], .09, .022); SND.jingle(.5, .007, 12); } else SND.arp(['E5', 'C5', 'G4'], .14, .018);
+    $('qz-again').onclick = start;
+    $('qz-share').onclick = async e => {
+      const t = `Мой результат в игре «Чей это год?» — ${score} из ${max}: ${name}. А ты знаешь друзей лучше?`;
+      try { await navigator.clipboard.writeText(t); e.target.textContent = 'Скопировано!'; }
+      catch { prompt('Скопируй результат:', t); }
+    };
+  }
+  intro();
+}
+
+/* ---------- теплокарта ---------- */
+const monthTotals = MONTHS.map((_, m) => Y.users.reduce((a, u) => a + u.s.months[m], 0));
+const peak = monthTotals.indexOf(Math.max(...monthTotals));
+$('months-title').textContent = `Самый аниме-месяц компании — ${MONTHS[peak]}: ${nf(monthTotals[peak])} серий`;
+const lum = h => { const n = parseInt(h.slice(1), 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
+const UCOL = Y.users.map((_, k) => Scene.GIFTS[k % Scene.GIFTS.length].c2);
+const SEASON = m => m < 2 || m === 11 ? ['зима', 'win'] : m < 5 ? ['весна', 'spr'] : m < 8 ? ['лето', 'sum'] : ['осень', 'aut'];
+const MONTH_IN = ['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'];
+const monthTitles = m => {
+  const agg = {};
+  for (const x of Y.users) for (const r of x.titles) if (r.at && r.at.startsWith(String(Y.year)) && +r.at.slice(5, 7) === m + 1) (agg[r.id] ||= []).push({nick: x.nick, score: r.score});
+  return Object.entries(agg).map(([id, w]) => ({id, w, avg: w.filter(x => x.score).reduce((a, b) => a + b.score, 0) / (w.filter(x => x.score).length || 1)}))
+    .sort((a, b) => b.w.length - a.w.length || b.avg - a.avg);
+};
+const MT = MONTHS.map((_, m) => monthTitles(m));
+{
+  const tmax = Math.max(...monthTotals);
+  $('ystrip').innerHTML = MON3.map((mn, m) => { const [sn, sc] = SEASON(m), top = MT[m][0];
+    return `<button class="ym ${sc}${m === peak ? ' peak' : ''}" data-m="${m}" style="--j:${m}">
+      ${m === 0 || m === 2 || m === 5 || m === 8 || m === 11 ? `<span class="ys">${sn}</span>` : '<span class="ys"></span>'}
+      <span class="yn">${nf(monthTotals[m])}</span>
+      <span class="ybar" style="--h:${(monthTotals[m] / tmax).toFixed(3)}">${Y.users.map((x, k) => x.s.months[m] ? `<i style="flex:${x.s.months[m]};background:${UCOL[k]}" title="${esc(x.nick)}: ${x.s.months[m]}"></i>` : '').join('')}</span>
+      <span class="ylab">${mn}</span>${top && T(top.id).p ? `<img src="${esc(T(top.id).p)}" alt="" loading="lazy">` : '<span class="noimg"></span>'}</button>`; }).join('');
+  $('ylegend').innerHTML = Y.users.map((x, k) => `<span><i style="background:${UCOL[k]}"></i>${ava(x.nick)}${esc(x.nick)}</span>`).join('');
+  const show = m => {
+    document.querySelectorAll('#ystrip .ym').forEach(b => b.classList.toggle('sel', +b.dataset.m === m));
+    document.querySelectorAll('#heat [data-m]').forEach(c => c.classList.toggle('col', +c.dataset.m === m));
+    const rows = Y.users.map((x, k) => [x, k, x.s.months[m]]).filter(r => r[2]).sort((a, b) => b[2] - a[2]), rm = rows[0] ? rows[0][2] : 1;
+    const [sn, sc] = SEASON(m), tl = MT[m];
+    $('mdetail').className = `mdetail ${sc}`;
+    $('mdetail').innerHTML = `<div class="md-head"><small>${sn}</small><h3>${MONTHS[m][0].toUpperCase() + MONTHS[m].slice(1)}</h3>
+        <div class="md-nums"><div><b>${nf(monthTotals[m])}</b>${plural(monthTotals[m], W.серия)}</div><div><b>${tl.length}</b>${plural(tl.length, W.тайтл)} закрыто</div><div><b>${rows.length}</b>из ${Y.users.length} смотрели</div></div>
+        ${rows[0] ? `<p>Главный зритель месяца — <b>${esc(rows[0][0].nick)}</b>: ${nf(rows[0][2])} ${plural(rows[0][2], W.серия)}.</p>` : '<p>Тихий месяц: компания отдыхала.</p>'}</div>
+      <div class="md-who race">${rows.map(([x, k, v]) => `<div><img src="${esc(x.avatar)}" alt=""><span>${esc(x.nick)}</span><i style="--w:${(v / rm * 100).toFixed(1)}%;background:${UCOL[k]}"></i><b>${nf(v)}</b></div>`).join('')}</div>
+      <div class="md-titles"><small>Что смотрели в ${MONTH_IN[m]}</small><div>${tl.slice(0, 8).map(t => `<figure>${poster(t.id, '')}<figcaption>${esc(T(t.id).n)}</figcaption><span class="mt-w">${t.w.map(x => ava(x.nick)).join('')}</span></figure>`).join('')}</div></div>`;
+    $('mdetail').querySelectorAll('.md-who>div,.md-titles figure').forEach((el, k) => { el.style.animationDelay = k * 45 + 'ms'; });
+  };
+  $('ystrip').addEventListener('click', e => { const b = e.target.closest('.ym'); if (b) show(+b.dataset.m); });
+  $('heat').addEventListener('click', e => { const c = e.target.closest('[data-m]'); if (c) { show(+c.dataset.m); $('mdetail').scrollIntoView({behavior: 'smooth', block: 'nearest'}); } });
+  /* таблица: строки людей, клетки в цвете человека */
+  $('heat').innerHTML = `<span></span>${MON3.map((mn, m) => `<span class="h" data-m="${m}">${mn}</span>`).join('')}` + Y.users.map((u, k) => {
+    const mx = Math.max(...u.s.months) || 1;
+    return `<span class="who">${ava(u.nick)}${esc(u.nick)}</span>` + u.s.months.map((v, m) => {
+      const a = v / mx, top = v === mx && v > 0;
+      return `<span class="c${top ? ' top' : ''}${v ? '' : ' off'}" data-m="${m}" style="--uc:${UCOL[k]};--p:${Math.round(12 + a * 78)}%;color:${a > .55 ? (lum(UCOL[k]) > .6 ? '#1a1622' : '#fff') : 'var(--muted)'}" title="${esc(u.nick)}, ${MONTHS[m]}: ${v} ${plural(v, W.серия)}">${v || '·'}</span>`;
+    }).join('');
+  }).join('');
+  show(peak);
+}
+$('foot').textContent = `Данные на ${fmtDate(Y.generated)} ${Y.generated.slice(0, 4)} года. Сделано для своих, с Новым ${Y.year + 1}!`;
+
+/* ================= звук: тихие мягкие колокольчики ================= */
+const SND = (() => {
+  let ctx = null, bus = null, wet = null, on = localStorage.getItem('snd') !== 'off', musicOn = localStorage.getItem('music') !== 'off';
+  const ac = () => {
+    if (!ctx) {
+      const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
+      ctx = new A();
+      // тракт: сухой + мягкое «зимнее» эхо → срез верхов → компрессор → тихий мастер
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; lp.Q.value = .2;
+      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -26; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .25;
+      const master = ctx.createGain(); master.gain.value = .5;
+      bus = ctx.createGain(); bus.connect(lp);
+      const rev = ctx.createConvolver(), len = ctx.sampleRate * 2.6, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3.2; }
+      rev.buffer = ir;
+      const rlp = ctx.createBiquadFilter(); rlp.type = 'lowpass'; rlp.frequency.value = 3200;
+      wet = ctx.createGain(); wet.gain.value = .32;
+      bus.connect(wet); wet.connect(rlp); rlp.connect(rev); rev.connect(lp);
+      lp.connect(comp); comp.connect(master); master.connect(ctx.destination);
+      document.addEventListener('visibilitychange', () => { if (!ctx) return; document.hidden ? ctx.suspend() : (on && ctx.resume()); });
+    }
+    if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
+    return ctx;
+  };
+  const env = (c, t, vol, atk, dur) => { const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + atk); g.gain.exponentialRampToValueAtTime(.0001, t + dur); return g; };
+  const tone = (c, f, t, dur, vol, out, type = 'sine') => { const o = c.createOscillator(), g = env(c, t, vol, .004, dur); o.type = type; o.frequency.value = f; o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + .05); };
+  const noise = (c, dur) => { const b = c.createBuffer(1, Math.max(1, c.sampleRate * dur | 0), c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = c.createBufferSource(); n.buffer = b; return n; };
+
+  /* колокольчик-челеста: негармонические обертоны гаснут быстрее основного тона */
+  function bell(f, at = 0, dur = 2.2, vol = .035) {
+    const c = on && ac(); if (!c) return;
+    const t = c.currentTime + at;
+    for (const [m, a, d] of [[1, 1, 1], [2.756, .22, .45], [5.404, .07, .22], [.5, .08, .8]]) tone(c, f * m, t, dur * d, vol * a, bus);
+  }
+  /* шкатулка: короткий звонкий щипок */
+  function tine(f, at = 0, vol = .02, dur = 1.5) {
+    const c = on && ac(); if (!c) return;
+    const t = c.currentTime + at;
+    for (const [m, a, d] of [[1, 1, 1], [2, .16, .5], [4.1, .05, .2]]) tone(c, f * m, t, dur * d, vol * a, bus);
+  }
+  /* бубенцы: россыпь металлических «дзинь» */
+  function jingle(at = 0, vol = .012, n = 9) {
+    const c = on && ac(); if (!c) return;
+    for (let i = 0; i < n; i++) {
+      const t = c.currentTime + at + i * .045 + Math.random() * .03, f = 2400 + Math.random() * 1600;
+      for (const m of [1, 1.47, 2.09]) tone(c, f * m, t, .18 + Math.random() * .12, vol * (m === 1 ? 1 : .5), bus);
+      const nz = noise(c, .05), hp = c.createBiquadFilter(), g = env(c, t, vol * .8, .002, .05);
+      hp.type = 'highpass'; hp.frequency.value = 6000; nz.connect(hp); hp.connect(g); g.connect(bus); nz.start(t);
+    }
+  }
+  function whoosh(up = true, dur = 1.1, vol = .03) {
+    const c = on && ac(); if (!c) return;
+    const n = noise(c, dur), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime;
+    f.type = 'bandpass'; f.Q.value = .9;
+    f.frequency.setValueAtTime(up ? 250 : 1400, t); f.frequency.exponentialRampToValueAtTime(up ? 1400 : 250, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * .45); g.gain.linearRampToValueAtTime(0, t + dur);
+    n.connect(f); f.connect(g); g.connect(bus); n.start(t);
+  }
+  /* шорох бумаги — переворот карты, листание историй */
+  function paper(vol = .02, dur = .16, at = 0) {
+    const c = on && ac(); if (!c) return;
+    const t = c.currentTime + at, n = noise(c, dur), f = c.createBiquadFilter(), g = env(c, t, vol, .01, dur);
+    f.type = 'bandpass'; f.frequency.setValueAtTime(2600, t); f.frequency.linearRampToValueAtTime(4200, t + dur); f.Q.value = .6;
+    n.connect(f); f.connect(g); g.connect(bus); n.start(t);
+  }
+  /* мягкий «пух» картонной крышки */
+  function pop(vol = .05, at = 0) {
+    const c = on && ac(); if (!c) return;
+    const t = c.currentTime + at, o = c.createOscillator(), g = env(c, t, vol, .004, .16);
+    o.type = 'sine'; o.frequency.setValueAtTime(360, t); o.frequency.exponentialRampToValueAtTime(110, t + .14);
+    o.connect(g); g.connect(bus); o.start(t); o.stop(t + .2);
+    paper(vol * .4, .08, at);
+  }
+  /* далёкий хлопок салюта */
+  function boom(vol = .05, at = 0) {
+    const c = on && ac(); if (!c) return;
+    const t = c.currentTime + at, n = noise(c, .9), f = c.createBiquadFilter(), g = env(c, t, vol, .006, .9);
+    f.type = 'lowpass'; f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(90, t + .6);
+    n.connect(f); f.connect(g); g.connect(bus); n.start(t);
+    for (let i = 0; i < 7; i++) { const tt = .25 + Math.random() * .6; paper(vol * .18, .03, at + tt); }
+  }
+  const N = {};
+  'C D E F G A B'.split(' ').forEach((k, i) => { const st = [0, 2, 4, 5, 7, 9, 11][i]; for (let o = 2; o <= 7; o++) N[k + o] = 440 * 2 ** ((st + (o - 4) * 12 - 9) / 12); });
+  N.Bb4 = N.A4 * 2 ** (1 / 12); N.Bb3 = N.A3 * 2 ** (1 / 12); N.Bb2 = N.A2 * 2 ** (1 / 12);
+  const arp = (notes, step = .1, vol = .03) => notes.forEach((k, i) => bell(N[k], i * step, 2.2, vol));
+  const sparkle = (vol = .014) => ['E6', 'G6', 'C7', 'G6', 'E7'].forEach((k, i) => bell(N[k] || N.C7, i * .06 + Math.random() * .02, 1.4, vol * (1 - i * .12)));
+  const good = () => { arp(['C5', 'E5', 'G5', 'C6'], .07, .022); jingle(.25, .006, 5); };
+  const bad = () => { const c = on && ac(); if (!c) return; const t = c.currentTime; [N.E4, N.C4].forEach((f, i) => { tone(c, f, t + i * .13, .35, .03, bus, 'triangle'); }); };
+  const tick = (vol = .008) => bell(N.A6 || 1760, 0, .25, vol);
+
+  /* музыкальная шкатулка: «В лесу родилась ёлочка» (Л. Бекман, общественное достояние), фа мажор */
+  const E = .3; // восьмая, с
+  const MEL = [
+    ['C5', 1], ['A5', 1], ['A5', 1], ['G5', 1], ['A5', 1], ['F5', 1], ['C5', 1], ['C5', 1],
+    ['C5', 1], ['A5', 1], ['A5', 1], ['Bb5', 1], ['G5', 1], ['C6', 3],
+    ['C6', 1], ['D6', 1], ['D6', 1], ['Bb5', 1], ['Bb5', 1], ['A5', 1], ['G5', 1], ['F5', 1],
+    ['F5', 1], ['A5', 1], ['A5', 1], ['G5', 1], ['A5', 1], ['F5', 3],
+  ];
+  const BASS = ['F3', 'C4', 'F3', 'C4', 'F3', 'C4', 'C3', 'G3', 'Bb2', 'F3', 'C3', 'G3', 'F3', 'C4', 'F3', 'F3'];
+  N.Bb5 = N.A5 * 2 ** (1 / 12);
+  let mTimer = null, mPlaying = false;
+  function tune(speed = 1) {
+    let t = .05;
+    for (const [k, d] of MEL) { tine(N[k], t, .016); t += d * E * speed; }
+    BASS.forEach((k, i) => tine(N[k], .05 + i * 2 * E * speed, .009, 2));
+    return t;
+  }
+  function musicLoop() {
+    if (!mPlaying || !on || !musicOn) { mPlaying = false; return; }
+    const len = tune(1); tune.count = (tune.count || 0) + 1;
+    mTimer = setTimeout(musicLoop, (len + (tune.count % 2 ? .6 : 9)) * 1000);
+  }
+  const music = {
+    start() { if (mPlaying || !on || !musicOn) return; mPlaying = true; jingle(0, .008, 12); mTimer = setTimeout(musicLoop, 900); },
+    stop() { mPlaying = false; clearTimeout(mTimer); },
+    get on() { return musicOn; }, get playing() { return mPlaying; },
+    set(v) { musicOn = v; localStorage.setItem('music', v ? 'on' : 'off'); v ? this.start() : this.stop(); },
+  };
+  return {bell, tine, jingle, whoosh, paper, pop, boom, sparkle, good, bad, tick, arp, N, music,
+    get on() { return on; }, set(v) { on = v; localStorage.setItem('snd', v ? 'on' : 'off'); if (v) ac(); else music.stop(); }};
+})();
+
+/* ================= стартовый экран: «Ёлочка, гори!» ================= */
+function seeded(seed) { let x = seed; return () => (x = x * 16807 % 2147483647) / 2147483647; }
+function drawStars() {
+  const r = seeded(99);
+  $('intro-stars').innerHTML = Array.from({length: 120}, () => `<i style="left:${(r() * 100).toFixed(2)}%;top:${(r() * 100).toFixed(2)}%;--t:${(1.5 + r() * 3).toFixed(1)}s;--d:${(r() * 3).toFixed(1)}s;opacity:${(.3 + r() * .7).toFixed(2)};transform:scale(${(.6 + r() * 1.2).toFixed(2)})"></i>`).join('');
+}
+function shootingStar() {
+  if ($('intro').hidden || FX.reduce || !FX.enabled) return;
+  const el = document.createElement('span');
+  el.className = 'shoot'; el.style.left = `${30 + Math.random() * 70}%`; el.style.top = `${Math.random() * 45}%`;
+  el.addEventListener('animationend', () => el.remove());
+  $('intro-stars').appendChild(el);
+}
+setInterval(shootingStar, 3800);
+
+const GIFT = [['#d6312a', '#f2c14e'], ['#2456a6', '#f4f6ff'], ['#1f6b47', '#d6312a'], ['#f2c14e', '#d6312a'], ['#7a3b8f', '#f2c14e'], ['#e85d8f', '#fff6cf'], ['#0f7c8c', '#f2c14e'], ['#c4561c', '#f4f6ff']];
+const opened = new Set(JSON.parse(sessionStorage.getItem('opened') || '[]'));
+const giftVis = k => `<span class="g-vis"><span class="g-rays"></span>${Scene.gift(k)}<span class="g-light"></span></span>`;
+function drawGifts() {
+  // чем больше часов за год, тем больше подарок; самый большой — в центре
+  const order = [...Y.users.keys()].sort((a, b) => Y.users[b].s.hours - Y.users[a].s.hours);
+  const arranged = []; order.forEach((k, i) => i % 2 ? arranged.push(k) : arranged.unshift(k));
+  $('gifts').innerHTML = arranged.map((k, n) => {
+    const u = Y.users[k], sz = 78 + 62 * Math.sqrt(u.s.hours / maxH), h = Math.round(u.s.hours);
+    return `<button class="gift${opened.has(k) ? ' opened' : ''}" data-u="${k}" data-tip="Внутри: ${h} ${plural(h, W.час)} аниме" style="--s:${sz.toFixed(0)};--c:${GIFT[k % GIFT.length][0]};--r:${GIFT[k % GIFT.length][1]};--n:${n}" aria-label="Подарок для ${esc(u.nick)}: открыть итоги">
+      ${giftVis(k)}<span class="g-tag">${ava(u.nick)}<span>${esc(u.nick)}</span></span></button>`;
+  }).join('');
+  $('gifts').querySelectorAll('.gift').forEach(g => g.addEventListener('animationend', e => {
+    if (e.animationName !== 'giftdrop') return;
+    const r = g.querySelector('.g-vis').getBoundingClientRect();
+    FX.burst(r.left + r.width / 2, r.bottom - 4, 26, .35, ['#ffffff', '#e8eeff', '#cfe0ff'], true);
+    SND.pop(.018); SND.tick(.004);
+  }));
+}
+
+const root = document.documentElement, intro = $('intro');
+function enterSite() { root.classList.remove('intro-on'); root.classList.add('entered'); }
+
+/* ритуал: три нажатия */
+let taps = 0, lit = false;
+const WORDS = ['Раз!', 'Два!', 'Три!'];
+const readyAt = performance.now() + 700; // нажатия считаются, когда появился призыв
+function tap() {
+  if (lit || taps >= 3 || performance.now() < readyAt) return;
+  taps++;
+  const w = $('r-word'); w.textContent = WORDS[taps - 1]; w.classList.remove('pop'); void w.offsetWidth; w.classList.add('pop');
+  $('r-dots').querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i < taps));
+  SND.bell([SND.N.C5, SND.N.E5, SND.N.G5][taps - 1], 0, 1.8, .036); SND.jingle(.05, .004 + taps * .0015, 3 + taps * 2);
+  // ёлка вздрагивает, лампочки на миг вспыхивают, будто пробуют загореться
+  tree.nudge(); tree.flicker(.12 * taps);
+  if (taps === 3) setTimeout(() => lightUp(false), 650);
+}
+function lightUp(fast) {
+  if (lit) return;
+  lit = true;
+  intro.classList.toggle('fast', fast);
+  intro.classList.remove('dark'); intro.classList.add('lit');
+  if (fast) { tree.instant(); intro.classList.add('star-on'); setTimeout(() => SND.music.start(), 600); return; }
+  const dur = tree.SPARK_DUR;
+  // искра бежит по гирлянде — мелодия поднимается вместе с ней
+  ['C5', 'D5', 'E5', 'G5', 'A5', 'C6'].forEach((n, i) => SND.bell(SND.N[n], dur / 1000 * (i / 6) ** .8, 2.2, .026));
+  tree.ignite(() => {
+    intro.classList.add('star-on');
+    SND.arp(['C4', 'G4', 'C5', 'E5', 'G5'], .05, .03); SND.bell(SND.N.E6, .35, 3, .012); SND.jingle(.3, .007, 14); SND.sparkle(.01);
+    setTimeout(() => SND.music.start(), 3200);
+    const st = tree.star();
+    FX.burst(st.x, st.y, 130, 1.25, ['#ffe08a', '#fff6cf', '#f2c14e', '#ffffff']);
+    [[.18, .2], [.82, .18], [.5, .08]].forEach(([x, y], k) => setTimeout(() => FX.burst(innerWidth * x, innerHeight * y, 90), 350 + k * 300));
+  });
+}
+$('r-btn').addEventListener('click', e => { e.stopPropagation(); tap(); });
+intro.addEventListener('click', e => {
+  if (e.target.closest('button')) return;
+  if (!lit) { tap(); return; }
+  const st = tree.star();
+  if (Math.hypot(e.clientX - st.x, e.clientY - st.y) < st.r * 1.6) { FX.burst(st.x, st.y, 140, 1.3); SND.sparkle(.016); }
+});
+document.addEventListener('keydown', e => { if (!intro.hidden && !lit && (e.key === ' ' || e.key === 'Enter') && !e.target.closest('button')) { e.preventDefault(); tap(); } });
+$('skip').onclick = () => lightUp(true);
+/* звук и музыка: кнопки на ёлке и в углу основной страницы */
+const syncSnd = () => {
+  const m = SND.on && SND.music.on;
+  $('snd').textContent = `Звук: ${SND.on ? 'вкл' : 'выкл'}`; $('mus').textContent = `Музыка: ${m ? 'вкл' : 'выкл'}`;
+  for (const id of ['snd', 'snd-t']) $(id).setAttribute('aria-pressed', SND.on);
+  for (const id of ['mus', 'mus-t']) $(id).setAttribute('aria-pressed', m);
+};
+const musicAllowed = () => lit || !root.classList.contains('intro-on');
+for (const id of ['snd', 'snd-t']) $(id).onclick = () => { SND.set(!SND.on); if (SND.on) { SND.tick(.01); if (musicAllowed()) SND.music.start(); } syncSnd(); };
+for (const id of ['mus', 'mus-t']) $(id).onclick = () => {
+  if (!SND.on) { SND.set(true); SND.music.set(true); } else SND.music.set(!SND.music.on);
+  if (SND.music.on && musicAllowed()) SND.music.start(); else SND.music.stop();
+  syncSnd();
+};
+syncSnd();
+/* пришли сразу на страницу итогов (без ёлки): шкатулка заиграет с первым касанием — браузеры не дают звуку стартовать самому */
+const firstTouch = () => { if (root.classList.contains('intro-on')) return; document.removeEventListener('pointerdown', firstTouch); SND.music.start(); };
+document.addEventListener('pointerdown', firstTouch);
+
+/* параллакс */
+if (!FX.reduce) intro.addEventListener('pointermove', e => {
+  intro.style.setProperty('--px', ((e.clientX / innerWidth) * 2 - 1).toFixed(3));
+  intro.style.setProperty('--py', ((e.clientY / innerHeight) * 2 - 1).toFixed(3));
+  tree.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
+});
+
+/* взлёт к основной странице и возвращение к ёлке */
+function leaveIntro() {
+  SND.whoosh(true);
+  intro.classList.remove('arrive'); intro.classList.add('moving', 'flying'); scrollTo(0, 0);
+  setTimeout(enterSite, 700);
+  setTimeout(() => { intro.hidden = true; intro.classList.remove('flying', 'moving'); }, 1400);
+}
+function showIntro() {
+  drawGifts();
+  intro.classList.add('moving', 'flying', 'arrive'); intro.hidden = false; root.classList.add('intro-on');
+  if (!lit) lightUp(true); else intro.classList.add('fast');
+  SND.whoosh(false);
+  void intro.offsetWidth;
+  requestAnimationFrame(() => intro.classList.remove('flying'));
+  setTimeout(() => intro.classList.remove('moving'), 1300);
+}
+
+/* наезд камеры на подарок */
+function openGift(btn) {
+  if (document.querySelector('.zoom')) return;
+  const k = +btn.dataset.u, vis = btn.querySelector('.g-vis'), r = vis.getBoundingClientRect();
+  opened.add(k); sessionStorage.setItem('opened', JSON.stringify([...opened]));
+  if (FX.reduce) { intro.hidden = true; enterSite(); openStory(k); return; }
+  const z = document.createElement('div'); z.className = 'zoom';
+  z.innerHTML = `<div class="zoom-bg"></div><div class="flood"></div>`;
+  const clone = vis.cloneNode(true);
+  z.insertBefore(clone, z.lastChild);
+  Object.assign(clone.style, {left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`});
+  clone.style.setProperty('--c', btn.style.getPropertyValue('--c')); clone.style.setProperty('--r', btn.style.getPropertyValue('--r')); clone.style.setProperty('--w', `${r.width}px`);
+  document.body.appendChild(z);
+  vis.style.visibility = 'hidden'; intro.classList.add('zooming');
+  const sc = Math.min(innerWidth * .62, innerHeight * .5) / r.width;
+  const tx = innerWidth / 2 - (r.left + r.width * sc / 2), ty = innerHeight * .56 - (r.top + r.height * sc / 2);
+  SND.whoosh(true, .8, .03);
+  requestAnimationFrame(() => { z.classList.add('on'); clone.style.transform = `translate(${tx}px,${ty}px) scale(${sc})`; });
+  const at = (ms, f) => setTimeout(f, ms);
+  at(880, () => { clone.classList.add('shk'); SND.jingle(0, .006, 8); });
+  at(1330, () => {
+    clone.classList.add('pop');
+    SND.pop(.05); SND.arp(['G4', 'C5', 'E5', 'G5'], .08, .026); SND.sparkle(.01);
+    const cx = innerWidth / 2, cy = r.top + ty + r.height * sc * .3;
+    FX.burst(cx, cy, 150, 1.4);
+  });
+  at(2050, () => {
+    const fl = z.querySelector('.flood'), cx = innerWidth / 2, cy = r.top + ty + r.height * sc * .32;
+    fl.style.left = `${cx}px`; fl.style.top = `${cy}px`;
+    z.style.setProperty('--fs', (Math.hypot(innerWidth, innerHeight) * 2.2 / 40).toFixed(1));
+    z.classList.add('flood-on'); SND.whoosh(true, .7, .025);
+  });
+  at(2800, () => {
+    intro.hidden = true; vis.style.visibility = ''; intro.classList.remove('zooming'); btn.classList.add('opened'); enterSite();
+    openStory(k);
+    const fr = $('frame'); fr.classList.remove('from-gift'); void fr.offsetWidth; fr.classList.add('from-gift');
+    z.classList.add('out');
+    at(650, () => z.remove());
+  });
+}
+
+/* ---------- рисованная ёлка и гирлянда ---------- */
+Scene.installDefs();
+$('scene').innerHTML = Scene.scene();
+$('tree').innerHTML = Scene.tree();
+const LIGHTS = Scene.lights();
+$('tree-lights').innerHTML = LIGHTS.svg;
+const tree = (() => {
+  const svg = $('tree-lights'), bulbs = [...svg.querySelectorAll('.lb')], spark = svg.querySelector('.spark');
+  const SPARK_DUR = 3400;
+  const on = b => { if (!b.classList.contains('off')) return; b.classList.remove('off'); b.classList.add('pop'); setTimeout(() => b.classList.remove('pop'), 280); };
+  // маршрут искры: провода снизу вверх змейкой, между ними прыжок вдоль края, в конце — к звезде
+  function route() {
+    const parts = [];
+    let prev = null;
+    LIGHTS.strands.forEach((st, si) => {
+      const p = svg.querySelector('#' + st.id), len = p.getTotalLength(), a = p.getPointAtLength(0);
+      if (prev) parts.push({line: [prev, {x: a.x, y: a.y}], len: Math.hypot(a.x - prev.x, a.y - prev.y)});
+      parts.push({p, len, si});
+      const e = p.getPointAtLength(len); prev = {x: e.x, y: e.y};
+    });
+    parts.push({line: [prev, {x: 300, y: 86}], len: Math.hypot(300 - prev.x, 86 - prev.y)});
+    return parts;
+  }
+  function ignite(cb) {
+    const parts = route(), total = parts.reduce((s, q) => s + q.len, 0), t0 = performance.now();
+    spark.setAttribute('opacity', 1);
+    const step = now => {
+      const k = Math.min(1, (now - t0) / SPARK_DUR), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+      let L = e * total, pt = null;
+      for (const q of parts) {
+        if (L > q.len) { if (q.p) bulbs.filter(b => +b.dataset.s === q.si).forEach(on); L -= q.len; continue; }
+        if (q.p) { pt = q.p.getPointAtLength(L); const f = L / q.len; bulbs.forEach(b => { if (+b.dataset.s === q.si && +b.dataset.t <= f) on(b); }); }
+        else { const [a, b] = q.line, f = q.len ? L / q.len : 1; pt = {x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f}; }
+        break;
+      }
+      if (pt) {
+        spark.setAttribute('transform', `translate(${pt.x.toFixed(1)},${pt.y.toFixed(1)}) scale(${(1 + .15 * Math.sin(now / 40)).toFixed(2)})`);
+        const m = svg.getScreenCTM(); if (m) { const sx = m.a * pt.x + m.c * pt.y + m.e, sy = m.b * pt.x + m.d * pt.y + m.f; FX.burst(sx, sy, 3, .28, ['#ffe08a', '#fff6cf', '#ffffff'], true); }
+      }
+      if (k < 1) requestAnimationFrame(step);
+      else { spark.setAttribute('opacity', 0); bulbs.forEach(on); cb && cb(); }
+    };
+    requestAnimationFrame(step);
+  }
+  return {
+    SPARK_DUR, ignite,
+    nudge() {
+      const s = $('tree-sway'); s.classList.remove('nudge'); void s.offsetWidth; s.classList.add('nudge');
+      // с лап осыпается снег
+      const m = $('tree').getScreenCTM(); if (!m) return;
+      FX.shed(Scene.snowPoints().map(([x, y]) => ({x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f, k: m.a})));
+    },
+    flicker(share) { bulbs.filter(b => b.classList.contains('off') && Math.random() < share).forEach(b => { b.classList.remove('off'); setTimeout(() => !lit && b.classList.add('off'), 220); }); },
+    instant() { bulbs.forEach(b => b.classList.remove('off')); },
+    star() { const r = svg.querySelector('.star-facets').getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2}; },
+    setPointer() {},
+  };
+})();
+drawStars();
+let ti = 0;
+document.querySelectorAll('.intro-title').forEach(el => { el.innerHTML = [...el.textContent].map(c => c === ' ' ? ' ' : `<span class="ch" style="--i:${ti++}">${esc(c)}</span>`).join(''); });
+$('gifts').addEventListener('click', e => { const b = e.target.closest('.gift'); if (b) openGift(b); });
+$('intro-go').onclick = leaveIntro;
+
+drawGifts();
+if (new URLSearchParams(location.hash.slice(1)).get('u') || location.hash === '#main') { intro.hidden = true; enterSite(); }
+else { root.classList.add('intro-on'); if (FX.reduce) lightUp(true); }
+
+/* ---------- 3D-наклон карточек ---------- */
+if (!FX.reduce && matchMedia('(hover: hover)').matches) {
+  $('cards').addEventListener('pointermove', e => {
+    const c = e.target.closest('.card'); if (!c) return;
+    const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    c.style.setProperty('--rx', `${((.5 - y) * 14).toFixed(1)}deg`); c.style.setProperty('--ry', `${((x - .5) * 16).toFixed(1)}deg`);
+    c.style.setProperty('--gx', `${x * 100}%`); c.style.setProperty('--gy', `${y * 100}%`);
+  });
+  $('cards').addEventListener('pointerout', e => { const c = e.target.closest('.card'); if (c && !c.contains(e.relatedTarget)) { c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); } });
+}
+
+/* ---------- появление разделов при прокрутке ---------- */
+if (!FX.reduce && 'IntersectionObserver' in window) {
+  document.documentElement.classList.add('anim');
+  const groups = ['main h2', 'main .sub', '.sec-head', '#cards > *', '#board > .row', '#awards > .aw', '#shared-hero', '#sh-filter', '#shared > *', '#ring', '#duels > *', '#fights > *', '#podium > *', '#hl-filter', '#hitlist > *', '#preds > *', '#ystrip', '#mdetail', '#heat'];
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {rootMargin: '0px 0px -8% 0px'});
+  for (const sel of groups) document.querySelectorAll(sel).forEach((el, i) => {
+    el.classList.add('rv'); el.style.setProperty('--d', `${Math.min(i % 8, 7) * 70}ms`); io.observe(el);
+  });
+  // страховка: если наблюдатель не сработал (переход по якорю, старый браузер) — показываем то, что уже на экране
+  let pending = false;
+  const sweep = () => { pending = false; for (const el of document.querySelectorAll('.rv:not(.in)')) { const r = el.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) el.classList.add('in'); } };
+  addEventListener('scroll', () => { if (!pending) { pending = true; requestAnimationFrame(sweep); } }, {passive: true});
+  setTimeout(sweep, 600);
+  setTimeout(() => document.querySelectorAll('.rv:not(.in)').forEach(el => { if (el.getBoundingClientRect().top < innerHeight) el.classList.add('in'); }), 2500);
+}
+
+/* ================= истории ================= */
+const rankOf = (u, key) => [...Y.users].sort((a, b) => b.s[key] - a.s[key]).indexOf(u) + 1;
+const sbars = (rows, max) => `<div class="sbars">${rows.map(([l, v, shown]) => `<div class="sbar"><span>${esc(l)}</span><i style="width:${(v / max * 100).toFixed(1)}%"></i><span class="v">${esc(shown ?? v)}</span></div>`).join('')}</div>`;
+
+/* ---------- личные итоги: оформление ---------- */
+const WEEK = ['понедельник','вторник','среда','четверг','пятница','суббота','воскресенье'];
+const WEEK2 = ['пн','вт','ср','чт','пт','сб','вс'];
+const BALLS = [['#e0383a','#7a0f14'],['#f2c14e','#9a6a12'],['#3f7fe0','#122d6b'],['#c9d2e6','#59647e'],['#d2457a','#6a1534'],['#34a06e','#0f4a30']];
+const scoresByTitle = (() => {
+  const m = {};
+  for (const x of Y.users) for (const r of x.titles) if (r.score) (m[r.id] ||= []).push([x.nick, r.score]);
+  return m;
+})();
+const watchers = WATCH;
+
+const drift = (c = '#f4f6ff') => `<svg class="s-drift" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0,22 C40,8 70,10 110,18 C150,26 180,6 230,10 C280,14 300,24 340,16 C365,11 385,12 400,16 V40 H0Z" fill="${c}"/><path d="M0,30 C60,20 120,24 180,30 C240,36 300,22 400,26 V40 H0Z" fill="${c}" opacity=".7"/></svg>`;
+const pstrip = (ids, cls = '') => `<div class="pstrip ${cls}">${ids.map(id => T(id).p ? `<img src="${esc(T(id).p)}" alt="${esc(T(id).n)}" loading="lazy">` : '').join('')}</div>`;
+const ord = n => `${n}-е`;
+
+/* ёлочные шары на еловой ветке — жанры */
+function ornaments(rows) {
+  const max = rows[0][1], n = rows.length, w = 400, step = (w - 40) / n;
+  const branch = `<path d="M-10,26 C60,44 120,10 200,24 C280,38 340,12 410,28" stroke="#0f4a30" stroke-width="16" fill="none" stroke-linecap="round"/>
+    <path d="M-10,26 C60,44 120,10 200,24 C280,38 340,12 410,28" stroke="#2f8c5e" stroke-width="7" fill="none" stroke-dasharray="2 5" stroke-linecap="round"/>`;
+  const balls = rows.map(([name, v], i) => {
+    const x = 20 + step * (i + .5), len = i % 2 ? 210 : 92, r = 20 + Math.sqrt(v / max) * 26, y = len + r;
+    const [c1, c2] = BALLS[i % BALLS.length];
+    return `<g class="orn" style="--j:${i};transform-origin:${x.toFixed(1)}px 26px">
+      <line x1="${x.toFixed(1)}" y1="26" x2="${x.toFixed(1)}" y2="${len - 6}" stroke="#f2c14e" stroke-width="1.4" opacity=".8"/>
+      <rect x="${(x - 6).toFixed(1)}" y="${len - 8}" width="12" height="9" rx="2" fill="#f2c14e"/>
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="url(#sob${i})"/>
+      <ellipse cx="${(x - r * .35).toFixed(1)}" cy="${(y - r * .4).toFixed(1)}" rx="${(r * .28).toFixed(1)}" ry="${(r * .16).toFixed(1)}" fill="#fff" opacity=".55" transform="rotate(-30 ${(x - r * .35).toFixed(1)} ${(y - r * .4).toFixed(1)})"/>
+      <text x="${x.toFixed(1)}" y="${(y + 5).toFixed(1)}" text-anchor="middle" class="orn-v">${v}</text>
+      <text x="${x.toFixed(1)}" y="${(y + r + 18).toFixed(1)}" text-anchor="middle" class="orn-n">${esc(name)}</text></g>`;
+  }).join('');
+  const defs = BALLS.map(([a, b], i) => `<radialGradient id="sob${i}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".18" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`).join('');
+  return `<svg class="ornaments" viewBox="0 0 400 380" aria-hidden="false" role="img"><defs>${defs}</defs>${branch}${balls}</svg>`;
+}
+
+/* циферблат суток — когда отмечаются серии */
+function dial(hod) {
+  const mx = Math.max(...hod) || 1, C = 150, r0 = 58, L = 72, ph = hod.indexOf(mx);
+  const bars = hod.map((v, h) => {
+    const a = (h * 15 - 90 + 7.5) * Math.PI / 180, l = 4 + v / mx * L;
+    const p = (r) => [(C + Math.cos(a) * r).toFixed(1), (C + Math.sin(a) * r).toFixed(1)];
+    const [x1, y1] = p(r0), [x2, y2] = p(r0 + l);
+    return `<line class="${h === ph ? 'top' : ''}" style="--j:${h}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  }).join('');
+  const lab = [0, 6, 12, 18].map(h => { const a = (h * 15 - 90) * Math.PI / 180; return `<text x="${(C + Math.cos(a) * 146).toFixed(1)}" y="${(C + Math.sin(a) * 146 + 4).toFixed(1)}" text-anchor="middle">${String(h).padStart(2, '0')}:00</text>`; }).join('');
+  const night = (() => { const a0 = -90 * Math.PI / 180, a1 = (5 * 15 - 90) * Math.PI / 180, R = 134;
+    return `<path d="M${C},${C} L${C + Math.cos(a0) * R},${C + Math.sin(a0) * R} A${R},${R} 0 0 1 ${(C + Math.cos(a1) * R).toFixed(1)},${(C + Math.sin(a1) * R).toFixed(1)} Z" class="dial-night"/>`; })();
+  const isNight = ph < 5 || ph >= 22, icon = isNight
+    ? `<path d="M${C + 8},${C - 26} a24,24 0 1 0 18,40 a20,20 0 1 1 -18,-40z" fill="#1a1622"/>`
+    : `<circle cx="${C}" cy="${C - 8}" r="15" fill="#1a1622"/>${Array.from({length: 8}, (_, k) => { const a = k * Math.PI / 4; return `<line x1="${C + Math.cos(a) * 20}" y1="${C - 8 + Math.sin(a) * 20}" x2="${C + Math.cos(a) * 27}" y2="${C - 8 + Math.sin(a) * 27}" stroke="#1a1622" stroke-width="3" stroke-linecap="round"/>`; }).join('')}`;
+  return `<svg class="dial" viewBox="-28 -12 356 324" aria-hidden="true">${night}<circle cx="${C}" cy="${C}" r="${r0 - 6}" class="dial-face"/>${icon}
+    <text x="${C}" y="${C + 34}" text-anchor="middle" class="dial-t">${ph}:00</text>${bars}${lab}</svg>`;
+}
+
+/* гирлянда-прищепки с постерами */
+const clothesline = items => `<div class="line"><svg viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M-5,8 Q200,62 405,8" stroke="#f2c14e" stroke-width="2" fill="none"/></svg>
+  ${items.map(([id, cap, sub], i) => `<figure class="pola" style="--j:${i};--r:${[-3, 2, -2, 3][i % 4]}deg"><i class="pin"></i>${poster(id, '')}<figcaption><b>${esc(cap)}</b>${esc(T(id).n)}${sub ? `<small>${esc(sub)}</small>` : ''}</figcaption></figure>`).join('')}</div>`;
+
+
+/* три рекомендации из анонсов следующего года: продолжения того, что человек смотрит, и новинки в его жанрах */
+const KIND_RU = {tv: 'сериал', movie: 'фильм', ona: 'ONA', ova: 'OVA'};
+const upUsed = new Map();
+function recsFor(u) {
+  const s = u.s, share = Object.fromEntries(s.genres.map(([g, v]) => [g, v / Math.max(1, s.titles)]));
+  const cands = [];
+  for (const t of Y.up || []) {
+    if (!t.p) continue;
+    const c = t.cont[u.nick];
+    if (t.pre && !c) continue; // продолжение того, что человек не начинал, — мимо
+    const h = Math.log10(Math.max(10, t.hype));
+    const gm = Math.min(1, t.g.reduce((a, g) => a + (share[g] || 0), 0) / 1.2);
+    const topG = t.g.filter(g => share[g]).sort((a, b) => share[b] - share[a])[0];
+    let sc, why, type;
+    if (c && c[1]) { type = 'cont'; sc = 6 + h * .8 + gm; why = 'Продолжение: прошлая часть уже в твоём списке'; }
+    else if (c) { type = 'fr'; sc = 2.5 + h * .5 + gm * 1.5; why = `Продолжение «${c[0]}» — есть время догнать прошлые части`; }
+    else {
+      type = 'new'; sc = gm * 4 + h * .8;
+      why = topG && share[topG] >= .12 ? `Новинка в твоём жанре — ${topG.toLowerCase()}` : 'Одна из самых ожидаемых премьер года';
+    }
+    sc -= (upUsed.get(t) || 0) * (type === 'new' ? 1.6 : .7); // разнообразие между друзьями
+    cands.push({t, sc, why, type, gm});
+  }
+  cands.sort((a, b) => b.sc - a.sc);
+  const out = [], fr = new Set();
+  const take = c => { if (!c || out.includes(c) || (c.t.fr && fr.has(c.t.fr))) return false; out.push(c); if (c.t.fr) fr.add(c.t.fr); return true; };
+  // до двух продолжений и хотя бы одна новинка — чтобы список не был только из сиквелов
+  for (const c of cands.filter(c => c.type !== 'new')) { if (out.length >= 2) break; take(c); }
+  for (const c of cands.filter(c => c.type === 'new')) { if (out.length >= 3) break; take(c); }
+  for (const c of cands) { if (out.length >= 3) break; take(c); }
+  return out.sort((a, b) => ({cont: 0, fr: 1, new: 2})[a.type] - ({cont: 0, fr: 1, new: 2})[b.type]);
+}
+const RECS = Object.fromEntries(Y.users.map(u => { const r = recsFor(u); r.forEach(x => upUsed.set(x.t, (upUsed.get(x.t) || 0) + 1)); return [u.nick, r]; }));
+// кто из друзей ждёт того же: продолжение в списке или тот же тайтл в рекомендациях
+const waitsToo = (t, me) => Y.users.map(x => x.nick).filter(n => n !== me && ((t.cont[n] && t.cont[n][1]) || (RECS[n] || []).some(r => r.t === t)));
+const kT = n => n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.', ',')} тыс.` : String(n);
+
+function slidesFor(u) {
+  const s = u.s, out = [], idx = Y.users.indexOf(u);
+  const add = (bg, html, party) => out.push({bg, html, party});
+  const others = Y.users.filter(x => x !== u);
+
+  /* 1. обложка: подарок открывается */
+  add('red cover', `<span class="s-seal low">Почта Деда Мороза<small>${Y.year}</small></span>
+    <p class="script s-hello">Лично в руки</p>
+    <p class="huge shiny" style="font-size:clamp(64px,22vw,112px);letter-spacing:-.02em;padding-right:.08em">${Y.year}</p>
+    <div class="s-who"><img class="s-ava" src="${esc(u.avatar)}" alt=""><div><p class="k">Аниме-итоги</p><h3 style="overflow-wrap:anywhere">${esc(u.nick)}</h3></div></div>
+    <div class="fill s-giftbox"><span class="s-rays"></span>${Scene.gift(idx)}</div>
+    <p class="muted s-hint">Тапай справа, чтобы листать →</p>${drift()}`, true);
+
+  /* 2. время и сравнение с друзьями */
+  const hrs = s.hours, eq = [
+    [Math.round(hrs * 60 / 184), '«Иронии судьбы»', 'подряд, от бани до финала'],
+    [Math.max(1, Math.round(hrs / 146)), plural(Math.max(1, Math.round(hrs / 146)), ['поездка','поездки','поездок']), 'Москва — Владивосток на поезде'],
+    [Math.round(hrs / 40), plural(Math.round(hrs / 40), ['рабочая неделя','рабочие недели','рабочих недель']), 'по 40 часов, без начальника'],
+  ];
+  const hmax = byHours[0].s.hours;
+  add('night stars', `<p class="k">Время</p><div class="s-row"><p class="huge" style="color:var(--gold)" data-n="${hrs}">${nf(hrs)}</p>
+    <p class="s-unit"><b>${plural(Math.round(hrs), W.час)}</b>${nf(s.episodes)} ${plural(s.episodes, W.серия)}</p></div>
+    <div class="eq">${eq.map(([n, a, b]) => `<div><b data-n="${n}">${nf(n)}</b><span><em>${a}</em> ${b}</span></div>`).join('')}</div>
+    <div class="fill race big">${byHours.map(x => `<div class="${x === u ? 'me' : ''}"><img src="${esc(x.avatar)}" alt=""><span>${esc(x.nick)}</span><i style="--w:${(x.s.hours / hmax * 100).toFixed(1)}%"></i><b>${nf(x.s.hours)}</b></div>`).join('')}</div>
+    <p class="muted">${ord(rankOf(u, 'hours'))} место в компании по времени из ${Y.users.length}.</p>${drift()}`);
+
+  /* 3. тайтлы */
+  const seen = [...u.titles].filter(r => !r.drop).sort((a, b) => b.score - a.score || b.eps - a.eps);
+  const inProg = u.titles.filter(r => !r.done && !r.drop).length;
+  add('paper', `<p class="k">Тайтлы</p><div class="s-row"><p class="huge" style="color:var(--red)" data-n="${s.titles}">${s.titles}</p>
+    <p class="s-unit"><b>${plural(s.titles, W.тайтл)}</b>за ${Y.year} год${s.manga ? ` + ${s.manga} манги` : ''}</p></div>
+    <div class="tags"><span class="t-ok">✓ ${s.completed} досмотрено</span>${inProg ? `<span class="t-go">▶ ${inProg} в процессе</span>` : ''}${s.dropped ? `<span class="t-no">✕ ${s.dropped} брошено</span>` : ''}</div>
+    <div class="fill"><div class="mosaic">${seen.slice(0, 36).map(r => T(r.id).p ? `<img src="${esc(T(r.id).p)}" alt="" loading="lazy">` : '').join('')}</div></div>`);
+
+  /* 4. год в кадрах: первый, самый длинный, последний */
+  const byAt = [...u.titles].filter(r => r.at).sort((a, b) => a.at.localeCompare(b.at));
+  if (byAt.length >= 3) {
+    const first = byAt[0], last = byAt[byAt.length - 1];
+    const long = [...u.titles].filter(r => r.id !== first.id && r.id !== last.id).sort((a, b) => b.eps - a.eps)[0];
+    add('night stars', `<p class="k">Год в кадрах</p><h3>От января до декабря</h3>
+      ${clothesline([[first.id, 'Первый', fmtDate(first.at)], [long.id, 'Самый длинный', `${long.eps} ${plural(long.eps, W.серия)} за год`], [last.id, 'Последний', fmtDate(last.at)]])}
+      <p class="k">Лучшее каждого месяца</p>
+      <div class="fill"><div class="months12">${MON3.map((m, k) => { const b = u.titles.filter(r => r.at && +r.at.slice(5, 7) === k + 1).sort((a, b) => b.score - a.score || b.eps - a.eps)[0];
+        return `<div style="--j:${k}">${b && T(b.id).p ? `<img src="${esc(T(b.id).p)}" alt="${esc(T(b.id).n)}" loading="lazy">` : '<span>—</span>'}<small>${m}</small></div>`; }).join('')}</div></div>${drift()}`);
+  }
+
+  /* 5. жанры — ёлочные шары */
+  if (s.genres.length) {
+    const g = s.genres.slice(0, 6), share = Math.round(g[0][1] / s.titles * 100);
+    const tot = {}; for (const x of others) for (const [n, v] of x.s.genres) tot[n] = (tot[n] || 0) + v / x.s.titles;
+    const rare = g.map(([n, v]) => [n, v / s.titles - (tot[n] || 0) / others.length]).sort((a, b) => b[1] - a[1])[0];
+    add('green', `<p class="k">Жанры</p><h3>Твой жанр — ${esc(g[0][0].toLowerCase())}</h3>
+      <p>${share}% тайтлов за год. Каждый шар — жанр, чем больше шар, тем чаще.</p>
+      <div class="fill">${ornaments(g)}</div>
+      ${rare && rare[1] > .05 ? `<p class="s-note">Твоя особенность: <b>${esc(rare[0][0].toLowerCase() + rare[0].slice(1))}</b> у тебя встречается заметно чаще, чем у остальных.</p>` : ''}${drift()}`);
+  }
+
+  /* 6. месяцы */
+  const mx = Math.max(...s.months);
+  if (mx > 0) {
+    const pm = s.months.indexOf(mx), act = s.months.map((v, m) => [v, m]).filter(x => x[0] > 0);
+    const low = act.sort((a, b) => a[0] - b[0])[0];
+    const inPm = u.titles.filter(r => r.at && +r.at.slice(5, 7) === pm + 1).sort((a, b) => b.score - a.score || b.eps - a.eps).slice(0, 5).map(r => r.id);
+    add('red', `<p class="k">Месяцы</p><h3>Пик года — ${MONTHS[pm]}</h3><p>${nf(mx)} ${plural(mx, W.серия)} за месяц${low && low[1] !== pm ? `, а спокойнее всего был ${MONTHS[low[1]]}` : ''}.</p>
+      <div class="fill"><div class="cols lamps">${s.months.map((v, m) => `<div class="${m === pm ? 'top' : ''}">${m === pm ? `<em>${nf(v)}</em>` : ''}<i style="height:${(v / mx * 78).toFixed(1)}%"></i>${MON3[m]}</div>`).join('')}</div></div>
+      ${inPm.length ? `<p class="k" style="opacity:.9">Что смотрелось в ${MONTHS[pm].replace(/ь$/, 'е').replace(/й$/, 'е').replace(/т$/, 'те')}</p>${pstrip(inPm)}` : ''}${drift()}`);
+  }
+
+  /* 7. календарь и дни недели */
+  if (s.activeDays >= 5) {
+    const start = new Date(Y.year, 0, 1), dmax = Math.max(...Object.values(u.days));
+    const lead = (start.getDay() + 6) % 7;
+    let cells = '<i style="visibility:hidden"></i>'.repeat(lead);
+    for (let d = new Date(start); d.getFullYear() === Y.year; d.setDate(d.getDate() + 1)) {
+      const key = `${Y.year}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const v = u.days[key] || 0;
+      cells += `<i${v ? ` style="background:color-mix(in srgb,var(--gold) ${Math.round(30 + v / dmax * 70)}%,transparent)"` : ''}></i>`;
+    }
+    const wd = s.weekdays, wm = Math.max(...wd), pw = wd.indexOf(wm);
+    add('night stars', `<p class="k">Календарь</p><div class="s-row"><p class="huge" style="color:var(--gold)" data-n="${s.activeDays}">${s.activeDays}</p>
+      <p class="s-unit"><b>${plural(s.activeDays, W.день)}</b>с отмеченными сериями</p></div>
+      <div class="year">${cells}</div>
+      <div class="grid2"><div><b>${s.streak} ${plural(s.streak, W.день)}</b>подряд — лучшая серия</div>${s.busiest ? `<div><b>${s.busiest.episodes} ${plural(s.busiest.episodes, W.серия)}</b>за ${fmtDate(s.busiest.date)}, личный рекорд</div>` : ''}</div>
+      ${wm ? `<p>Любимый день — <b style="color:var(--gold)">${WEEK[pw]}</b></p><div class="fill wk" style="color:var(--gold);min-height:90px"><div class="cols">${wd.map((v, k) => `<div class="${k === pw ? 'top' : ''}"><i style="height:${(v / wm * 70).toFixed(1)}%"></i>${WEEK2[k]}</div>`).join('')}</div></div>` : '<div class="fill"></div>'}${drift()}`);
+  }
+
+  /* 8. режим — циферблат */
+  const hod = s.hoursOfDay, hsum = hod.reduce((a, b) => a + b, 0);
+  if (hsum >= 20) {
+    const part = [[0, 5, 'ночная сова', 'Аниме лучше всего заходит, когда все спят'], [5, 12, 'жаворонок', 'Серия-другая с утра — и день задался'], [12, 18, 'дневной зритель', 'Аниме посреди дня, пока никто не видит'], [18, 24, 'вечерний зритель', 'Классика: ужин, плед, следующая серия']]
+      .map(([a, b, n, t]) => [hod.slice(a, b).reduce((x, y) => x + y, 0), n, t]).sort((a, b) => b[0] - a[0])[0];
+    const owl = Y.users.filter(x => x.s.hoursOfDay.reduce((a, b) => a + b, 0) >= 20).sort((a, b) => b.s.nightShare - a.s.nightShare);
+    add('gold', `<p class="k">Режим</p><h3>Ты — ${part[1]}</h3><p>${part[2]}.</p>
+      <div class="fill" style="display:grid;place-items:center">${dial(hod)}</div>
+      <div class="grid2"><div><b>${Math.round(s.nightShare * 100)}%</b>серий — с полуночи до пяти утра</div>${s.nightShare >= .05 ? `<div><b>${ord(owl.indexOf(u) + 1)}</b>место среди полуночников компании</div>` : `<div><b>${hod.indexOf(Math.max(...hod))}:00</b>самый частый час для новой серии</div>`}</div>`);
+  }
+
+  /* 9. лучшее за год */
+  if (s.top.length) {
+    const [a, ...rest] = s.top, ra = u.titles.find(r => r.id === a), ta = T(a);
+    add('paper even', `<p class="k">Лучшее за год</p>
+      <div class="first-pick">${poster(a, '')}<div><span class="score-stamp">${ra.score}<small>из 10</small></span><h3 style="font-size:24px">${esc(ta.n)}</h3>
+      <p class="muted" style="font-size:13px">${[ta.y, KINDS[ta.k] || '', (ta.g || []).slice(0, 2).join(', ')].filter(Boolean).join(' · ')}</p></div></div>
+      ${ta.d ? `<p class="muted" style="font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(ta.d)}</p>` : ''}
+      <ol class="toplist">${rest.map((id, i) => `<li><em>${i + 2}</em>${poster(id, '')}<span>${esc(T(id).n)}</span><b>${u.titles.find(r => r.id === id).score}</b></li>`).join('')}</ol>`);
+  }
+
+  /* 10. оценки и «ты против всех» */
+  const rated = Y.users.filter(x => x.s.scored >= 10).sort((a, b) => a.s.avg - b.s.avg);
+  if (s.scored >= 10) {
+    const r = rated.indexOf(u), dist = Array.from({length: 10}, (_, k) => s.dist[k + 1] || 0), dm = Math.max(...dist);
+    const verdict = r === 0 ? 'Самый строгий критик компании' : r === rated.length - 1 ? 'Самая добрая душа компании' : r < rated.length / 2 ? 'Скорее строгий критик' : 'Скорее щедрый на баллы';
+    const vs = u.titles.filter(t => t.score).map(t => { const o = (scoresByTitle[t.id] || []).filter(([n]) => n !== u.nick); return o.length >= 2 ? [t.id, t.score, o.reduce((a, b) => a + b[1], 0) / o.length] : null; }).filter(Boolean).map(([id, m, o]) => [id, m, o, m - o]);
+    const hi = [...vs].sort((a, b) => b[3] - a[3])[0], lo = [...vs].sort((a, b) => a[3] - b[3])[0];
+    const vcard = (x, cap) => `<div class="vs">${poster(x[0], '')}<div><small>${cap}</small><b>${esc(T(x[0]).n)}</b><span>ты: <em>${x[1]}</em> · остальные: ${x[2].toFixed(1).replace('.', ',')}</span></div></div>`;
+    add('night stars', `<p class="k">Оценки</p><div class="s-row"><p class="huge" style="color:var(--gold)" data-n="${s.avg}" data-dec="2">${s.avg.toFixed(2).replace('.', ',')}</p>
+      <p class="s-unit"><b>средний балл</b>${s.scored} ${plural(s.scored, ['оценка','оценки','оценок'])}, чаще всего ${dist.indexOf(dm) + 1}</p></div><h3 style="font-size:26px">${verdict}</h3>
+      <div class="fill" style="color:var(--red);min-height:110px"><div class="cols">${dist.map((v, k) => `<div class="${v === dm ? 'top' : ''}"><i style="height:${(v / dm * 80).toFixed(1)}%"></i>${k + 1}</div>`).join('')}</div></div>
+      ${hi && hi[3] >= 1 ? vcard(hi, 'Защищаешь в одиночку') : ''}${lo && lo[3] <= -1 ? vcard(lo, 'Разносишь против всех') : ''}${drift()}`);
+  } else {
+    add('night stars', `<p class="k">Оценки</p><p class="huge" style="color:var(--gold)">${s.scored}</p><h3>${plural(s.scored, ['оценка','оценки','оценок'])} за весь год</h3>
+      <p>Смотреть — да, оценивать — нет. Загадочная натура: никто не знает, что тебе на самом деле понравилось.</p>
+      <div class="fill mystery">${pstrip(seen.slice(0, 6).map(r => r.id), 'q')}</div><p class="muted">Может, в ${Y.year + 1} году поставишь хоть пару звёздочек?</p>${drift()}`);
+  }
+
+  /* 11. только у тебя */
+  const solo = u.titles.filter(r => !r.drop && watchers[r.id] && watchers[r.id].size === 1).sort((a, b) => b.score - a.score || (T(b.id).sc || 0) - (T(a.id).sc || 0));
+  if (solo.length >= 2) {
+    add('paper even', `<p class="k">Только у тебя</p><div class="s-row"><p class="huge" style="color:var(--pine)" data-n="${solo.length}">${solo.length}</p>
+      <p class="s-unit"><b>${plural(solo.length, W.тайтл)}</b>которые больше никто из компании не видел</p></div>
+      <p>Твоя личная коллекция. Есть что посоветовать друзьям на каникулы:</p>
+      ${clothesline(solo.slice(0, 3).map(r => [r.id, r.score ? `★ ${r.score}` : 'Советую', T(r.id).y ? String(T(r.id).y) : '']))}
+      ${solo.length > 3 ? `<p class="k">И ещё</p>${pstrip(solo.slice(3, 9).map(r => r.id), 'solo')}` : ''}`);
+  }
+
+  /* 12. студии и форматы */
+  if (s.studios.length) {
+    const kinds = s.kinds.filter(k => k[0]), st0 = s.studios[0][0];
+    const stIds = u.titles.filter(r => (T(r.id).st || []).includes(st0)).sort((a, b) => b.score - a.score).slice(0, 5).map(r => r.id);
+    add('red even', `<p class="k">Студии и форматы</p><h3>Любимая студия — ${esc(st0)}</h3>
+      <p>${s.studios[0][1]} ${plural(s.studios[0][1], W.тайтл)} за год.${s.studios[1] ? ` Следом ${esc(s.studios[1][0])}${s.studios[2] ? ` и ${esc(s.studios[2][0])}` : ''}.` : ''}</p>
+      ${pstrip(stIds)}
+      <p class="k" style="margin-top:6px">Топ студий</p>
+      <div class="race studios">${s.studios.slice(0, 5).map(([n, v], i) => `<div class="${i ? '' : 'me'}"><em>${i + 1}</em><span>${esc(n)}</span><i style="--w:${(v / s.studios[0][1] * 100).toFixed(1)}%"></i><b>${v}</b></div>`).join('')}</div>
+      <p class="k" style="margin-top:6px">Форматы</p>
+      <div class="tags light">${kinds.slice(0, 5).map(([k, v]) => `<span>${esc(KINDS[k] || k)} · ${v}</span>`).join('')}</div>${drift()}`);
+  }
+
+  /* 13. близнец */
+  if (u.twin) {
+    const tw = U[u.twin.nick], mineIds = new Set(u.titles.map(r => r.id));
+    const both = tw.titles.filter(r => mineIds.has(r.id)).map(r => [r.id, r.score + (u.titles.find(x => x.id === r.id).score || 0)]).sort((a, b) => b[1] - a[1]).slice(0, 12).map(x => x[0]);
+    const pairs = Object.entries(u.pairs || {}).sort((a, b) => b[1].common - a[1].common), pm = pairs[0] ? pairs[0][1].common : 1;
+    add('gold', `<p class="k">Аниме-близнец</p><div class="s-twin"><div class="pair"><img src="${esc(u.avatar)}" alt=""><img src="${esc(tw.avatar)}" alt=""></div>
+      <div><h3>${esc(tw.nick)}</h3><p>${u.twin.common} общих ${plural(u.twin.common, W.тайтл)} — больше, чем с кем-либо.</p></div></div>
+      ${pstrip(both, 'twin')}
+      ${u.soul ? `<p>По вкусу ближе всех — <b>${esc(u.soul.nick)}</b>: оценки расходятся в среднем на ${String(u.soul.diff).replace('.', ',')} балла.</p>` : ''}
+      <div class="fill race small">${pairs.map(([n, p]) => `<div><img src="${esc(U[n].avatar)}" alt=""><span>${esc(n)}</span><i style="--w:${(p.common / pm * 100).toFixed(1)}%"></i><b>${p.common}</b></div>`).join('')}</div>`);
+  }
+
+  /* 13½. список на следующий год: анонсы */
+  const recs = RECS[u.nick] || [];
+  if (recs.length) add('green', `<p class="k">Список на ${Y.upYear}</p><h3>${recs.length === 3 ? 'Три премьеры, которые стоит ждать' : 'Премьеры, которые стоит ждать'}</h3>
+    <div class="recs">${recs.map((r, k) => { const t = r.t, w = waitsToo(t, u.nick); return `<div class="rec" style="--k:${k}">
+      <img class="rec-p" src="${esc(t.p)}" alt="${esc(t.n)}" loading="lazy"><div class="rec-b"><span class="rec-n">${k + 1}</span>
+        <b class="rec-t">${esc(t.n)}</b>
+        <span class="rec-m"><em>${esc(t.when)}</em>${[KIND_RU[t.k], t.st[0]].filter(Boolean).map(x => ` · ${esc(x)}`).join('')}</span>
+        <span class="rec-w">${esc(r.why)}</span>
+        <span class="rec-v">${w.length ? `<small>тоже ждут</small>${w.slice(0, 5).map(n => `<span title="${esc(n)}">${ava(n)}</span>`).join('')}` : `<small>в планах у ${kT(t.hype)} зрителей</small>`}</span></div></div>`; }).join('')}</div>
+    <p class="muted s-hint">Анонсы ${Y.upYear} года: продолжения того, что ты смотришь, и новинки в твоих жанрах. Даты ещё могут сдвинуться.</p>${drift()}`);
+
+  /* 14. награды — подарки */
+  const mine = Y.awards.filter(a => a.nick.split(' и ').includes(u.nick));
+  if (mine.length) add('night stars', `<p class="k">Награды</p><h3>${mine.length === 1 ? 'Твой подарок от компании' : `${mine.length} ${plural(mine.length, ['подарок', 'подарка', 'подарков'])} от компании`}</h3>
+    <div class="s-awards">${mine.map(a => `<div class="s-aw"><span class="s-aw-g">${Scene.gift((Y.awards.indexOf(a) * 3) % Scene.GIFTS.length)}</span><div><b>${esc(a.title)}</b><em>${esc(a.value)}</em><span>${esc(a.note)}</span></div></div>`).join('')}</div>${drift()}`, true);
+
+  /* 15. открытка */
+  const nxt = Y.users[(idx + 1) % Y.users.length];
+  add('paper postcard', `<div class="pc-wrap" style="--gp:url(#gp${idx % Scene.GIFTS.length})"><svg class="pc-bg" aria-hidden="true"><rect width="100%" height="100%" fill="url(#gp${idx % Scene.GIFTS.length})"/></svg></div>
+    <div class="pc-card"><span class="s-seal">С Новым годом!<small>${Y.year + 1}</small></span><p class="k">Открытка года</p><h3 style="font-size:28px;padding-right:76px;overflow-wrap:anywhere">${esc(u.nick)} · ${Y.year}</h3>
+    ${pstrip(s.top.slice(0, 5), 'pcs')}
+    <div class="grid2"><div><b>${nf(s.hours)}</b>${plural(Math.round(s.hours), W.час)}</div><div><b>${s.titles}</b>${plural(s.titles, W.тайтл)}</div>
+    <div><b>${nf(s.episodes)}</b>${plural(s.episodes, W.серия)}</div><div><b class="word">${esc((s.genres[0] || ['—'])[0])}</b>главный жанр</div></div>
+    <div class="fill"></div><h3 class="script" style="color:var(--red);font-size:42px;text-align:center">С Новым ${Y.year + 1} годом!</h3></div>
+    <div class="act"><button class="solid" data-open="${(idx + 1) % Y.users.length}">Дальше: ${esc(nxt.nick)}</button><button data-close>К общим итогам</button></div>`, true);
+  return out;
+}
+
+let cur = null, at = 0, slides = [], lastFocus = null;
+function openStory(k) {
+  lastFocus = document.activeElement;
+  cur = k; slides = slidesFor(Y.users[k]); at = 0;
+  $('story').hidden = false; document.body.style.overflow = 'hidden'; document.body.classList.add('story-open');
+  render(); $('next').focus(); SND.whoosh(true, .6, .018);
+  history.replaceState(null, '', '#u=' + encodeURIComponent(Y.users[k].nick));
+}
+function closeStory() {
+  $('story').hidden = true; document.body.style.overflow = ''; document.body.classList.remove('story-open');
+  history.replaceState(null, '', location.pathname);
+  if (lastFocus) lastFocus.focus();
+}
+function countUp(el) {
+  const end = parseFloat(el.dataset.n), dec = +(el.dataset.dec || 0), t0 = performance.now(), dur = 1300;
+  const fmt = v => dec ? v.toFixed(dec).replace('.', ',') : nf(v);
+  if (FX.reduce) { el.textContent = fmt(end); return; }
+  const step = now => {
+    const p = Math.min(1, (now - t0) / dur), e = 1 - (1 - p) ** 4;
+    el.textContent = fmt(end * e);
+    if (p < 1 && el.isConnected) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function render() {
+  const sl = slides[at];
+  const el = $('slide');
+  el.className = `slide ${sl.bg}`;
+  el.innerHTML = sl.html;
+  [...el.children].forEach((c, i) => c.style.setProperty('--i', i));
+  for (const sel of ['.cols i', '.sbar i', '.mosaic img', '.year i', '.race>div', '.pstrip img', '.eq>div']) el.querySelectorAll(sel).forEach((c, j) => c.style.setProperty('--j', sel === '.year i' ? Math.floor(j / 7) : j));
+  void el.offsetWidth; el.classList.add('enter');
+  el.querySelectorAll('[data-n]').forEach(countUp);
+  if (sl.party) {
+    SND.jingle(.25, .006, 8); SND.sparkle(.01);
+    const r = $('frame').getBoundingClientRect();
+    [0, 450, 900].forEach((d, k) => setTimeout(() => { if (!$('story').hidden) FX.burst(r.left + r.width * (.25 + k * .25), r.top + r.height * .35, 80); }, 300 + d));
+  }
+  $('progress').innerHTML = slides.map((_, k) => `<i class="${k <= at ? 'on' : ''}"></i>`).join('');
+  const light = /^(paper|gold)/.test(sl.bg);
+  $('close').style.color = light ? 'var(--pink)' : '#fff';
+  $('progress').style.filter = light ? 'invert(1)' : '';
+}
+const go = d => { const n = at + d; if (n < 0) return; if (n >= slides.length) { closeStory(); return; } at = n; SND.paper(.014, .12); render(); };
+$('next').onclick = () => go(1);
+$('prev').onclick = () => go(-1);
+$('close').onclick = closeStory;
+$('slide').addEventListener('click', e => {
+  const o = e.target.closest('[data-open]'); if (o) { openStory(+o.dataset.open); return; }
+  if (e.target.closest('[data-close]')) { closeStory(); location.hash = 'group'; }
+});
+$('story').addEventListener('click', e => { if (e.target === $('story')) closeStory(); });
+document.addEventListener('keydown', e => {
+  if ($('story').hidden) return;
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(1); }
+  else if (e.key === 'ArrowLeft') go(-1);
+  else if (e.key === 'Escape') closeStory();
+});
+function fromHash() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  const k = Y.users.findIndex(u => u.nick === h.get('u'));
+  if (k < 0) return;
+  openStory(k);
+  const n = +h.get('s'); if (n > 0 && n < slides.length) { at = n; render(); }
+}
+fromHash();
+window.addEventListener('hashchange', fromHash);
+let sx = null;
+$('frame').addEventListener('animationend', e => { if (e.animationName === 'framein') $('frame').classList.remove('from-gift'); });
+$('frame').addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, {passive: true});
+$('frame').addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1); sx = null; });
+}

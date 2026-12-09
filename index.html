@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Аниме-итоги 2026</title>
+<meta name="claude:search" content="Новогодний сайт с аниме-итогами года компании друзей. Для каждого человека открываются итоги в формате историй: часы, тайтлы, жанры, оценки, лучшие тайтлы, аниме-близнец и номинации. Ниже общая таблица, номинации, общие тайтлы, споры по оценкам и календарь года. Встречает тёмная ёлка, которую зажигают словами «Раз, два, три — ёлочка, гори!», после чего под ней появляются подарки для каждого: открываешь подарок — начинаются твои итоги. Оформление в духе русской новогодней открытки: снег, гирлянды, ёлочные шары, бой курантов, салют.">
+<meta name="description" content="Что мы посмотрели за 2026 год: аниме-итоги нашей компании">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Lobster&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section class="intro dark" id="intro" aria-label="Новогодняя ёлка с подарками">
+  <div class="intro-stars" id="intro-stars" aria-hidden="true"></div>
+  <div class="tree-glow" aria-hidden="true"></div>
+  <svg class="scene" id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+  <div class="intro-ctl">
+    <button id="mus" aria-pressed="true">Музыка: вкл</button>
+    <button id="snd" aria-pressed="true">Звук: вкл</button>
+    <button id="skip">Пропустить</button>
+  </div>
+  <div class="intro-top">
+    <p class="intro-k">Аниме-итоги 2026</p>
+    <p class="intro-title script">С наступающим!</p>
+  </div>
+  <div class="ritual" id="ritual">
+    <button class="r-btn script" id="r-btn" style="--d:.6s">Раз, два, три — ёлочка, гори!</button>
+    <p class="r-dots" id="r-dots" style="--d:1s"><i></i><i></i><i></i><span>нажми три раза</span></p>
+  </div>
+  <div class="r-word script" id="r-word" aria-live="polite"></div>
+  <div class="tree-wrap"><div class="tree-stack"><div class="tree-sway" id="tree-sway">
+    <svg id="tree" viewBox="0 0 600 780" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Наряженная ёлка с рубиновой звездой"></svg>
+    <svg id="tree-lights" viewBox="0 0 600 780" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg>
+  </div></div></div>
+  <div class="gifts" id="gifts"></div>
+  <div class="intro-bottom">
+    <p class="intro-cd">До боя курантов <b id="intro-cd">—</b></p>
+    <button class="intro-go" id="intro-go">Итоги всей компании ↑</button>
+  </div>
+</section>
+
+
+<header class="band hero" id="top">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <svg class="hero-scene" id="hero-scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+  <div class="garland" id="garland" aria-hidden="true"></div>
+  <div class="hero-head">
+    <div class="hero-title">
+      <h1 id="h1"><span class="w">Аниме-итоги</span> <span class="w gold">2026</span></h1>
+    </div>
+    <div class="countdown">
+      <div class="bauble" aria-hidden="true"></div>
+      <p class="cd-label">До боя курантов осталось</p>
+      <div class="flip" id="countdown" aria-live="off"></div>
+    </div>
+  </div>
+  <div class="hero-figs" id="hero-figs"></div>
+</header>
+
+<div class="wall" id="wall" aria-hidden="true"></div>
+
+<main>
+  <section class="band" id="friends">
+    <h2>Чей год открыть?</h2>
+    <p class="sub">Итоги каждого — как истории: листайте тапом или стрелками.</p>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section class="band alt" id="group">
+    <h2 id="board-title">Таблица года</h2>
+    <p class="sub" id="board-sub"></p>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section class="band" id="awards-sec">
+    <div class="sec-head">
+      <div><h2>Номинации</h2>
+      <p class="sub">Двенадцать подарков, в каждом победитель. Разворачивайте по одному — так интереснее.</p></div>
+      <button class="ghost" id="open-all">Развернуть все</button>
+    </div>
+    <div class="awards" id="awards"></div>
+  </section>
+
+  <section class="band alt" id="shared-sec">
+    <h2>Общий кинозал</h2>
+    <p class="sub">Что смотрели вместе: тайтлы, на которые «купили билет» минимум трое. Нажми на друга — подсветятся его места.</p>
+    <div class="sh-hero" id="shared-hero"></div>
+    <div class="sh-filter" id="sh-filter"></div>
+    <div class="tickets" id="shared"></div>
+  </section>
+
+  <section class="band" id="fights-sec">
+    <h2>Споры года</h2>
+    <p class="sub">Одно и то же аниме, очень разные оценки. Кто за, кто против — и кто с кем спорит чаще всего.</p>
+    <div class="ring" id="ring"></div>
+    <h3 class="sec-h3">Дуэли года</h3>
+    <div class="duels" id="duels"></div>
+    <div class="fights-head"><h3 class="sec-h3" id="fights-count">Все споры</h3><div class="sh-filter fi-filter" id="fi-filter"></div></div>
+    <div class="fights" id="fights"></div>
+    <button class="ghost more-btn" id="fights-more">Показать ещё</button>
+  </section>
+
+  <section class="band alt" id="hits-sec">
+    <h2>Единогласные хиты</h2>
+    <p class="sub">Золотой фонд компании: минимум три оценки и самая высокая средняя. Выбери себя — покажем, какие хиты у тебя ещё впереди.</p>
+    <div class="podium" id="podium"></div>
+    <div class="hl-head"><h3 class="sec-h3" id="hl-count">Весь золотой фонд</h3><div class="sh-filter" id="hl-filter"></div></div>
+    <div class="hitlist" id="hitlist"></div>
+
+    <div class="pred-head"><div><h2>Новогоднее гадание</h2>
+      <p class="sub">Каждому выпала своя карта на 2027 год. Тяни — и узнаешь, что тебя ждёт.</p></div>
+      <button class="ghost" id="pred-all">Открыть все карты</button></div>
+    <div class="preds" id="preds"></div>
+  </section>
+
+  <section class="band" id="months-sec">
+    <h2 id="months-title">Год по месяцам</h2>
+    <p class="sub">Серии всей компании по месяцам, каждый цвет — один человек. Нажми на месяц, чтобы узнать, кто и что тогда смотрел.</p>
+    <div class="scroll"><div class="ystrip" id="ystrip"></div></div>
+    <div class="ylegend" id="ylegend"></div>
+    <div class="mdetail" id="mdetail" aria-live="polite"></div>
+    <h3 class="sec-h3">Месяцы каждого</h3>
+    <p class="sub">Серии по месяцам у каждого в его цвете: чем насыщеннее клетка, тем плотнее месяц.</p>
+    <div class="scroll"><div class="heat mine" id="heat"></div></div>
+  </section>
+
+  <section class="band alt" id="quiz-sec">
+    <h2>Игра «Чей это год?»</h2>
+    <p class="sub">Проверь, насколько хорошо ты знаешь аниме-год друзей.</p>
+    <div class="quiz" id="quiz" aria-live="polite"></div>
+  </section>
+</main>
+
+<footer class="foot-wrap">
+  <div class="foot-sky">
+    <p class="script foot-hny" id="foot-hny">С Новым годом!</p>
+    <svg class="foot-scene" id="foot-scene" viewBox="0 300 1600 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+  </div>
+  <div class="band foot">
+    <p id="foot"></p>
+    <p><a href="#top">Наверх</a></p>
+  </div>
+</footer>
+
+<div class="dock" role="group" aria-label="Звук и эффекты">
+  <button id="mus-t" aria-pressed="true" title="Музыкальная шкатулка">♫ Музыка</button>
+  <button id="snd-t" aria-pressed="true" title="Звуки">Звук</button>
+  <button id="fx-toggle" aria-pressed="true" title="Снег и салют">Снег</button>
+</div>
+
+<div class="story" id="story" hidden role="dialog" aria-modal="true" aria-label="Итоги года">
+  <div class="frame" id="frame">
+    <div class="progress" id="progress"></div>
+    <button class="close" id="close" aria-label="Закрыть">×</button>
+    <div class="slide" id="slide"></div>
+    <button class="tap prev" id="prev" aria-label="Назад"></button>
+    <button class="tap next" id="next" aria-label="Дальше"></button>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="fx.js"></script>
+<script src="scene.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
