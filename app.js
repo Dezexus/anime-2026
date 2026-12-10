@@ -16,22 +16,17 @@ const fmtDate = d => { const [y, m, dd] = d.split('-'); return `${+dd} ${['ян�
 const byHours = [...Y.users].sort((a, b) => b.s.hours - a.s.hours);
 
 /* ---------- обратный отсчёт: перекидные таблички ---------- */
-// проверка полуночи заранее, только в локальном файле: index.html#ny — «уже наступил», #ny=15 — бой курантов через 15 секунд
-const nyTest = ['file:', 'capacitor:'].includes(location.protocol) ? new URLSearchParams(location.hash.slice(1)).get('ny') : null;
-const target = nyTest === null ? new Date(Y.year + 1, 0, 1, 0, 0, 0) : new Date(Date.now() + (nyTest ? +nyTest * 1000 : -1000));
+const target = new Date(Y.year + 1, 0, 1, 0, 0, 0);
 const nyHere = () => Date.now() >= target;
-const cameAfter = nyHere(); // страницу открыли уже после полуночи
 const UNITS = [['d', W.день], ['h', W.час], ['m', ['минута','минуты','минут']], ['s', ['секунда','секунды','секунд']]];
 $('countdown').innerHTML = UNITS.map(([k], i) => `${i ? '<span class="sep" aria-hidden="true">:</span>' : ''}<div class="unit"><b id="cd-${k}">00</b><span id="cd-${k}l"></span></div>`).join('');
-let newYearDone = false, booted = false;
-setTimeout(() => { booted = true; }, 0);
+let newYearDone = false;
 function tick() {
   let ms = target - new Date();
   if (ms <= 0) {
-    if (!newYearDone) { newYearDone = true; if (!cameAfter) midnight(); $('intro-cd').parentElement.textContent = 'Куранты пробили. С праздником!'; $('countdown').innerHTML = `<b style="font-family:var(--display);font-size:34px">С Новым ${Y.year + 1}!</b>`; celebrate(); }
+    if (!newYearDone) { newYearDone = true; $('intro-cd').parentElement.textContent = 'Куранты пробили. С праздником!'; $('countdown').innerHTML = `<b style="font-family:var(--display);font-size:34px">С Новым ${Y.year + 1}!</b>`; celebrate(); }
     return;
   }
-  if (booted && ms < 10500) bigCount(Math.ceil(ms / 1000));
   const v = {d: Math.floor(ms / 864e5), h: Math.floor(ms % 864e5 / 36e5), m: Math.floor(ms % 36e5 / 6e4), s: Math.floor(ms % 6e4 / 1e3)};
   for (const [k, f] of UNITS) {
     const el = $('cd-' + k), txt = String(v[k]).padStart(2, '0');
@@ -41,39 +36,49 @@ function tick() {
   const p2 = n => String(n).padStart(2, '0');
   $('intro-cd').textContent = `${v.d} ${plural(v.d, W.день)} ${p2(v.h)}:${p2(v.m)}:${p2(v.s)}`;
 }
-/* последние десять секунд — крупным счётом поверх любой страницы */
-function bigCount(n) {
-  if (n < 1 || n > 10) return;
-  let el = $('ny-count'); if (!el) { el = document.createElement('div'); el.id = 'ny-count'; el.className = 'ny-count script'; el.setAttribute('aria-live', 'assertive'); document.body.appendChild(el); }
-  if (el.textContent === String(n)) return;
-  el.textContent = n; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); SND.tick(.012);
-}
-/* полночь: ёлка загорается сама, бьют куранты, в небо уходят фонарики с аватарками друзей, письма распечатываются */
-function midnight() {
-  $('ny-count')?.remove();
-  document.querySelectorAll('.intro-title').forEach(setTitle);
-  SND.music.stop(); SND.chimes(12);
-  setTimeout(() => SND.music.start(), 21000);
-  if (root.classList.contains('intro-on') && !lit) lightUp(false);
-  drawLetters(); lanterns();
-}
-function lanterns() {
-  if (FX.reduce || document.querySelector('.lanterns')) return;
-  const box = document.createElement('div'); box.className = 'lanterns'; box.setAttribute('aria-hidden', 'true');
-  const n = Y.users.length, order = [3, 6, 1, 4, 7, 2, 5, 0];
-  box.innerHTML = Y.users.map((u, i) => `<div class="lantern" style="--x:${(6 + (order[i % 8] + .5) / n * 88).toFixed(1)}%;--d:${(i * 1.1).toFixed(1)}s;--t:${(17 + (i * 37 % 5)).toFixed(0)}s;--z:${(.8 + (i * 53 % 5) * .09).toFixed(2)}"><div><span>${ava(u.nick).replace('loading="lazy"', '')}</span></div></div>`).join('');
-  document.body.appendChild(box);
-  setTimeout(() => box.remove(), 32000);
-}
 /* короткий шёпот у предмета: «мяу», «загадай желание» */
 function whisper(x, y, text) {
   const w = document.createElement('span'); w.className = 'whisper script'; w.textContent = text;
-  w.style.left = `${Math.max(70, Math.min(innerWidth - 70, x))}px`; w.style.top = `${Math.max(40, y)}px`;
-  w.addEventListener('animationend', () => w.remove()); document.body.appendChild(w);
+  document.body.appendChild(w); const hw = w.offsetWidth / 2 + 10;
+  w.style.left = `${Math.max(hw, Math.min(innerWidth - hw, x))}px`; w.style.top = `${Math.max(40, y)}px`;
+  if (text.length > 14) w.style.animationDuration = '3.4s';
+  w.addEventListener('animationend', () => w.remove());
   if (FX.reduce) setTimeout(() => w.remove(), 2200);
 }
 function celebrate() { for (let i = 0; i < 6; i++) setTimeout(() => FX.burst(innerWidth * (0.2 + Math.random() * .6), innerHeight * .4, 120), i * 400); }
 tick(); setInterval(tick, 1000);
+
+/* ---------- находки ----------
+   в рисунках спрятано двенадцать мелочей; за каждую — мандарин на санки в подвале, за все — северное сияние */
+const FINDS = { // ключ → подсказка, которую дают санки
+  cat: 'кто-то греется у окна', bird: 'на заборе сидят красногрудые', chimney: 'из трубы идёт не только дым', church: 'в храме на холме есть колокол',
+  moon: 'луна умеет улыбаться', star: 'звезда на ёлке любит внимание', shoot: 'падающую звезду можно поймать', bulb: 'в гирлянде не горит лампочка',
+  mouse: 'между разделами кто-то шуршит', stamp: 'в личных итогах есть печать', snowman: 'снеговик ждёт, когда поздороваются', hare: 'за сугробом торчат уши',
+};
+const FIND_N = Object.keys(FINDS).length;
+let found = []; try { found = JSON.parse(localStorage.getItem('finds') || '[]').filter(k => FINDS[k]); } catch (e) {}
+const MANDARIN = '<svg viewBox="-9 -13 20 22" aria-hidden="true"><circle r="7.6" fill="#f58a1f"/><path d="M-5,-3.6 q3,-3.4 7,-2.4" stroke="#ffc07a" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M0,-7 q5,-6 10,-3 q-4,5 -10,3z" fill="#2f8a52"/></svg>';
+function syncFinds() {
+  document.querySelectorAll('.mand').forEach((m, i) => m.classList.toggle('on', i < found.length));
+  document.documentElement.classList.toggle('aurora-on', found.length === FIND_N);
+}
+/* нашли впервые: мандарин летит к счётчику, счётчик на пару секунд показывается и прячется */
+function find(k, x, y) {
+  if (found.includes(k)) return false;
+  found.push(k); localStorage.setItem('finds', JSON.stringify(found));
+  const n = found.length, all = n === FIND_N;
+  let chip = $('finds'); if (!chip) { chip = document.createElement('div'); chip.id = 'finds'; chip.className = 'finds'; chip.setAttribute('role', 'status'); document.body.appendChild(chip); }
+  chip.innerHTML = `${MANDARIN}<b>${n} из ${FIND_N}</b>${n === 1 ? '<span>Мандарин за находку. Ищи ещё!</span>' : all ? '<span>Все! Смотри на небо</span>' : ''}`;
+  clearTimeout(find.t); chip.classList.add('on'); find.t = setTimeout(() => chip.classList.remove('on'), all || n === 1 ? 5200 : 3000);
+  ['C5', 'E5', 'G5'].forEach((q, i) => SND.tine(SND.N[q] * 2 ** (n / 24), i * .08, .016));
+  FX.burst(x, y, 16, .4, ['#f58a1f', '#ffc07a', '#2f8a52', '#ffffff'], true);
+  const land = () => { syncFinds(); if (all) { SND.arp(['C5', 'E5', 'G5', 'C6', 'E6'], .12, .022); SND.jingle(.4, .006, 10); celebrate(); } };
+  if (FX.reduce) { land(); return true; }
+  const m = document.createElement('div'); m.className = 'mfly'; m.innerHTML = MANDARIN; document.body.appendChild(m);
+  const r = chip.querySelector('svg').getBoundingClientRect(), tx = r.left + r.width / 2, ty = Math.max(24, r.top + r.height / 2);
+  m.animate([{transform: `translate(${x}px,${y}px) scale(.4)`}, {transform: `translate(${x}px,${y - 46}px) scale(1.7)`, offset: .3, easing: 'cubic-bezier(.5,0,.7,.6)'}, {transform: `translate(${tx}px,${ty}px) scale(1) rotate(300deg)`}], {duration: 950, easing: 'ease-out'}).onfinish = () => { m.remove(); land(); };
+  return true;
+}
 
 /* ---------- гирлянда и буквы заголовка ---------- */
 function garland() {
@@ -90,11 +95,13 @@ function garland() {
     }
   }
   g.innerHTML = `<svg aria-hidden="true"><path d="${path}" fill="none" stroke="#2b2836" stroke-width="2"/></svg>${bulbs}`;
+  // одна лампочка перегорела: её можно починить
+  if (!found.includes('bulb')) { const b = g.querySelectorAll('.bulb')[Math.round(n * .3)]; b.classList.add('dead', 'poke'); b.dataset.k = 'bulb'; }
 }
 garland(); new ResizeObserver(garland).observe($('garland'));
 let ci = 0;
 for (const w of document.querySelectorAll('#h1 .w')) w.innerHTML = [...w.textContent].map(c => `<span class="ch" style="--i:${ci++}">${esc(c)}</span>`).join('');
-document.querySelector('.hero').addEventListener('click', e => { if (!e.target.closest('a,button') && !pokeLive(e, $('top'))) { FX.launchAt(e.clientX, e.clientY); SND.whoosh(true, .5, .012); } });
+document.querySelector('.hero').addEventListener('click', e => { if (!e.target.closest('a,button') && !(!e.target.closest('.hero-figs,.countdown') && pokeLive(e, $('top')))) { FX.launchAt(e.clientX, e.clientY); SND.whoosh(true, .5, .012); } });
 FX.onBoom = () => SND.boom(.045);
 const fxBtn = $('fx-toggle');
 const syncFx = () => fxBtn.setAttribute('aria-pressed', FX.enabled);
@@ -133,13 +140,19 @@ function layerScene(svg) {
   if (moon) new ResizeObserver(() => {
     const w = svg.clientWidth, h = svg.clientHeight; if (!w || !h) return;
     const k = Math.max(w / vb.width, h / vb.height), top = vb.y + vb.height - h / k;
+    if (vb.width / 2 + w / k / 2 < 1350) { // узкий экран: луна ушла за край — ставим её поменьше в свободное небо
+      let px = w * .13, py = h * .235; const r = Math.min(w * .075, 56 * k);
+      if (svg.id === 'hero-scene') { const t = svg.getBoundingClientRect().top; px = w * .82; py = (document.querySelector('.countdown').getBoundingClientRect().bottom + document.querySelector('.hero-figs').getBoundingClientRect().top) / 2 - t; py = Math.min(py, h - 360 * k - r - 8); }
+      moon.setAttribute('transform', `translate(${(vb.width / 2 + (px - w / 2) / k).toFixed(1)},${(vb.y + vb.height - (h - py) / k).toFixed(1)}) scale(${(r / 56 / k).toFixed(3)}) translate(-1290,-170)`);
+      return;
+    }
     moon.setAttribute('transform', `translate(0,${Math.max(0, Math.min(330, top + 100) - 170).toFixed(1)})`);
   }).observe(svg.parentElement);
   const front = svg.querySelector('.sc-front');
   if (front) { const fl = mk('sc-frontl'); fl.appendChild(front); cv.after(fl); }
 }
 $('hero-scene').innerHTML = Scene.scene({noFront: true, id: 'hero'});
-$('foot-scene').innerHTML = Scene.scene({noFront: true, noMoon: true, cozy: true, id: 'foot'});
+$('foot-scene').innerHTML = Scene.scene({noFront: true, noMoon: true, cozy: true, narrow: innerWidth < 620, id: 'foot'});
 layerScene($('hero-scene')); layerScene($('foot-scene'));
 $('foot-hny').textContent = `С Новым ${Y.year + 1} годом!`;
 // обёрточная бумага подарка человека — та же, что под ёлкой
@@ -737,13 +750,16 @@ const SND = (() => {
     n.connect(f); f.connect(g); g.connect(bus); n.start(t);
     for (let i = 0; i < 7; i++) { const tt = .25 + Math.random() * .6; paper(vol * .18, .03, at + tt); }
   }
-  /* бой курантов: низкий колокол с долгим гулом */
-  function chimes(n, step = 1.6) {
+  /* колокол на холме: один удар с долгим гулом */
+  function bong() {
     const c = on && ac(); if (!c) return;
-    for (let i = 0; i < n; i++) {
-      const t = c.currentTime + .1 + i * step;
-      for (const [f, v, d] of [[98, .05, 4.2], [196, .034, 3.4], [233, .02, 2.8], [294, .014, 2.2], [392, .012, 1.6], [523, .006, .9]]) tone(c, f, t, d, v, bus);
-    }
+    const t = c.currentTime + .02;
+    for (const [f, v, d] of [[147, .03, 3.6], [294, .022, 3], [349, .012, 2.4], [440, .01, 2], [588, .007, 1.3]]) tone(c, f, t, d, v, bus);
+  }
+  /* мышиный писк */
+  function squeak() {
+    const c = on && ac(); if (!c) return;
+    for (const at of [0, .13]) { const t = c.currentTime + at, o = c.createOscillator(), g = env(c, t, .012, .01, .1); o.frequency.setValueAtTime(1900, t); o.frequency.exponentialRampToValueAtTime(2700, t + .07); o.connect(g); g.connect(bus); o.start(t); o.stop(t + .14); }
   }
   /* тихое «мяу» */
   function meow() {
@@ -791,7 +807,7 @@ const SND = (() => {
     get on() { return musicOn; }, get playing() { return mPlaying; },
     set(v) { musicOn = v; localStorage.setItem('music', v ? 'on' : 'off'); v ? this.start() : this.stop(); },
   };
-  return {bell, tine, jingle, whoosh, paper, pop, boom, sparkle, good, bad, tick, arp, chimes, meow, N, music,
+  return {bell, tine, jingle, whoosh, paper, pop, boom, sparkle, good, bad, tick, arp, bong, squeak, meow, N, music,
     get on() { return on; }, set(v) { on = v; localStorage.setItem('snd', v ? 'on' : 'off'); if (v) ac(); else music.stop(); }};
 })();
 
@@ -856,15 +872,14 @@ function lightUp(fast) {
   lit = true;
   intro.classList.toggle('fast', fast);
   intro.classList.remove('dark'); intro.classList.add('lit');
-  if (fast) { tree.instant(); intro.classList.add('star-on'); if (cameAfter) setTimeout(lanterns, 2000); setTimeout(() => SND.music.start(), 600); return; }
+  if (fast) { tree.instant(); intro.classList.add('star-on'); setTimeout(() => SND.music.start(), 600); return; }
   const dur = tree.SPARK_DUR;
   // искра бежит по гирлянде — мелодия поднимается вместе с ней
   ['C5', 'D5', 'E5', 'G5', 'A5', 'C6'].forEach((n, i) => SND.bell(SND.N[n], dur / 1000 * (i / 6) ** .8, 2.2, .026));
   tree.ignite(() => {
     intro.classList.add('star-on');
     SND.arp(['C4', 'G4', 'C5', 'E5', 'G5'], .05, .03); SND.bell(SND.N.E6, .35, 3, .012); SND.jingle(.3, .007, 14); SND.sparkle(.01);
-    if (!newYearDone || cameAfter) setTimeout(() => SND.music.start(), 3200);
-    if (cameAfter) setTimeout(lanterns, 2500);
+    setTimeout(() => SND.music.start(), 3200);
     const st = tree.star();
     FX.burst(st.x, st.y, 130, 1.25, ['#ffe08a', '#fff6cf', '#f2c14e', '#ffffff']);
     [[.18, .2], [.82, .18], [.5, .08]].forEach(([x, y], k) => setTimeout(() => FX.burst(innerWidth * x, innerHeight * y, 90), 350 + k * 300));
@@ -876,7 +891,7 @@ intro.addEventListener('click', e => {
   if (!lit) { tap(); return; }
   if (pokeLive(e, intro)) return;
   const st = tree.star();
-  if (Math.hypot(e.clientX - st.x, e.clientY - st.y) < st.r * 1.6) { FX.burst(st.x, st.y, 140, 1.3); SND.sparkle(.016); }
+  if (Math.hypot(e.clientX - st.x, e.clientY - st.y) < st.r * 1.6) { FX.burst(st.x, st.y, 140, 1.3); SND.sparkle(.016); find('star', st.x, st.y); }
 });
 document.addEventListener('keydown', e => { if (!intro.hidden && !lit && (e.key === ' ' || e.key === 'Enter') && !e.target.closest('button')) { e.preventDefault(); tap(); } });
 $('skip').onclick = () => lightUp(true);
@@ -1050,62 +1065,72 @@ $('gifts').addEventListener('click', e => {
 });
 $('intro-go').onclick = leaveIntro;
 
-/* ---------- письма друзей на ёлке ----------
-   по письму от каждого, кто что-то написал; до полуночи запечатаны */
-let WISHES = (window.WISHES || []).filter(w => U[w.from]);
-if (nyTest !== null && !WISHES.length) WISHES = Y.users.map(u => ({from: u.nick, to: 'все', text: `Здесь появится пожелание от ${u.nick}.`}));
-const wishReady = w => nyHere() && !!w.text;
-const LETTER_AT = [[300, 262, -5], [238, 352, 6], [364, 362, -7], [196, 462, -6], [306, 452, 5], [412, 470, 7], [248, 560, 6], [366, 566, -6]];
-function drawLetters() {
-  document.querySelector('.tree-letters')?.remove();
-  const from = [...new Set(WISHES.map(w => w.from))]; if (!from.length) return;
-  const box = document.createElement('div');
-  box.innerHTML = `<svg class="tree-letters" viewBox="0 0 600 780" preserveAspectRatio="xMidYMax meet">${from.slice(0, LETTER_AT.length).map((nick, i) => {
-    const [x, y, r] = LETTER_AT[i], open = WISHES.some(w => w.from === nick && wishReady(w));
-    return `<g transform="translate(${x},${y}) rotate(${r})"><g class="letter${open ? ' open' : ''}" data-from="${esc(nick)}" role="button" tabindex="0" aria-label="Письмо от ${esc(nick)}${open ? '' : ', откроется в полночь'}" style="--i:${i}">
-      <rect x="-40" y="-32" width="80" height="64" fill="transparent"/><path d="M0,-30 v12" stroke="#e9d9a8" stroke-width="1.4"/>
-      <rect x="-27" y="-18" width="54" height="36" rx="3" fill="#f6efdc" stroke="#d8c79c"/><path d="M-27,18 L-5,-2 M27,18 L5,-2" stroke="#d8c79c" fill="none"/>
-      <path d="M-27,-16 L0,6 L27,-16" fill="#fffaf0" stroke="#d8c79c" stroke-linejoin="round"/><circle r="11.5" cy="3" fill="#b5211b"/><clipPath id="lt${i}"><circle r="9.5" cy="3"/></clipPath>
-      <image href="${esc(U[nick].avatar)}" x="-9.5" y="-6.5" width="19" height="19" clip-path="url(#lt${i})" preserveAspectRatio="xMidYMid slice"/></g></g>`;
-  }).join('')}</svg>`;
-  const svg = box.firstElementChild; $('tree-sway').appendChild(svg);
-  const act = e => {
-    const g = e.target.closest('.letter'); if (!g || !lit) return; e.stopPropagation(); e.preventDefault();
-    const ws = WISHES.filter(w => w.from === g.dataset.from && wishReady(w));
-    if (ws.length) { readLetter(g, ws); return; }
-    g.classList.remove('no'); void g.getBoundingClientRect(); g.classList.add('no'); SND.paper(.014);
-    const r = g.getBoundingClientRect(); whisper(r.left + r.width / 2, r.top - 6, 'откроется под бой курантов');
-  };
-  svg.addEventListener('click', act);
-  svg.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') act(e); });
-}
-function readLetter(g, ws) {
-  const u = U[ws[0].from], d = document.createElement('div'); d.className = 'reader'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', `Письмо от ${u.nick}`); d.tabIndex = -1;
-  d.innerHTML = `<div class="reader-p"><img src="${esc(u.avatar)}" alt=""><b>${esc(u.nick)}</b>${ws.map(w => `<p>${w.to && w.to !== 'все' ? `<i>${esc(w.to)}</i>` : ''}${esc(w.text)}</p>`).join('')}</div>`;
-  const close = () => { document.removeEventListener('keydown', key, true); d.classList.add('out'); setTimeout(() => d.remove(), FX.reduce ? 0 : 260); g.focus?.({preventScroll: true}); };
-  const key = e => { if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); e.stopPropagation(); close(); } };
-  d.addEventListener('click', e => { e.stopPropagation(); close(); }); document.addEventListener('keydown', key, true);
-  document.body.appendChild(d); d.focus(); SND.paper(.03, .22); SND.sparkle(.006);
-}
-drawLetters();
-
-/* жители рисунка откликаются на нажатие: ищем ближайшего к точке клика */
+/* жители рисунка откликаются на нажатие: ищем того, кто под точкой клика */
 function pokeLive(e, host) {
-  for (const n of host.querySelectorAll('.live')) {
+  const X = e.clientX, Yy = e.clientY;
+  // падающая звезда: на лету точно не попасть, поэтому ловим с запасом
+  for (const n of host.querySelectorAll('.shoot')) {
     const r = n.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    if (!r.width || Math.abs(e.clientX - cx) > Math.max(22, r.width / 2) || Math.abs(e.clientY - cy) > Math.max(22, r.height / 2) || n.classList.contains('away')) continue;
-    const k = n.dataset.k;
+    if (Math.hypot(X - cx, Yy - cy) < 100) { n.remove(); FX.burst(X, Yy, 40, .7, ['#ffffff', '#fff3c4', '#cfe0ff'], true); SND.sparkle(.014); whisper(X, Yy - 14, 'желание принято'); find('shoot', X, Yy); return true; }
+  }
+  for (const n of host.querySelectorAll('.live, .poke')) {
+    const r = n.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    if (!r.width || Math.abs(X - cx) > Math.max(20, r.width / 2) || Math.abs(Yy - cy) > Math.max(20, r.height / 2) || n.classList.contains('away')) continue;
+    const k = n.dataset.k, again = el => { el.classList.remove('hi'); void el.getBoundingClientRect(); el.classList.add('hi'); };
+    if (k === 'sled') {
+      const left = Object.keys(FINDS).filter(q => !found.includes(q));
+      pokeLive.h = (pokeLive.h ?? -1) + 1; SND.jingle(0, .004, 5);
+      const sm = host.querySelector('[data-k=snowman]'); whisper(cx, (sm || n).getBoundingClientRect().top - 12, left.length ? FINDS[left[pokeLive.h % left.length]] : 'полные санки! пора пить чай');
+      return true;
+    }
     if (k === 'cat') { whisper(cx, r.top - 8, 'мяу'); SND.meow(); }
-    else if (k === 'snowman') { n.classList.remove('hi'); void n.getBoundingClientRect(); n.classList.add('hi'); whisper(cx, r.top - 18, 'привет!'); SND.pop(.03); }
+    else if (k === 'snowman') { again(n); whisper(cx, r.top - 18, 'привет!'); SND.pop(.03); }
+    else if (k === 'hare') { again(n); SND.pop(.02); SND.pop(.016, .18); }
+    else if (k === 'moon') { const m = n.closest('.sc-moon'); m.classList.add('hi'); setTimeout(() => m.classList.remove('hi'), 3800); SND.bell(SND.N.G5, 0, 2.4, .014); SND.bell(SND.N.E5, .3, 2.6, .014); }
+    else if (k === 'church') { SND.bong(); whisper(cx, r.top - 6, 'бом-м-м'); }
+    else if (k === 'chimney') { SND.whoosh(true, .6, .01); for (let i = 0; i < 3; i++) setTimeout(() => heart(cx + (i - 1) * 5, r.top), i * 420); }
+    else if (k === 'bulb') { n.classList.remove('dead', 'poke'); SND.tick(.02); whisper(cx, r.bottom + 44, 'так-то лучше'); }
     else { // снегирь вспорхнул, с забора осыпался снег, через четверть минуты вернётся
       n.classList.add('away'); SND.paper(.016, .1); SND.paper(.012, .1, .12); SND.paper(.01, .1, .24);
       FX.shed([{x: cx, y: r.bottom, k: .8}]); setTimeout(() => n.classList.remove('away'), 15000);
     }
+    find(k, cx, cy);
     return true;
   }
   return false;
 }
+/* сердечко из дыма */
+function heart(x, y) {
+  if (FX.reduce) return;
+  const h = document.createElement('i'); h.className = 'heart'; h.style.left = `${x}px`; h.style.top = `${y}px`;
+  h.innerHTML = '<svg viewBox="0 0 24 22"><path d="M12,21 C2,13 0,8 2,4.5 C4,1 9,1 12,5.5 C15,1 20,1 22,4.5 C24,8 22,13 12,21Z" fill="#e9effc"/></svg>';
+  h.addEventListener('animationend', () => h.remove()); document.body.appendChild(h);
+}
 document.querySelector('.foot-sky').addEventListener('click', e => pokeLive(e, e.currentTarget));
+/* мышонок на снежной границе раздела */
+{
+  const m = document.createElement('span'); m.className = 'mouse'; m.setAttribute('aria-hidden', 'true');
+  m.innerHTML = '<svg viewBox="0 0 44 36"><g><circle cx="11" cy="10" r="8" fill="#8d93a8"/><circle cx="33" cy="10" r="8" fill="#8d93a8"/><circle cx="11" cy="10" r="5" fill="#e6a9b4"/><circle cx="33" cy="10" r="5" fill="#e6a9b4"/><path d="M6,36 C4,18 12,9 22,9 C32,9 40,18 38,36Z" fill="#a3a9bd"/><circle cx="16" cy="20" r="2.2" fill="#1a1622"/><circle cx="28" cy="20" r="2.2" fill="#1a1622"/><ellipse cx="22" cy="25" rx="2.6" ry="2" fill="#d8707f"/><path d="M14,25 L4,23 M14,27 L5,29 M30,25 L40,23 M30,27 L39,29" stroke="#dfe3ef" stroke-width=".9"/></g></svg>';
+  m.addEventListener('click', () => {
+    const r = m.getBoundingClientRect(), x = r.left + r.width / 2; if (m.classList.contains('hid')) return;
+    SND.squeak(); whisper(x, r.top - 4, 'пи!'); find('mouse', x, r.top + r.height / 2);
+    m.classList.add('hid'); setTimeout(() => m.classList.remove('hid'), 9000);
+  });
+  $('hits-sec').appendChild(m);
+}
+/* почтовая печать в личных итогах: первое нажатие — находка, дальше печать не мешает листать */
+$('story').addEventListener('click', e => {
+  if (found.includes('stamp')) return;
+  const s = [...$('story').querySelectorAll('.s-seal')].find(q => { const r = q.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+  if (!s) return;
+  e.stopPropagation(); e.preventDefault();
+  s.animate([{scale: 1}, {scale: 1.35, offset: .4}, {scale: .94, offset: .62}, {scale: 1}], {duration: 520, easing: 'ease-in'}); SND.pop(.06, .28);
+  find('stamp', e.clientX, e.clientY);
+}, true);
+for (const [q, where] of [['#scene', 'intro'], ['#hero-scene', 'hero'], ['#foot-scene', 'foot']]) { // северное сияние за рисунком деревни
+  const a = document.createElement('div'); a.className = `aurora a-${where}`; a.setAttribute('aria-hidden', 'true'); a.innerHTML = '<i></i><i></i><i></i>'; document.querySelector(q).before(a);
+}
+syncFinds();
 
 drawGifts();
 if (new URLSearchParams(location.hash.slice(1)).get('u') || location.hash === '#main') { intro.hidden = true; enterSite(); }
@@ -1423,10 +1448,6 @@ function slidesFor(u) {
   const mine = Y.awards.filter(a => a.nick.split(' и ').includes(u.nick));
   if (mine.length) add('night stars', `<p class="k">Награды</p><h3>${mine.length === 1 ? 'Твой подарок от компании' : `${mine.length} ${plural(mine.length, ['подарок', 'подарка', 'подарков'])} от компании`}</h3>
     <div class="s-awards">${mine.map(a => `<div class="s-aw"><span class="s-aw-g">${Scene.gift((Y.awards.indexOf(a) * 3) % Scene.GIFTS.length)}</span><div><b>${esc(a.title)}</b><em>${esc(a.value)}</em><span>${esc(a.note)}</span></div></div>`).join('')}</div>${drift()}`, true);
-
-  /* слова друзей: только после полуночи и только если кто-то написал */
-  const said = WISHES.filter(w => wishReady(w) && w.from !== u.nick && (w.to === u.nick || !w.to || w.to === 'все')).sort((a, b) => (b.to === u.nick) - (a.to === u.nick));
-  if (said.length) add(`paper said${said.length > 4 ? ' many' : ''}`, `<p class="k">Почта с ёлки</p><h3>Тебе просили передать</h3><div class="s-said">${said.map(w => `<div>${ava(w.from)}<p>${esc(w.text)}<b>${esc(w.from)}</b></p></div>`).join('')}</div>`, true);
 
   /* 15. открытка */
   const nxt = Y.users[(idx + 1) % Y.users.length];

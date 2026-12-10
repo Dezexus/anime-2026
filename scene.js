@@ -278,7 +278,7 @@ window.Scene = (() => {
     };
     // дальние холмы с церковью
     let far = `<path d="M0,600 C200,560 380,540 560,575 C760,612 900,548 1100,560 C1300,572 1450,540 1600,566 L1600,900 L0,900Z" fill="url(#farG)"/>`;
-    const ch = (x, y) => `<g fill="#2a3f78">
+    const ch = (x, y) => `<g class="poke" data-k="church" fill="#2a3f78">
         <rect x="${x - 34}" y="${y - 40}" width="68" height="40"/><path d="M${x - 40},${y - 40} L${x},${y - 62} L${x + 40},${y - 40}Z" fill="#c9d6f2"/>
         <rect x="${x - 14}" y="${y - 86}" width="28" height="46"/><rect x="${x + 44}" y="${y - 30}" width="40" height="30"/>
         <path d="M${x - 16},${y - 86} C${x - 16},${y - 104} ${x},${y - 108} ${x},${y - 122} C${x},${y - 108} ${x + 16},${y - 104} ${x + 16},${y - 86}Z" fill="#3b5aa0"/>
@@ -286,7 +286,7 @@ window.Scene = (() => {
         <path d="M${x + 52},${y - 30} C${x + 52},${y - 42} ${x + 64},${y - 44} ${x + 64},${y - 52} C${x + 64},${y - 44} ${x + 76},${y - 42} ${x + 76},${y - 30}Z" fill="#3b5aa0"/>
         <rect class="win" x="${x - 4}" y="${y - 74}" width="8" height="12" rx="4" style="--wd:2.6s"/><rect class="win" x="${x - 20}" y="${y - 30}" width="8" height="12" rx="4" style="--wd:2.9s"/><rect class="win" x="${x + 12}" y="${y - 30}" width="8" height="12" rx="4" style="--wd:3.1s"/>
       </g>`;
-    far += ch(1180, 566);
+    far += opts.narrow ? ch(800, 592) : ch(1180, 566); // на узком экране края рисунка не видны — всё важное ближе к середине
     // лес на среднем плане
     let forest = '';
     for (let x = -20; x < 1640; x += 22 + r() * 18) forest += fir(x, 652 + r() * 14, 60 + r() * 60, '#15295a', r() < .7 ? '#3c5592' : '');
@@ -313,7 +313,7 @@ window.Scene = (() => {
       const chx = flip ? x + w * .2 : x + w * .72, chy = ry - gh * (flip ? .45 : .5);
       const nwin = w > 100 ? [x + w * .3, x + w * .7] : [x + w / 2];
       return `<g>
-        <rect x="${f1(chx)}" y="${f1(chy - 26)}" width="12" height="34" fill="#3b2c2e"/><rect x="${f1(chx - 2)}" y="${f1(chy - 30)}" width="16" height="6" rx="3" fill="#f4f7ff"/>
+        <g class="poke" data-k="chimney"><rect x="${f1(chx)}" y="${f1(chy - 26)}" width="12" height="34" fill="#3b2c2e"/><rect x="${f1(chx - 2)}" y="${f1(chy - 30)}" width="16" height="6" rx="3" fill="#f4f7ff"/></g>
         <circle class="smoke" cx="${f1(chx + 6)}" cy="${f1(chy - 34)}" r="7" style="--sd:${(r() * 4).toFixed(1)}s"/>
         <circle class="smoke" cx="${f1(chx + 6)}" cy="${f1(chy - 34)}" r="6" style="--sd:${(2 + r() * 4).toFixed(1)}s"/>
         ${L}<g fill="#7a5340" stroke="#3a261c" stroke-width="1.2">${ends}</g>
@@ -345,7 +345,7 @@ window.Scene = (() => {
     const bird = (x, y, dir, d) => `<g class="live" data-k="bird"><g class="bird" style="--bd:${d}s"><g transform="translate(${x},${y}) scale(${dir},1)">
       <path d="M-5,-4 L-13,-1 L-12,-3.4 L-6,-7.5Z" fill="#20222e"/><ellipse cx="0" cy="-6.4" rx="7" ry="6" fill="#7d8aa5"/><path d="M-1,-1 C5,-.4 8.4,-4 7.6,-9 C4,-10 0,-7 -1,-1Z" fill="#e2473a"/>
       <path d="M-6.5,-6 Q-3,-9.5 1,-8 Q-1,-3.4 -6,-3.6Z" fill="#343a4d"/><circle cx="5" cy="-11.4" r="4" fill="#191b25"/><path d="M8.2,-12 l3,1.4 -3,1.2z" fill="#191b25"/><circle cx="6.2" cy="-12.2" r=".8" fill="#fff"/><path d="M-1,-.8 v2 M2,-.8 v2" stroke="#3a2a2a" stroke-width="1"/></g></g></g>`;
-    const life = cat(1200 + 116 * .7, 714 - 58 * .7 + 22) + bird(455, 691, 1, 0) + bird(472, 691, -1, 2.3) + bird(1152, 691, -1, 4.1);
+    const life = (opts.narrow ? cat(1052, 704 - 44 * .7 + 22) + bird(808, 763, -1, 1.2) : cat(1200 + 116 * .7, 714 - 58 * .7 + 22)) + bird(455, 691, 1, 0) + bird(472, 691, -1, 2.3) + bird(1152, 691, -1, 4.1);
     // уголок в подвале сайта: следы от избы, снеговик и санки с мандаринами
     let cozy = '';
     if (opts.cozy) {
@@ -362,9 +362,12 @@ window.Scene = (() => {
           <circle cx="756" cy="766" r="2" fill="#1a1622"/><circle cx="756" cy="776" r="2" fill="#1a1622"/>
           <g class="sm-hat"><path d="M743,729 l3,-20 h20 l3,20z" fill="#5c6f9c"/><path d="M741,729 h30" stroke="#7d90bd" stroke-width="3.4" stroke-linecap="round"/><path d="M746,712 q10,-13 20,0" stroke="#8fa2cc" stroke-width="1.4" fill="none"/><path d="M746,710 q10,-6 20,0 l0,2 h-20z" fill="#f4f7ff"/></g>
         </g>
-        <g><g><path d="M846,812 h44" stroke="none"/>${man(846, 808)}${man(861, 808, 1)}${man(876, 808)}${man(891, 808, 1)}${man(853, 796, 1)}${man(868, 796)}${man(883, 796)}${man(861, 785)}${man(876, 785, 1)}</g>
-          <path d="M828,815 h80" stroke="#b5793f" stroke-width="6" stroke-linecap="round"/><path d="M842,818 v14 M894,818 v14 M868,818 v14" stroke="#7a4a24" stroke-width="4"/>
-          <path d="M826,834 h82 q20,0 20,-20" stroke="#c8423a" stroke-width="4.4" fill="none" stroke-linecap="round"/><path d="M927,812 q-40,10 -88,24 q-30,6 -46,-28" stroke="#e8d9b4" stroke-width="1.6" fill="none" opacity=".0"/></g>`;
+        <g class="poke" data-k="sled"><rect x="826" y="770" width="104" height="68" fill="transparent"/>${[[842, 808], [856, 808, 1], [870, 808], [884, 808, 1], [898, 808], [849, 797, 1], [863, 797], [877, 797, 1], [891, 797], [856, 786], [870, 786, 1], [884, 786]].map(q => `<g class="mand">${man(...q)}</g>`).join('')}
+          <path d="M828,815 h84" stroke="#b5793f" stroke-width="6" stroke-linecap="round"/><path d="M842,818 v14 M898,818 v14 M870,818 v14" stroke="#7a4a24" stroke-width="4"/>
+          <path d="M826,834 h84 q20,0 20,-20" stroke="#c8423a" stroke-width="4.4" fill="none" stroke-linecap="round"/></g>
+        <g class="live" data-k="hare"${opts.narrow ? ' transform="translate(-56,0)"' : ''}><g class="hare"><g fill="#dfe6f8" stroke="#a9b8de" stroke-width="1.4"><path d="M1073,806 q-9,-28 -1,-32 q8,1 8,30z"/><path d="M1085,804 q2,-29 10,-29 q6,6 -3,32z"/><circle cx="1081" cy="817" r="15"/></g>
+          <path d="M1074,800 q-5,-18 -1,-21 q4,3 4,20z M1087,799 q2,-18 6,-19 q2,5 -2,20z" fill="#eeb2bd"/><circle cx="1075.5" cy="814" r="2" fill="#1a1622"/><circle cx="1087" cy="814" r="2" fill="#1a1622"/><path d="M1079,820 h4.6 l-2.3,2.8z" fill="#d8707f"/></g>
+          <linearGradient id="hareSnow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7ff"/><stop offset=".74" stop-color="#dfe7fb"/><stop offset="1" stop-color="#dfe7fb" stop-opacity="0"/></linearGradient><path d="M996,856 C1042,854 1046,803 1082,803 C1118,803 1124,854 1170,856Z" fill="url(#hareSnow)"/></g>`;
     }
     // сугробы на переднем плане и искорки
     let glints = '';
@@ -393,8 +396,9 @@ window.Scene = (() => {
         <linearGradient id="snowG2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7e0f6"/><stop offset="1" stop-color="#9fb0da"/></linearGradient>
       </defs>
       ${opts.noMoon ? '' : `      <g class="sc-moon"><circle cx="1290" cy="170" r="210" fill="url(#moonHalo)"/>
-      <circle cx="1290" cy="170" r="56" fill="url(#moonG)"/>
-      <g fill="#b9b08f" opacity=".25"><circle cx="1272" cy="158" r="9"/><circle cx="1306" cy="184" r="6"/><circle cx="1300" cy="150" r="4"/></g></g>`}
+      <circle class="poke" data-k="moon" cx="1290" cy="170" r="56" fill="url(#moonG)"/>
+      <g fill="#b9b08f" opacity=".25"><circle cx="1272" cy="158" r="9"/><circle cx="1306" cy="184" r="6"/><circle cx="1300" cy="150" r="4"/></g>
+      <g class="moon-face" fill="none" stroke="#8a7f55" stroke-width="3.4" stroke-linecap="round"><path d="M1262,160 q8,8 16,0 M1302,160 q8,8 16,0 M1272,184 q18,17 36,0"/><g stroke="none" fill="#e8a37c" opacity=".55"><circle cx="1256" cy="178" r="7"/><circle cx="1324" cy="178" r="7"/></g></g></g>`}
       ${far}${forest}${village}${ground}${opts.noFront ? '' : `<g class="sc-front">${front}</g>`}`.replace(/(id="|url\(#)(moonHalo|moonG|farG|smG|snowG\d)/g, `$1${opts.id || 's'}-$2`);
   }
 
