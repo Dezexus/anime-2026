@@ -1245,3 +1245,28 @@ html.anim #ystrip.in .ybar{animation:grow 1.1s cubic-bezier(.2,.9,.3,1.05) both;
 .rec-v small{font-size:11.5px;color:#6b6478;margin-right:2px}
 .rec-v>span img{width:22px;height:22px;border:2px solid var(--paper);margin-left:-6px}
 .rec-v>span:first-of-type img{margin-left:0}
+
+/* ===== производительность =====
+   пока открыта ёлка, общая страница под ней не рисуется и не анимируется */
+html.intro-on:not(.reveal) :is(.hero,.wall,main,.foot-wrap){visibility:hidden}
+.offscreen *,
+html.intro-on:not(.reveal) :is(.hero,.wall,main,.foot-wrap) *,
+html.intro-on:not(.reveal) :is(.hero,.wall,main,.foot-wrap) *::before,
+html.intro-on:not(.reveal) :is(.hero,.wall,main,.foot-wrap) *::after,
+body.story-open :is(.hero,.wall,main,.foot-wrap) *,
+body.story-open :is(.hero,.wall,main,.foot-wrap) *::before,
+body.story-open :is(.hero,.wall,main,.foot-wrap) *::after{animation-play-state:paused!important}
+/* мерцание — только прозрачностью: это делает видеокарта, без перерисовки теней */
+@keyframes twinkle{50%{opacity:.3}}
+/* разделы за пределами экрана браузер не рисует, пока до них не долистаешь */
+main>section.band{content-visibility:auto;contain-intrinsic-size:auto 1100px;overflow-clip-margin:60px} /* запас — чтобы не срезало снежные шапки на границах */
+.fx-top{will-change:transform}
+.sc-anim,.sc-glints,.sc-frontl{pointer-events:none}
+.sc-glints{top:auto!important;bottom:0}
+#intro-stars canvas{position:absolute;inset:0;width:100%;height:100%}
+.tree-orn{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.tree-orn .tb{transition:filter 2.8s ease}
+.intro.dark .tree-orn .tb{filter:brightness(.4) saturate(.65)}
+/* своё имя: общее «sway» переопределено ниже по файлу для фотокарточек, и шары из-за этого не качались */
+@keyframes treeorn{50%{transform:rotate(7deg)}}
+.tree-orn .orn{transform-box:fill-box;transform-origin:50% 0;animation:treeorn var(--t,4s) ease-in-out infinite;animation-delay:var(--d)}

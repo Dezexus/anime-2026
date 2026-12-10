@@ -365,7 +365,7 @@ window.Scene = (() => {
       ${opts.noMoon ? '' : `      <circle cx="1290" cy="170" r="210" fill="url(#moonHalo)"/>
       <circle cx="1290" cy="170" r="56" fill="url(#moonG)"/>
       <g fill="#b9b08f" opacity=".25"><circle cx="1272" cy="158" r="9"/><circle cx="1306" cy="184" r="6"/><circle cx="1300" cy="150" r="4"/></g>`}
-      ${far}${forest}${village}${ground}${opts.noFront ? '' : front}`.replace(/(id="|url\(#)(moonHalo|moonG|farG|snowG\d)/g, `$1${opts.id || 's'}-$2`);
+      ${far}${forest}${village}${ground}${opts.noFront ? '' : `<g class="sc-front">${front}</g>`}`.replace(/(id="|url\(#)(moonHalo|moonG|farG|snowG\d)/g, `$1${opts.id || 's'}-$2`);
   }
 
   return {GIFTS, installDefs, gift, tree, lights, scene, snowPoints};

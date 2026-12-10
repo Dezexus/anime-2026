@@ -10,8 +10,8 @@ const KINDS = {tv:'TV-сериалы',movie:'Фильмы',ova:'OVA',ona:'ONA',s
 const W = {тайтл:['тайтл','тайтла','тайтлов'],серия:['серия','серии','серий'],час:['час','часа','часов'],день:['день','дня','дней']};
 const T = id => Y.titles[id] || {n:'?', p:null};
 const U = Object.fromEntries(Y.users.map(u => [u.nick, u]));
-const ava = nick => U[nick] ? `<img src="${esc(U[nick].avatar)}" alt="${esc(nick)}" loading="lazy">` : '';
-const poster = (id, cls = 'cover') => { const t = T(id); return t.p ? `<img class="${cls}" src="${esc(t.p)}" alt="${esc(t.n)}" loading="lazy">` : `<img class="${cls}" alt="">`; };
+const ava = nick => U[nick] ? `<img decoding="async" src="${esc(U[nick].avatar)}" alt="${esc(nick)}" loading="lazy">` : '';
+const poster = (id, cls = 'cover') => { const t = T(id); return t.p ? `<img decoding="async" class="${cls}" src="${esc(t.p)}" alt="${esc(t.n)}" loading="lazy">` : `<img decoding="async" class="${cls}" alt="">`; };
 const fmtDate = d => { const [y, m, dd] = d.split('-'); return `${+dd} ${['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][m - 1]}`; };
 const byHours = [...Y.users].sort((a, b) => b.s.hours - a.s.hours);
 
@@ -67,8 +67,36 @@ syncFx();
 
 /* ---------- шапка ---------- */
 const G = Y.group;
+/* Мерцающие искорки и дым живут в отдельном лёгком слое поверх рисунка деревни:
+   иначе каждая искорка заставляет браузер перерисовывать весь большой рисунок в каждом кадре. */
+function layerScene(svg) {
+  const mk = extra => {
+    const o = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    for (const a of ['class', 'viewBox', 'preserveAspectRatio', 'aria-hidden']) if (svg.hasAttribute(a)) o.setAttribute(a, svg.getAttribute(a));
+    o.classList.add(extra); return o;
+  };
+  const fxl = mk('sc-anim');
+  svg.querySelectorAll('.smoke').forEach(n => fxl.appendChild(n));
+  svg.after(fxl);
+  // искорки на снегу — на холсте, который занимает только полосу сугробов внизу рисунка
+  const glints = [...svg.querySelectorAll('.glint')].map(n => {
+    const g = {x: +n.getAttribute('cx'), y: +n.getAttribute('cy'), r: +n.getAttribute('r'), a: .2, b: 1, T: parseFloat(n.style.getPropertyValue('--gt')), d: parseFloat(n.style.getPropertyValue('--gd'))};
+    n.remove(); return g;
+  });
+  const cv = document.createElement('canvas'), vb = svg.viewBox.baseVal, TOP = 785;
+  cv.setAttribute('class', svg.getAttribute('class') + ' sc-glints'); cv.setAttribute('aria-hidden', 'true');
+  fxl.after(cv);
+  FX.twinkle(cv, glints, c => { // та же раскладка, что у рисунка: xMidYMax slice
+    const w = svg.clientWidth, h = svg.clientHeight, k = Math.max(w / vb.width, h / vb.height);
+    c.style.height = `${Math.ceil((vb.y + vb.height - TOP) * k)}px`;
+    return {k, ox: (w - vb.width * k) / 2 - vb.x * k, oy: -TOP * k};
+  }, svg.id !== 'scene');
+  const front = svg.querySelector('.sc-front');
+  if (front) { const fl = mk('sc-frontl'); fl.appendChild(front); cv.after(fl); }
+}
 $('hero-scene').innerHTML = Scene.scene({noFront: true, id: 'hero'});
 $('foot-scene').innerHTML = Scene.scene({noFront: true, noMoon: true, id: 'foot'});
+layerScene($('hero-scene')); layerScene($('foot-scene'));
 $('foot-hny').textContent = `С Новым ${Y.year + 1} годом!`;
 // обёрточная бумага подарка человека — та же, что под ёлкой
 const wrapSvg = (k, cls = 'wrap') => `<svg class="${cls}" aria-hidden="true"><rect width="100%" height="100%" fill="url(#gp${k % Scene.GIFTS.length})"/></svg>`;
@@ -83,7 +111,7 @@ const wallIds = Object.keys(Y.titles).filter(i => Y.titles[i].p)
   .map(i => [i, Y.users.filter(u => u.titles.some(r => r.id === i)).length]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
 $('wall').innerHTML = [0, 1, 2].map(r => {
   const ids = wallIds.filter((_, k) => k % 3 === r).slice(0, 26);
-  const imgs = ids.map(i => `<img src="${esc(Y.titles[i].p)}" alt="" loading="lazy">`).join('');
+  const imgs = ids.map(i => `<img decoding="async" src="${esc(Y.titles[i].p)}" alt="" loading="lazy">`).join('');
   return `<div class="wall-row">${imgs}${imgs}</div>`;
 }).join('');
 
@@ -91,7 +119,7 @@ $('wall').innerHTML = [0, 1, 2].map(r => {
 $('cards').innerHTML = Y.users.map((u, k) => `
   <button class="card" data-u="${k}" style="--rb:${Scene.GIFTS[k % Scene.GIFTS.length].r}">
     <span class="c-top">${wrapSvg(k)}<i class="c-rib" aria-hidden="true"></i><i class="c-bow" aria-hidden="true"></i></span>
-    <img class="ava" src="${esc(u.avatar)}" alt="">
+    <img decoding="async" class="ava" src="${esc(u.avatar)}" alt="">
     <span class="nick">${esc(u.nick)}</span>
     <span class="big">${nf(u.s.hours)} <small>${plural(Math.round(u.s.hours), W.час)}</small></span>
     <span class="meta">${u.s.titles} ${plural(u.s.titles, W.тайтл)} · ${esc((u.s.genres[0] || ['—'])[0].toLowerCase())}</span>
@@ -144,7 +172,7 @@ const seats = (w, big) => `<div class="seats${big ? ' big' : ''}">${Y.users.map(
   return `<span class="seat${m ? ' on' : ''}" data-nick="${esc(x.nick)}" title="${esc(x.nick)}${m ? (m.score ? ': ' + m.score : ': без оценки') : ': мимо'}">${ava(x.nick)}${m && m.score ? `<b>${m.score}</b>` : ''}</span>`; }).join('')}</div>`;
 {
   const s0 = G.shared[0], t0 = T(s0.id), a0 = shAvg(s0.w);
-  $('shared-hero').innerHTML = `<img class="sh-bg" src="${esc(t0.p || '')}" alt="">
+  $('shared-hero').innerHTML = `<img decoding="async" class="sh-bg" src="${esc(t0.p || '')}" alt="">
     <div class="sh-poster">${poster(s0.id)}<span class="sh-badge">№1</span></div>
     <div class="sh-info"><p class="sh-k">Главный общий тайтл года</p><h3>${esc(t0.n)}</h3>
       <p class="sh-meta">${[t0.y, KINDS[t0.k] || '', (t0.g || []).slice(0, 3).join(', ')].filter(Boolean).join(' · ')}</p>
@@ -190,7 +218,7 @@ const fightRow = (c, n) => {
   const c = FIGHTS[0], t = T(c.id), los = c.w.filter(x => x.score === c.lo), his = c.w.filter(x => x.score === c.hi);
   const corner = (arr, side, cap) => `<div class="corner ${side}"><p class="cap">${cap}</p><div class="c-avas">${arr.map(x => ava(x.nick)).join('')}</div>
     <b class="c-score">${arr[0].score}</b><span class="c-name">${esc(arr.map(x => x.nick).join(', '))}</span></div>`;
-  $('ring').innerHTML = `<img class="sh-bg" src="${esc(t.p || '')}" alt="">
+  $('ring').innerHTML = `<img decoding="async" class="sh-bg" src="${esc(t.p || '')}" alt="">
     <p class="ring-k">Спор года №1 · разброс ${c.spread} ${plural(c.spread, ['балл','балла','баллов'])}</p>
     <div class="ring-row">${corner(los, 'blue', 'Синий угол — против')}
       <div class="ring-mid">${poster(c.id)}<span class="vs">VS</span><h3>${esc(t.n)}</h3><p>${[t.y, (t.g || []).slice(0, 2).join(', ')].filter(Boolean).join(' · ')}</p></div>
@@ -555,7 +583,7 @@ const MT = MONTHS.map((_, m) => monthTitles(m));
       ${m === 0 || m === 2 || m === 5 || m === 8 || m === 11 ? `<span class="ys">${sn}</span>` : '<span class="ys"></span>'}
       <span class="yn">${nf(monthTotals[m])}</span>
       <span class="ybar" style="--h:${(monthTotals[m] / tmax).toFixed(3)}">${Y.users.map((x, k) => x.s.months[m] ? `<i style="flex:${x.s.months[m]};background:${UCOL[k]}" title="${esc(x.nick)}: ${x.s.months[m]}"></i>` : '').join('')}</span>
-      <span class="ylab">${mn}</span>${top && T(top.id).p ? `<img src="${esc(T(top.id).p)}" alt="" loading="lazy">` : '<span class="noimg"></span>'}</button>`; }).join('');
+      <span class="ylab">${mn}</span>${top && T(top.id).p ? `<img decoding="async" src="${esc(T(top.id).p)}" alt="" loading="lazy">` : '<span class="noimg"></span>'}</button>`; }).join('');
   $('ylegend').innerHTML = Y.users.map((x, k) => `<span><i style="background:${UCOL[k]}"></i>${ava(x.nick)}${esc(x.nick)}</span>`).join('');
   const show = m => {
     document.querySelectorAll('#ystrip .ym').forEach(b => b.classList.toggle('sel', +b.dataset.m === m));
@@ -566,7 +594,7 @@ const MT = MONTHS.map((_, m) => monthTitles(m));
     $('mdetail').innerHTML = `<div class="md-head"><small>${sn}</small><h3>${MONTHS[m][0].toUpperCase() + MONTHS[m].slice(1)}</h3>
         <div class="md-nums"><div><b>${nf(monthTotals[m])}</b>${plural(monthTotals[m], W.серия)}</div><div><b>${tl.length}</b>${plural(tl.length, W.тайтл)} закрыто</div><div><b>${rows.length}</b>из ${Y.users.length} смотрели</div></div>
         ${rows[0] ? `<p>Главный зритель месяца — <b>${esc(rows[0][0].nick)}</b>: ${nf(rows[0][2])} ${plural(rows[0][2], W.серия)}.</p>` : '<p>Тихий месяц: компания отдыхала.</p>'}</div>
-      <div class="md-who race">${rows.map(([x, k, v]) => `<div><img src="${esc(x.avatar)}" alt=""><span>${esc(x.nick)}</span><i style="--w:${(v / rm * 100).toFixed(1)}%;background:${UCOL[k]}"></i><b>${nf(v)}</b></div>`).join('')}</div>
+      <div class="md-who race">${rows.map(([x, k, v]) => `<div><img decoding="async" src="${esc(x.avatar)}" alt=""><span>${esc(x.nick)}</span><i style="--w:${(v / rm * 100).toFixed(1)}%;background:${UCOL[k]}"></i><b>${nf(v)}</b></div>`).join('')}</div>
       <div class="md-titles"><small>Что смотрели в ${MONTH_IN[m]}</small><div>${tl.slice(0, 8).map(t => `<figure>${poster(t.id, '')}<figcaption>${esc(T(t.id).n)}</figcaption><span class="mt-w">${t.w.map(x => ava(x.nick)).join('')}</span></figure>`).join('')}</div></div>`;
     $('mdetail').querySelectorAll('.md-who>div,.md-titles figure').forEach((el, k) => { el.style.animationDelay = k * 45 + 'ms'; });
   };
@@ -709,8 +737,10 @@ const SND = (() => {
 /* ================= стартовый экран: «Ёлочка, гори!» ================= */
 function seeded(seed) { let x = seed; return () => (x = x * 16807 % 2147483647) / 2147483647; }
 function drawStars() {
-  const r = seeded(99);
-  $('intro-stars').innerHTML = Array.from({length: 120}, () => `<i style="left:${(r() * 100).toFixed(2)}%;top:${(r() * 100).toFixed(2)}%;--t:${(1.5 + r() * 3).toFixed(1)}s;--d:${(r() * 3).toFixed(1)}s;opacity:${(.3 + r() * .7).toFixed(2)};transform:scale(${(.6 + r() * 1.2).toFixed(2)})"></i>`).join('');
+  const r = seeded(99), box = $('intro-stars'), cv = document.createElement('canvas');
+  const stars = Array.from({length: 120}, () => { const x = r(), y = r(), T = 1.5 + r() * 3, d = r() * 3, a = .3 + r() * .7, q = .6 + r() * 1.2; return {x, y, r: q, a, b: .3, T, d}; });
+  box.textContent = ''; box.appendChild(cv);
+  FX.twinkle(cv, stars, c => ({k: 1, kx: c.clientWidth, ky: c.clientHeight, kr: 1, ox: 0, oy: 0}));
 }
 function shootingStar() {
   if ($('intro').hidden || FX.reduce || !FX.enabled) return;
@@ -742,7 +772,7 @@ function drawGifts() {
 }
 
 const root = document.documentElement, intro = $('intro');
-function enterSite() { root.classList.remove('intro-on'); root.classList.add('entered'); }
+function enterSite() { root.classList.remove('intro-on', 'reveal'); root.classList.add('entered'); }
 
 /* ритуал: три нажатия */
 let taps = 0, lit = false;
@@ -805,22 +835,29 @@ const firstTouch = () => { if (root.classList.contains('intro-on')) return; docu
 document.addEventListener('pointerdown', firstTouch);
 
 /* параллакс */
+// не чаще одного раза за кадр: иначе каждое движение мыши пересчитывает стили всей сцены
+let parPend = null;
 if (!FX.reduce) intro.addEventListener('pointermove', e => {
-  intro.style.setProperty('--px', ((e.clientX / innerWidth) * 2 - 1).toFixed(3));
-  intro.style.setProperty('--py', ((e.clientY / innerHeight) * 2 - 1).toFixed(3));
-  tree.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
-});
+  const first = !parPend; parPend = [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1];
+  if (first) requestAnimationFrame(() => {
+    const [x, y] = parPend; parPend = null;
+    intro.style.setProperty('--px', x.toFixed(3)); intro.style.setProperty('--py', y.toFixed(3));
+    tree.setPointer(x, y);
+  });
+}, {passive: true});
 
 /* взлёт к основной странице и возвращение к ёлке */
 function leaveIntro() {
   SND.whoosh(true);
+  root.classList.add('reveal');
   intro.classList.remove('arrive'); intro.classList.add('moving', 'flying'); scrollTo(0, 0);
   setTimeout(enterSite, 700);
   setTimeout(() => { intro.hidden = true; intro.classList.remove('flying', 'moving'); }, 1400);
 }
 function showIntro() {
   drawGifts();
-  intro.classList.add('moving', 'flying', 'arrive'); intro.hidden = false; root.classList.add('intro-on');
+  intro.classList.add('moving', 'flying', 'arrive'); intro.hidden = false; root.classList.add('intro-on', 'reveal');
+  setTimeout(() => root.classList.remove('reveal'), 1400);
   if (!lit) lightUp(true); else intro.classList.add('fast');
   SND.whoosh(false);
   void intro.offsetWidth;
@@ -871,8 +908,16 @@ function openGift(btn) {
 
 /* ---------- рисованная ёлка и гирлянда ---------- */
 Scene.installDefs();
-$('scene').innerHTML = Scene.scene();
+$('scene').innerHTML = Scene.scene(); layerScene($('scene'));
 $('tree').innerHTML = Scene.tree();
+{ // качающиеся шары — отдельным слоем между ёлкой и гирляндой, чтобы ёлка не перерисовывалась в каждом кадре
+  const t = $('tree'), o = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  o.setAttribute('viewBox', t.getAttribute('viewBox')); o.setAttribute('preserveAspectRatio', t.getAttribute('preserveAspectRatio'));
+  o.setAttribute('aria-hidden', 'true'); o.setAttribute('class', 'tree-orn');
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'tb');
+  t.querySelectorAll('.orn').forEach(n => g.appendChild(n));
+  o.appendChild(g); t.after(o);
+}
 const LIGHTS = Scene.lights();
 $('tree-lights').innerHTML = LIGHTS.svg;
 const tree = (() => {
@@ -937,14 +982,24 @@ drawGifts();
 if (new URLSearchParams(location.hash.slice(1)).get('u') || location.hash === '#main') { intro.hidden = true; enterSite(); }
 else { root.classList.add('intro-on'); if (FX.reduce) lightUp(true); }
 
+/* шапка, стена постеров и подвал за пределами экрана не анимируются */
+{
+  const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('offscreen', !e.isIntersecting)), {rootMargin: '120px'});
+  document.querySelectorAll('.hero, .wall, .foot-wrap').forEach(el => io.observe(el));
+}
 /* ---------- 3D-наклон карточек ---------- */
 if (!FX.reduce && matchMedia('(hover: hover)').matches) {
+  let tilt = null;
   $('cards').addEventListener('pointermove', e => {
     const c = e.target.closest('.card'); if (!c) return;
-    const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-    c.style.setProperty('--rx', `${((.5 - y) * 14).toFixed(1)}deg`); c.style.setProperty('--ry', `${((x - .5) * 16).toFixed(1)}deg`);
-    c.style.setProperty('--gx', `${x * 100}%`); c.style.setProperty('--gy', `${y * 100}%`);
-  });
+    const first = !tilt; tilt = {c, cx: e.clientX, cy: e.clientY};
+    if (first) requestAnimationFrame(() => {
+      const {c, cx, cy} = tilt; tilt = null;
+      const r = c.getBoundingClientRect(), x = (cx - r.left) / r.width, y = (cy - r.top) / r.height;
+      c.style.setProperty('--rx', `${((.5 - y) * 14).toFixed(1)}deg`); c.style.setProperty('--ry', `${((x - .5) * 16).toFixed(1)}deg`);
+      c.style.setProperty('--gx', `${(x * 100).toFixed(1)}%`); c.style.setProperty('--gy', `${(y * 100).toFixed(1)}%`);
+    });
+  }, {passive: true});
   $('cards').addEventListener('pointerout', e => { const c = e.target.closest('.card'); if (c && !c.contains(e.relatedTarget)) { c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); } });
 }
 
@@ -980,7 +1035,7 @@ const scoresByTitle = (() => {
 const watchers = WATCH;
 
 const drift = (c = '#f4f6ff') => `<svg class="s-drift" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0,22 C40,8 70,10 110,18 C150,26 180,6 230,10 C280,14 300,24 340,16 C365,11 385,12 400,16 V40 H0Z" fill="${c}"/><path d="M0,30 C60,20 120,24 180,30 C240,36 300,22 400,26 V40 H0Z" fill="${c}" opacity=".7"/></svg>`;
-const pstrip = (ids, cls = '') => `<div class="pstrip ${cls}">${ids.map(id => T(id).p ? `<img src="${esc(T(id).p)}" alt="${esc(T(id).n)}" loading="lazy">` : '').join('')}</div>`;
+const pstrip = (ids, cls = '') => `<div class="pstrip ${cls}">${ids.map(id => T(id).p ? `<img decoding="async" src="${esc(T(id).p)}" alt="${esc(T(id).n)}" loading="lazy">` : '').join('')}</div>`;
 const ord = n => `${n}-е`;
 
 /* ёлочные шары на еловой ветке — жанры */
@@ -1073,7 +1128,7 @@ function slidesFor(u) {
   add('red cover', `<span class="s-seal low">Почта Деда Мороза<small>${Y.year}</small></span>
     <p class="script s-hello">Лично в руки</p>
     <p class="huge shiny" style="font-size:clamp(64px,22vw,112px);letter-spacing:-.02em;padding-right:.08em">${Y.year}</p>
-    <div class="s-who"><img class="s-ava" src="${esc(u.avatar)}" alt=""><div><p class="k">Аниме-итоги</p><h3 style="overflow-wrap:anywhere">${esc(u.nick)}</h3></div></div>
+    <div class="s-who"><img decoding="async" class="s-ava" src="${esc(u.avatar)}" alt=""><div><p class="k">Аниме-итоги</p><h3 style="overflow-wrap:anywhere">${esc(u.nick)}</h3></div></div>
     <div class="fill s-giftbox"><span class="s-rays"></span>${Scene.gift(idx)}</div>
     <p class="muted s-hint">Тапай справа, чтобы листать →</p>${drift()}`, true);
 
@@ -1087,7 +1142,7 @@ function slidesFor(u) {
   add('night stars', `<p class="k">Время</p><div class="s-row"><p class="huge" style="color:var(--gold)" data-n="${hrs}">${nf(hrs)}</p>
     <p class="s-unit"><b>${plural(Math.round(hrs), W.час)}</b>${nf(s.episodes)} ${plural(s.episodes, W.серия)}</p></div>
     <div class="eq">${eq.map(([n, a, b]) => `<div><b data-n="${n}">${nf(n)}</b><span><em>${a}</em> ${b}</span></div>`).join('')}</div>
-    <div class="fill race big">${byHours.map(x => `<div class="${x === u ? 'me' : ''}"><img src="${esc(x.avatar)}" alt=""><span>${esc(x.nick)}</span><i style="--w:${(x.s.hours / hmax * 100).toFixed(1)}%"></i><b>${nf(x.s.hours)}</b></div>`).join('')}</div>
+    <div class="fill race big">${byHours.map(x => `<div class="${x === u ? 'me' : ''}"><img decoding="async" src="${esc(x.avatar)}" alt=""><span>${esc(x.nick)}</span><i style="--w:${(x.s.hours / hmax * 100).toFixed(1)}%"></i><b>${nf(x.s.hours)}</b></div>`).join('')}</div>
     <p class="muted">${ord(rankOf(u, 'hours'))} место в компании по времени из ${Y.users.length}.</p>${drift()}`);
 
   /* 3. тайтлы */
@@ -1096,7 +1151,7 @@ function slidesFor(u) {
   add('paper', `<p class="k">Тайтлы</p><div class="s-row"><p class="huge" style="color:var(--red)" data-n="${s.titles}">${s.titles}</p>
     <p class="s-unit"><b>${plural(s.titles, W.тайтл)}</b>за ${Y.year} год${s.manga ? ` + ${s.manga} манги` : ''}</p></div>
     <div class="tags"><span class="t-ok">✓ ${s.completed} досмотрено</span>${inProg ? `<span class="t-go">▶ ${inProg} в процессе</span>` : ''}${s.dropped ? `<span class="t-no">✕ ${s.dropped} брошено</span>` : ''}</div>
-    <div class="fill"><div class="mosaic">${seen.slice(0, 36).map(r => T(r.id).p ? `<img src="${esc(T(r.id).p)}" alt="" loading="lazy">` : '').join('')}</div></div>`);
+    <div class="fill"><div class="mosaic">${seen.slice(0, 36).map(r => T(r.id).p ? `<img decoding="async" src="${esc(T(r.id).p)}" alt="" loading="lazy">` : '').join('')}</div></div>`);
 
   /* 4. год в кадрах: первый, самый длинный, последний */
   const byAt = [...u.titles].filter(r => r.at).sort((a, b) => a.at.localeCompare(b.at));
@@ -1107,7 +1162,7 @@ function slidesFor(u) {
       ${clothesline([[first.id, 'Первый', fmtDate(first.at)], [long.id, 'Самый длинный', `${long.eps} ${plural(long.eps, W.серия)} за год`], [last.id, 'Последний', fmtDate(last.at)]])}
       <p class="k">Лучшее каждого месяца</p>
       <div class="fill"><div class="months12">${MON3.map((m, k) => { const b = u.titles.filter(r => r.at && +r.at.slice(5, 7) === k + 1).sort((a, b) => b.score - a.score || b.eps - a.eps)[0];
-        return `<div style="--j:${k}">${b && T(b.id).p ? `<img src="${esc(T(b.id).p)}" alt="${esc(T(b.id).n)}" loading="lazy">` : '<span>—</span>'}<small>${m}</small></div>`; }).join('')}</div></div>${drift()}`);
+        return `<div style="--j:${k}">${b && T(b.id).p ? `<img decoding="async" src="${esc(T(b.id).p)}" alt="${esc(T(b.id).n)}" loading="lazy">` : '<span>—</span>'}<small>${m}</small></div>`; }).join('')}</div></div>${drift()}`);
   }
 
   /* 5. жанры — ёлочные шары */
@@ -1217,18 +1272,18 @@ function slidesFor(u) {
     const tw = U[u.twin.nick], mineIds = new Set(u.titles.map(r => r.id));
     const both = tw.titles.filter(r => mineIds.has(r.id)).map(r => [r.id, r.score + (u.titles.find(x => x.id === r.id).score || 0)]).sort((a, b) => b[1] - a[1]).slice(0, 12).map(x => x[0]);
     const pairs = Object.entries(u.pairs || {}).sort((a, b) => b[1].common - a[1].common), pm = pairs[0] ? pairs[0][1].common : 1;
-    add('gold', `<p class="k">Аниме-близнец</p><div class="s-twin"><div class="pair"><img src="${esc(u.avatar)}" alt=""><img src="${esc(tw.avatar)}" alt=""></div>
+    add('gold', `<p class="k">Аниме-близнец</p><div class="s-twin"><div class="pair"><img decoding="async" src="${esc(u.avatar)}" alt=""><img decoding="async" src="${esc(tw.avatar)}" alt=""></div>
       <div><h3>${esc(tw.nick)}</h3><p>${u.twin.common} общих ${plural(u.twin.common, W.тайтл)} — больше, чем с кем-либо.</p></div></div>
       ${pstrip(both, 'twin')}
       ${u.soul ? `<p>По вкусу ближе всех — <b>${esc(u.soul.nick)}</b>: оценки расходятся в среднем на ${String(u.soul.diff).replace('.', ',')} балла.</p>` : ''}
-      <div class="fill race small">${pairs.map(([n, p]) => `<div><img src="${esc(U[n].avatar)}" alt=""><span>${esc(n)}</span><i style="--w:${(p.common / pm * 100).toFixed(1)}%"></i><b>${p.common}</b></div>`).join('')}</div>`);
+      <div class="fill race small">${pairs.map(([n, p]) => `<div><img decoding="async" src="${esc(U[n].avatar)}" alt=""><span>${esc(n)}</span><i style="--w:${(p.common / pm * 100).toFixed(1)}%"></i><b>${p.common}</b></div>`).join('')}</div>`);
   }
 
   /* 13½. список на следующий год: анонсы */
   const recs = RECS[u.nick] || [];
   if (recs.length) add('green', `<p class="k">Список на ${Y.upYear}</p><h3>${recs.length === 3 ? 'Три премьеры, которые стоит ждать' : 'Премьеры, которые стоит ждать'}</h3>
     <div class="recs">${recs.map((r, k) => { const t = r.t, w = waitsToo(t, u.nick); return `<div class="rec" style="--k:${k}">
-      <img class="rec-p" src="${esc(t.p)}" alt="${esc(t.n)}" loading="lazy"><div class="rec-b"><span class="rec-n">${k + 1}</span>
+      <img decoding="async" class="rec-p" src="${esc(t.p)}" alt="${esc(t.n)}" loading="lazy"><div class="rec-b"><span class="rec-n">${k + 1}</span>
         <b class="rec-t">${esc(t.n)}</b>
         <span class="rec-m"><em>${esc(t.when)}</em>${[KIND_RU[t.k], t.st[0]].filter(Boolean).map(x => ` · ${esc(x)}`).join('')}</span>
         <span class="rec-w">${esc(r.why)}</span>
