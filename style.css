@@ -186,8 +186,8 @@ h2{font-size:clamp(28px,4vw,46px)}
 @keyframes glow{50%{box-shadow:0 0 70px 24px #f1b84b55,0 0 220px 90px #e23b2e2a}}
 .garland{position:absolute;left:0;right:0;top:0;height:80px;pointer-events:none;z-index:1}
 .garland svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.bulb{position:absolute;width:11px;height:17px;margin-left:-5.5px;border-radius:50% 50% 46% 46%/40% 40% 60% 60%;background:var(--c);box-shadow:0 0 14px 4px var(--c);transform:rotate(var(--r));transform-origin:50% -4px;animation:twinkle var(--t,1.8s) ease-in-out infinite;animation-delay:var(--d)}
-.bulb::before{content:"";position:absolute;left:2px;right:2px;top:-4px;height:5px;background:#3c3a46;border-radius:2px}
+.bulb{position:absolute;width:11px;height:17px;margin-left:-5.5px;border-radius:50% 50% 46% 46%/40% 40% 60% 60%;background:radial-gradient(ellipse 26% 34% at 34% 34%,#fffd,#fff0),radial-gradient(circle at 60% 80%,#0000 40%,#0003),var(--c);box-shadow:0 0 14px 4px var(--c);transform:rotate(var(--r));transform-origin:50% -4px;animation:twinkle var(--t,1.8s) ease-in-out infinite;animation-delay:var(--d)}
+.bulb::before{content:"";position:absolute;left:2px;right:2px;top:-5px;height:6px;background:repeating-linear-gradient(#0003 0 1px,#0000 1px 2px),linear-gradient(90deg,#3a3846,#8f8ca0 40%,#2b2936);border-radius:2px 2px 1px 1px}
 @keyframes twinkle{50%{opacity:.3;box-shadow:0 0 4px 1px var(--c)}}
 .hero-head{position:relative;z-index:1}
 .hero-figs{position:relative;z-index:1}
@@ -380,7 +380,8 @@ html.intro-on .dock{display:none}
 /* ===== рисованная сцена: деревня, ёлка, гирлянда, подарки ===== */
 .win{fill:#1c2340;transition:fill .6s;transition-delay:var(--wd)}
 .intro.lit .win{fill:#ffcf5c}
-.smoke{fill:#d5dff5;opacity:0;animation:smoke 5s ease-out infinite;animation-delay:var(--sd);transform-box:fill-box;transform-origin:center}
+.wglow{transition:opacity 1.2s .8s}.intro:not(.lit) .wglow{opacity:0}
+.smoke{fill:url(#aPuff);opacity:0;animation:smoke 5s ease-out infinite;animation-delay:var(--sd);transform-box:fill-box;transform-origin:center}
 @keyframes smoke{15%{opacity:.4}to{opacity:0;transform:translate(18px,-70px) scale(3)}}
 .glint{fill:#fff;opacity:.2;animation:glint var(--gt) ease-in-out infinite;animation-delay:var(--gd)}
 @keyframes glint{50%{opacity:1}}
@@ -461,11 +462,8 @@ html.intro-on .dock{display:none}
 .c-top{display:block;position:relative;height:88px}
 .c-top .wrap{position:absolute;inset:0;width:100%;height:100%;border-radius:14px 14px 0 0;overflow:hidden}
 .c-top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;background:linear-gradient(transparent,#0002)}
-.c-rib{position:absolute;top:0;bottom:0;right:46px;width:16px;background:var(--rb);box-shadow:inset 3px 0 0 #fff5}
-.c-bow{position:absolute;right:18px;top:-12px;width:72px;height:40px;transition:transform .4s}
-.c-bow::before,.c-bow::after{content:"";position:absolute;top:2px;width:34px;height:28px;border:8px solid var(--rb);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;box-shadow:0 3px 4px #0004}
-.c-bow::before{left:0;transform:rotate(-20deg)}
-.c-bow::after{right:0;transform:rotate(20deg)}
+.c-rib{position:absolute;top:0;bottom:0;right:46px;width:16px;background:linear-gradient(90deg,#ffffff6b,#fff0 34%,#0000 66%,#0000002e),var(--rb);box-shadow:0 0 5px #0003}
+.c-bow{position:absolute;right:6px;top:-20px;width:96px;height:71px;filter:drop-shadow(0 3px 2px #0004);transition:transform .4s}
 .card:hover .c-bow{transform:rotate(-8deg) scale(1.08)}
 .card .ava{width:78px;height:78px;margin-top:-40px;position:relative;border:4px solid var(--paper);box-shadow:0 6px 14px -6px #0009}
 .card .big small{font:800 17px Manrope,sans-serif;color:var(--pink)}
@@ -673,7 +671,7 @@ html.anim .pc.rv.in:hover{transform:rotate(0) scale(1.05)}
 .pola{position:absolute;top:calc(24px + var(--y,0px));width:31%;margin:0;background:#fff;color:var(--pink);padding:6px 6px 8px;box-shadow:0 10px 22px #0007;transform-origin:50% 0;transform:rotate(var(--r));animation:sway 4s ease-in-out infinite alternate;animation-delay:calc(var(--j)*-1.3s)}
 .pola:nth-of-type(1){left:0;--y:6px}.pola:nth-of-type(2){left:34.5%;--y:26px}.pola:nth-of-type(3){right:0;--y:6px}
 .pola img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block}
-.pola .pin{position:absolute;top:-12px;left:50%;width:10px;height:22px;margin-left:-5px;background:linear-gradient(90deg,#b07a3c,#e1ab68,#b07a3c);border-radius:2px;z-index:1}
+.pola .pin{position:absolute;top:-12px;left:50%;width:10px;height:22px;margin-left:-5px;background:linear-gradient(#6b7694,#e6ebf6 45%,#6b7694) 0 8px/100% 3px no-repeat,linear-gradient(90deg,#9c6930,#e9b878 22%,#c98f4e 46%,#7b4f22 49% 52%,#dca466 56%,#a87236);border-radius:2px 2px 1px 1px;box-shadow:0 2px 3px #0005;z-index:1}
 .pola figcaption{font-size:11px;line-height:1.25;margin-top:6px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .pola figcaption b{display:block;font:400 15px/1.1 Lobster,cursive;color:var(--red);margin-bottom:2px}
 .pola figcaption small{display:block;opacity:.65;margin-top:2px}
@@ -1302,7 +1300,7 @@ html,body{overflow-x:clip}
 .moon-face{opacity:0;transition:opacity .7s}.sc-moon.hi .moon-face{opacity:1}
 .hare{transform:translateY(8px)}
 .live.hi .hare{animation:hare 2.6s cubic-bezier(.3,1.4,.5,1)}
-@keyframes hare{0%,100%{transform:translateY(8px)}14%,30%{transform:translateY(-24px)}38%{transform:translateY(-16px)}46%,80%{transform:translateY(-24px)}}
+@keyframes hare{0%,100%{transform:translateY(8px)}14%,30%{transform:translateY(-33px)}38%{transform:translateY(-24px)}46%,80%{transform:translateY(-33px)}}
 .mand{opacity:0}.mand.on{opacity:1}
 .bulb.dead{animation:none;background:#4a4658;box-shadow:none}
 .heart{position:fixed;z-index:59;width:22px;translate:-50% -100%;pointer-events:none;animation:heart 2.6s ease-out forwards}
@@ -1327,3 +1325,7 @@ html,body{overflow-x:clip}
 .aurora i:nth-child(2){left:24%;width:100%;top:12%;height:84%;background:radial-gradient(closest-side,#8a6cff6e,#9563fa59 28%,#8f58e836 54%,#7a50d016 78%,transparent);animation-duration:19s;animation-delay:-7s}
 .aurora i:nth-child(3){left:18%;width:72%;top:2%;height:46%;background:radial-gradient(closest-side,#a4ffd85c,#7df0d646 30%,#5fd6dd26 58%,#5fd6dd0d 80%,transparent);animation-duration:12s;animation-delay:-3s}
 @keyframes aurora{from{transform:translateX(-6%) rotate(-5deg) scaleY(.82)}to{transform:translateX(6%) rotate(3deg) scaleY(1.06)}}
+.pc-art svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.sm-arm{transform-box:view-box;transform-origin:17px -70px}
+.live.hi .sm-arm{animation:smwave 1.3s ease-in-out}
+@keyframes smwave{0%,100%{transform:none}20%,60%{transform:rotate(-13deg)}40%,80%{transform:rotate(9deg)}}

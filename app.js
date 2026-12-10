@@ -57,7 +57,7 @@ const FINDS = { // ключ → подсказка, которую дают са
 };
 const FIND_N = Object.keys(FINDS).length;
 let found = []; try { found = JSON.parse(localStorage.getItem('finds') || '[]').filter(k => FINDS[k]); } catch (e) {}
-const MANDARIN = '<svg viewBox="-9 -13 20 22" aria-hidden="true"><circle r="7.6" fill="#f58a1f"/><path d="M-5,-3.6 q3,-3.4 7,-2.4" stroke="#ffc07a" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M0,-7 q5,-6 10,-3 q-4,5 -10,3z" fill="#2f8a52"/></svg>';
+const MANDARIN = `<svg viewBox="-9 -15 23 24" aria-hidden="true">${Art.mandarin(0, 0, 1)}</svg>`;
 function syncFinds() {
   document.querySelectorAll('.mand').forEach((m, i) => m.classList.toggle('on', i < found.length));
   document.documentElement.classList.toggle('aurora-on', found.length === FIND_N);
@@ -175,7 +175,7 @@ $('wall').innerHTML = [0, 1, 2].map(r => {
 /* ---------- карточки ---------- */
 $('cards').innerHTML = Y.users.map((u, k) => `
   <button class="card" data-u="${k}" style="--rb:${Scene.GIFTS[k % Scene.GIFTS.length].r}">
-    <span class="c-top">${wrapSvg(k)}<i class="c-rib" aria-hidden="true"></i><i class="c-bow" aria-hidden="true"></i></span>
+    <span class="c-top">${wrapSvg(k)}<i class="c-rib" aria-hidden="true"></i>${Scene.bowSvg(k, 'c-bow')}</span>
     <img decoding="async" class="ava" src="${esc(u.avatar)}" alt="">
     <span class="nick">${esc(u.nick)}</span>
     <span class="big">${nf(u.s.hours)} <small>${plural(Math.round(u.s.hours), W.час)}</small></span>
@@ -1110,7 +1110,7 @@ document.querySelector('.foot-sky').addEventListener('click', e => pokeLive(e, e
 /* мышонок на снежной границе раздела */
 {
   const m = document.createElement('span'); m.className = 'mouse'; m.setAttribute('aria-hidden', 'true');
-  m.innerHTML = '<svg viewBox="0 0 44 36"><g><circle cx="11" cy="10" r="8" fill="#8d93a8"/><circle cx="33" cy="10" r="8" fill="#8d93a8"/><circle cx="11" cy="10" r="5" fill="#e6a9b4"/><circle cx="33" cy="10" r="5" fill="#e6a9b4"/><path d="M6,36 C4,18 12,9 22,9 C32,9 40,18 38,36Z" fill="#a3a9bd"/><circle cx="16" cy="20" r="2.2" fill="#1a1622"/><circle cx="28" cy="20" r="2.2" fill="#1a1622"/><ellipse cx="22" cy="25" rx="2.6" ry="2" fill="#d8707f"/><path d="M14,25 L4,23 M14,27 L5,29 M30,25 L40,23 M30,27 L39,29" stroke="#dfe3ef" stroke-width=".9"/></g></svg>';
+  m.innerHTML = Art.mouse();
   m.addEventListener('click', () => {
     const r = m.getBoundingClientRect(), x = r.left + r.width / 2; if (m.classList.contains('hid')) return;
     SND.squeak(); whisper(x, r.top - 4, 'пи!'); find('mouse', x, r.top + r.height / 2);
@@ -1188,29 +1188,46 @@ const scoresByTitle = (() => {
 })();
 const watchers = WATCH;
 
-const drift = (c = '#f4f6ff') => `<svg class="s-drift" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0,22 C40,8 70,10 110,18 C150,26 180,6 230,10 C280,14 300,24 340,16 C365,11 385,12 400,16 V40 H0Z" fill="${c}"/><path d="M0,30 C60,20 120,24 180,30 C240,36 300,22 400,26 V40 H0Z" fill="${c}" opacity=".7"/></svg>`;
+const drift = () => `<svg class="s-drift" viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0,16C50,4 92,20 150,12C210,3 250,22 306,11C344,4 376,8 400,14V44H0Z" fill="#c3d0f0"/><path d="M0,26C40,12 70,14 110,22C150,30 180,10 230,14C280,18 300,28 340,20C365,15 385,16 400,20V44H0Z" fill="url(#aDriftS)"/><path d="M0,26C40,12 70,14 110,22C150,30 180,10 230,14C280,18 300,28 340,20C365,15 385,16 400,20" fill="none" stroke="#fff" stroke-width="1.6"/></svg>`;
 const pstrip = (ids, cls = '') => `<div class="pstrip ${cls}">${ids.map(id => T(id).p ? `<img decoding="async" src="${esc(T(id).p)}" alt="${esc(T(id).n)}" loading="lazy">` : '').join('')}</div>`;
 const ord = n => `${n}-е`;
 
+/* роспись шара: поясок сверху и снизу, середина свободна под число */
+function ballDeco(i, x, y, r) {
+  const n = v => v.toFixed(1), arc = (q, b) => { const h = Math.sqrt(1 - q * q) * r * .98; return `M${n(x - h)},${n(y + q * r)}Q${n(x)},${n(y + q * r + b * r)} ${n(x + h)},${n(y + q * r)}`; };
+  const dots = (q, b, k, f) => Array.from({length: k}, (_, j) => { const t = (j + .5) / k * 2 - 1, h = Math.sqrt(1 - q * q) * r * .86; return f(x + t * h, y + q * r + b * r * .5 * (1 - t * t)); }).join('');
+  const gold = `stroke="#ffe7a6" stroke-opacity=".85" stroke-width="${n(r * .055)}" fill="none"`;
+  return [
+    `<path d="${arc(.42, .2)}${arc(.7, .16)}" ${gold}/><g fill="#fff" opacity=".85">${dots(.56, .19, 6, (a, b) => `<path d="M${n(a)},${n(b - r * .09)}l${n(r * .07)},${n(r * .09)}l${n(-r * .07)},${n(r * .09)}l${n(-r * .07)},${n(-r * .09)}z"/>`)}</g>`,
+    `<path d="${arc(.44, .2)}" ${gold}/><g fill="#fff" opacity=".85">${dots(.58, .18, 7, (a, b) => `<circle cx="${n(a)}" cy="${n(b)}" r="${n(r * .05)}"/>`)}</g>`,
+    `<g stroke="#fff" stroke-opacity=".8" stroke-width="${n(r * .045)}" stroke-linecap="round">${dots(.6, .18, 4, (a, b) => [0, 60, 120].map(d => { const c = Math.cos(d * Math.PI / 180) * r * .1, s = Math.sin(d * Math.PI / 180) * r * .1; return `<path d="M${n(a - c)},${n(b - s)}L${n(a + c)},${n(b + s)}"/>`; }).join(''))}</g><path d="${arc(.4, .2)}" ${gold}/>`,
+  ][i % 3];
+}
 /* ёлочные шары на еловой ветке — жанры */
 function ornaments(rows) {
   const max = rows[0][1], n = rows.length, w = 400, step = (w - 40) / n;
-  const branch = `<path d="M-10,26 C60,44 120,10 200,24 C280,38 340,12 410,28" stroke="#0f4a30" stroke-width="16" fill="none" stroke-linecap="round"/>
-    <path d="M-10,26 C60,44 120,10 200,24 C280,38 340,12 410,28" stroke="#2f8c5e" stroke-width="7" fill="none" stroke-dasharray="2 5" stroke-linecap="round"/>`;
+  const branch = Art.branch([[-14, 30], [60, 38], [130, 20], [205, 25], [285, 36], [350, 19], [416, 30]], 19, 91);
   const balls = rows.map(([name, v], i) => {
     const x = 20 + step * (i + .5), len = i % 2 ? 210 : 92, r = 20 + Math.sqrt(v / max) * 26, y = len + r;
     const [c1, c2] = BALLS[i % BALLS.length];
     return `<g class="orn" style="--j:${i};transform-origin:${x.toFixed(1)}px 26px">
-      <line x1="${x.toFixed(1)}" y1="26" x2="${x.toFixed(1)}" y2="${len - 6}" stroke="#f2c14e" stroke-width="1.4" opacity=".8"/>
-      <rect x="${(x - 6).toFixed(1)}" y="${len - 8}" width="12" height="9" rx="2" fill="#f2c14e"/>
-      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="url(#sob${i})"/>
-      <ellipse cx="${(x - r * .35).toFixed(1)}" cy="${(y - r * .4).toFixed(1)}" rx="${(r * .28).toFixed(1)}" ry="${(r * .16).toFixed(1)}" fill="#fff" opacity=".55" transform="rotate(-30 ${(x - r * .35).toFixed(1)} ${(y - r * .4).toFixed(1)})"/>
+      <line x1="${x.toFixed(1)}" y1="30" x2="${x.toFixed(1)}" y2="${len - 12}" stroke="#f2c14e" stroke-width="1.4" opacity=".8"/>
+      <circle cx="${x.toFixed(1)}" cy="${len - 10}" r="3.4" fill="none" stroke="#e9bd58" stroke-width="1.8"/><path d="M${(x - 7).toFixed(1)},${len + 2}v-7q7,-3 14,0v7z" fill="url(#sobc)"/><path d="M${(x - 3.5).toFixed(1)},${len - 5.6}v6M${x.toFixed(1)},${len - 6}v6M${(x + 3.5).toFixed(1)},${len - 5.6}v6" stroke="#8a5f17" stroke-opacity=".5" stroke-width=".8"/>
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="url(#sob${i})"/>${ballDeco(i, x, y, r)}
+      <path d="M${(x + r * .3).toFixed(1)},${(y + r * .8).toFixed(1)}A${(r * .86).toFixed(1)},${(r * .86).toFixed(1)} 0 0 0 ${(x + r * .84).toFixed(1)},${(y + r * .16).toFixed(1)}" stroke="#fff" stroke-opacity=".38" stroke-width="${(r * .08).toFixed(1)}" fill="none" stroke-linecap="round"/>
+      <ellipse cx="${(x - r * .38).toFixed(1)}" cy="${(y - r * .52).toFixed(1)}" rx="${(r * .26).toFixed(1)}" ry="${(r * .13).toFixed(1)}" fill="#fff" opacity=".75" transform="rotate(-34 ${(x - r * .38).toFixed(1)} ${(y - r * .52).toFixed(1)})"/><circle cx="${(x - r * .68).toFixed(1)}" cy="${(y - r * .2).toFixed(1)}" r="${(r * .06).toFixed(1)}" fill="#fff" opacity=".7"/>
       <text x="${x.toFixed(1)}" y="${(y + 5).toFixed(1)}" text-anchor="middle" class="orn-v">${v}</text>
       <text x="${x.toFixed(1)}" y="${(y + r + 18).toFixed(1)}" text-anchor="middle" class="orn-n">${esc(name)}</text></g>`;
   }).join('');
   const defs = BALLS.map(([a, b], i) => `<radialGradient id="sob${i}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".18" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`).join('');
-  return `<svg class="ornaments" viewBox="0 0 400 380" aria-hidden="false" role="img"><defs>${defs}</defs>${branch}${balls}</svg>`;
+  return `<svg class="ornaments" viewBox="0 0 400 380" aria-hidden="false" role="img"><defs>${defs}<linearGradient id="sobc"><stop offset="0" stop-color="#b9862a"/><stop offset=".45" stop-color="#ffe9ac"/><stop offset="1" stop-color="#9a6a1c"/></linearGradient></defs>${branch}${balls}</svg>`;
 }
+
+/* рисунок на открытке: снегири на заснеженной ветке */
+const postArt = i => `<svg viewBox="0 0 320 150" aria-hidden="true">${Art.branch([[-6, 96], [60, 88], [130, 98], [200, 90], [270, 100], [326, 88]], 20, 7 + i * 13)}
+  <path d="M74,92V108M246,96V112" stroke="#c9a24a" stroke-width="1.2"/>${[[74, 124, i], [246, 128, i + 2]].map(([x, y, b]) => `<path d="M${x - 5},${y - 13}h10v-5q-5,-2 -10,0z" fill="#d9ac4a"/><circle cx="${x}" cy="${y}" r="15" fill="url(#pcb${b % BALLS.length})"/>${ballDeco(b, x, y - 3, 15)}<ellipse cx="${x - 5.4}" cy="${y - 7}" rx="4" ry="2.2" fill="#fff" opacity=".75" transform="rotate(-34 ${x - 5.4} ${y - 7})"/>`).join('')}
+  <defs>${BALLS.map(([a, b], k) => `<radialGradient id="pcb${k}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".2" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`).join('')}</defs>
+  ${Art.bird(122, 91, .82, 1, 0)}${Art.bird(210, 84, .82, -1, 2.6)}</svg>`;
 
 /* циферблат суток — когда отмечаются серии */
 function dial(hod) {
@@ -1224,11 +1241,11 @@ function dial(hod) {
   const lab = [0, 6, 12, 18].map(h => { const a = (h * 15 - 90) * Math.PI / 180; return `<text x="${(C + Math.cos(a) * 146).toFixed(1)}" y="${(C + Math.sin(a) * 146 + 4).toFixed(1)}" text-anchor="middle">${String(h).padStart(2, '0')}:00</text>`; }).join('');
   const night = (() => { const a0 = -90 * Math.PI / 180, a1 = (5 * 15 - 90) * Math.PI / 180, R = 134;
     return `<path d="M${C},${C} L${C + Math.cos(a0) * R},${C + Math.sin(a0) * R} A${R},${R} 0 0 1 ${(C + Math.cos(a1) * R).toFixed(1)},${(C + Math.sin(a1) * R).toFixed(1)} Z" class="dial-night"/>`; })();
-  const isNight = ph < 5 || ph >= 22, icon = isNight
-    ? `<path d="M${C + 8},${C - 26} a24,24 0 1 0 18,40 a20,20 0 1 1 -18,-40z" fill="#1a1622"/>`
-    : `<circle cx="${C}" cy="${C - 8}" r="15" fill="#1a1622"/>${Array.from({length: 8}, (_, k) => { const a = k * Math.PI / 4; return `<line x1="${C + Math.cos(a) * 20}" y1="${C - 8 + Math.sin(a) * 20}" x2="${C + Math.cos(a) * 27}" y2="${C - 8 + Math.sin(a) * 27}" stroke="#1a1622" stroke-width="3" stroke-linecap="round"/>`; }).join('')}`;
-  return `<svg class="dial" viewBox="-28 -12 356 324" aria-hidden="true">${night}<circle cx="${C}" cy="${C}" r="${r0 - 6}" class="dial-face"/>${icon}
-    <text x="${C}" y="${C + 34}" text-anchor="middle" class="dial-t">${ph}:00</text>${bars}${lab}</svg>`;
+  const isNight = ph < 6 || ph >= 20, Y0 = C - 15, icon = isNight
+    ? `<path d="M${C + 5},${Y0 - 19}a19,19 0 1 0 14,29a16,16 0 1 1 -14,-29z" fill="url(#dlm)"/><path d="M${C + 17},${Y0 - 14}l1.9,4.3 4.3,1.9 -4.3,1.9 -1.9,4.3 -1.9,-4.3 -4.3,-1.9 4.3,-1.9z" fill="#e0952a"/><circle cx="${C + 24}" cy="${Y0 + 3}" r="1.7" fill="#e0952a"/>`
+    : `<circle cx="${C}" cy="${Y0}" r="11.5" fill="url(#dls)"/>${Array.from({length: 12}, (_, k) => { const a = k * Math.PI / 6, w = .13, q = k % 2 ? 19 : 22; return `<path d="M${(C + Math.cos(a - w) * 14.4).toFixed(1)},${(Y0 + Math.sin(a - w) * 14.4).toFixed(1)}L${(C + Math.cos(a) * q).toFixed(1)},${(Y0 + Math.sin(a) * q).toFixed(1)}L${(C + Math.cos(a + w) * 14.4).toFixed(1)},${(Y0 + Math.sin(a + w) * 14.4).toFixed(1)}Z" fill="#ec8b1c"/>`; }).join('')}<path d="M${C - 5},${Y0 - 1}q1.4,-2 2.8,0M${C + 2.2},${Y0 - 1}q1.4,-2 2.8,0M${C - 3.6},${Y0 + 3.4}q3.6,3.4 7.2,0" stroke="#8a3f0c" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;
+  return `<svg class="dial" viewBox="-28 -12 356 324" aria-hidden="true"><defs><radialGradient id="dls" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffe38a"/><stop offset="1" stop-color="#f08c18"/></radialGradient><linearGradient id="dlm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b5fa8"/><stop offset="1" stop-color="#1d2858"/></linearGradient></defs>${night}<circle cx="${C}" cy="${C}" r="${r0 - 6}" class="dial-face"/>${icon}
+    <text x="${C}" y="${C + 31}" text-anchor="middle" class="dial-t">${ph}:00</text>${bars}${lab}</svg>`;
 }
 
 /* гирлянда-прищепки с постерами */
@@ -1403,7 +1420,7 @@ function slidesFor(u) {
   if (solo.length >= 2) {
     add('paper even', `<p class="k">Только у тебя</p><div class="s-row"><p class="huge" style="color:var(--pine)" data-n="${solo.length}">${solo.length}</p>
       <p class="s-unit"><b>${plural(solo.length, W.тайтл)}</b>которые больше никто из компании не видел</p></div>
-      <p>Твоя личная коллекция. Есть что посоветовать друзьям на каникулы:</p>
+      <p>Твоя личная коллекция. Есть что посоветовать друзьям:</p>
       ${clothesline(solo.slice(0, 3).map(r => [r.id, r.score ? `★ ${r.score}` : 'Советую', T(r.id).y ? String(T(r.id).y) : '']))}
       ${solo.length > 3 ? `<p class="k">И ещё</p>${pstrip(solo.slice(3, 9).map(r => r.id), 'solo')}` : ''}`);
   }
@@ -1456,7 +1473,7 @@ function slidesFor(u) {
     ${pstrip(s.top.slice(0, 5), 'pcs')}
     <div class="grid2"><div><b>${nf(s.hours)}</b>${plural(Math.round(s.hours), W.час)}</div><div><b>${s.titles}</b>${plural(s.titles, W.тайтл)}</div>
     <div><b>${nf(s.episodes)}</b>${plural(s.episodes, W.серия)}</div><div><b class="word">${esc((s.genres[0] || ['—'])[0])}</b>главный жанр</div></div>
-    <div class="fill"></div><h3 class="script" style="color:var(--red);font-size:42px;text-align:center">С Новым ${Y.year + 1} годом!</h3></div>
+    <div class="fill pc-art">${postArt(idx)}</div><h3 class="script" style="color:var(--red);font-size:42px;text-align:center">С Новым ${Y.year + 1} годом!</h3></div>
     <div class="act"><button class="solid" data-open="${(idx + 1) % Y.users.length}">Дальше: ${esc(nxt.nick)}</button><button data-close>К общим итогам</button></div>`, true);
   return out;
 }
