@@ -337,12 +337,41 @@ window.Scene = (() => {
       return `<rect x="${x0}" y="${y - 14}" width="${x1 - x0}" height="3" fill="#2e1f1a"/>${p}`;
     };
     const midSnow = `<path d="M0,690 C180,672 360,696 560,684 C760,672 840,694 1040,682 C1240,670 1420,692 1600,680 L1600,900 L0,900Z" fill="url(#snowG3)"/>`;
-    const village = midSnow + izba(300, 712, 112, 56) + fence(424, 520, 712) + izba(530, 704, 84, 44, true) + izba(1010, 704, 84, 44) + fence(1104, 1190, 712) + izba(1200, 714, 116, 58, true);
+    let village = midSnow + izba(300, 712, 112, 56) + fence(424, 520, 712) + izba(530, 704, 84, 44, true) + izba(1010, 704, 84, 44) + fence(1104, 1190, 712) + izba(1200, 714, 116, 58, true);
+    // жители: кот в окне и снегири на заборах (класс live — их находит клик)
+    const cat = (x, y) => `<g class="live" data-k="cat"><g fill="#17131c"><path d="M${x - 6.5},${y} q-1.2,-9 3,-11.5 h7 q4.2,2.5 3,11.5z"/><circle cx="${x}" cy="${y - 13}" r="5.2"/><path d="M${x - 5},${y - 15} l-.4,-6 4,2.4z M${x + 5},${y - 15} l.4,-6 -4,2.4z"/></g>
+      <g class="cat-eyes" fill="#ffe27a"><ellipse cx="${x - 2}" cy="${y - 13.4}" rx="1.1" ry="1.4"/><ellipse cx="${x + 2}" cy="${y - 13.4}" rx="1.1" ry="1.4"/></g>
+      <path class="cat-tail" d="M${x + 5},${y - 1} q6,0 4.4,-7" fill="none" stroke="#17131c" stroke-width="2.2" stroke-linecap="round"/></g>`;
+    const bird = (x, y, dir, d) => `<g class="live" data-k="bird"><g class="bird" style="--bd:${d}s"><g transform="translate(${x},${y}) scale(${dir},1)">
+      <path d="M-5,-4 L-13,-1 L-12,-3.4 L-6,-7.5Z" fill="#20222e"/><ellipse cx="0" cy="-6.4" rx="7" ry="6" fill="#7d8aa5"/><path d="M-1,-1 C5,-.4 8.4,-4 7.6,-9 C4,-10 0,-7 -1,-1Z" fill="#e2473a"/>
+      <path d="M-6.5,-6 Q-3,-9.5 1,-8 Q-1,-3.4 -6,-3.6Z" fill="#343a4d"/><circle cx="5" cy="-11.4" r="4" fill="#191b25"/><path d="M8.2,-12 l3,1.4 -3,1.2z" fill="#191b25"/><circle cx="6.2" cy="-12.2" r=".8" fill="#fff"/><path d="M-1,-.8 v2 M2,-.8 v2" stroke="#3a2a2a" stroke-width="1"/></g></g></g>`;
+    const life = cat(1200 + 116 * .7, 714 - 58 * .7 + 22) + bird(455, 691, 1, 0) + bird(472, 691, -1, 2.3) + bird(1152, 691, -1, 4.1);
+    // уголок в подвале сайта: следы от избы, снеговик и санки с мандаринами
+    let cozy = '';
+    if (opts.cozy) {
+      let steps = '';
+      for (let i = 0; i < 15; i++) { const t = i / 14, x = 590 + 118 * t + Math.sin(t * 3) * 22, y = 724 + 92 * t; steps += `<ellipse cx="${f1(x + (i % 2 ? 4 : -4))}" cy="${f1(y)}" rx="${f1(2.2 + t * 1.6)}" ry="${f1(1.2 + t)}"/>`; }
+      const man = (x, y, c) => `<circle cx="${x}" cy="${y}" r="7.6" fill="#f58a1f"/><path d="M${x - 5},${y - 3.6} q3,-3.4 7,-2.4" stroke="#ffc07a" stroke-width="1.6" fill="none" stroke-linecap="round"/>${c ? `<path d="M${x},${y - 7} q5,-6 10,-3 q-4,5 -10,3z" fill="#2f8a52"/>` : ''}`;
+      cozy = `<g fill="#8fa3d6" opacity=".75">${steps}</g>
+        <ellipse cx="756" cy="836" rx="46" ry="7" fill="#8fa3d6" opacity=".45"/><ellipse cx="868" cy="838" rx="62" ry="6" fill="#8fa3d6" opacity=".4"/>
+        <g class="live" data-k="snowman">
+          <path d="M726,782 l-24,-16 m6,4 l-2,-9 m2,9 l-9,1 M786,782 l22,-19 m-6,5 l0,-9 m0,9 l9,-1" stroke="#4a3127" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <circle cx="756" cy="810" r="29" fill="url(#smG)"/><circle cx="756" cy="770" r="21" fill="url(#smG)"/><circle cx="756" cy="739" r="15.5" fill="url(#smG)"/>
+          <path d="M742,751 q14,9 28,0 l1,7 q-15,9 -30,0z" fill="#d6322b"/><path d="M765,756 l9,24 -9,3 -6,-24z" fill="#d6322b"/><path d="M769,772 l-7,2.4 M771.6,777.6 l-7,2.4" stroke="#fff" stroke-width="1.6"/>
+          <circle cx="750.5" cy="736" r="1.9" fill="#1a1622"/><circle cx="761.5" cy="736" r="1.9" fill="#1a1622"/><path d="M756,739.5 l15,3 -15,2.4z" fill="#f58a1f"/><path d="M749,745.4 q7,4.6 13,.4" stroke="#1a1622" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <circle cx="756" cy="766" r="2" fill="#1a1622"/><circle cx="756" cy="776" r="2" fill="#1a1622"/>
+          <g class="sm-hat"><path d="M743,729 l3,-20 h20 l3,20z" fill="#5c6f9c"/><path d="M741,729 h30" stroke="#7d90bd" stroke-width="3.4" stroke-linecap="round"/><path d="M746,712 q10,-13 20,0" stroke="#8fa2cc" stroke-width="1.4" fill="none"/><path d="M746,710 q10,-6 20,0 l0,2 h-20z" fill="#f4f7ff"/></g>
+        </g>
+        <g><g><path d="M846,812 h44" stroke="none"/>${man(846, 808)}${man(861, 808, 1)}${man(876, 808)}${man(891, 808, 1)}${man(853, 796, 1)}${man(868, 796)}${man(883, 796)}${man(861, 785)}${man(876, 785, 1)}</g>
+          <path d="M828,815 h80" stroke="#b5793f" stroke-width="6" stroke-linecap="round"/><path d="M842,818 v14 M894,818 v14 M868,818 v14" stroke="#7a4a24" stroke-width="4"/>
+          <path d="M826,834 h82 q20,0 20,-20" stroke="#c8423a" stroke-width="4.4" fill="none" stroke-linecap="round"/><path d="M927,812 q-40,10 -88,24 q-30,6 -46,-28" stroke="#e8d9b4" stroke-width="1.6" fill="none" opacity=".0"/></g>`;
+    }
     // сугробы на переднем плане и искорки
     let glints = '';
     for (let i = 0; i < 90; i++) glints += `<circle class="glint" cx="${f1(r() * 1600)}" cy="${f1(790 + r() * 110)}" r="${f1(.8 + r() * 1.4)}" style="--gd:${(r() * 4).toFixed(1)}s;--gt:${(1.5 + r() * 2.5).toFixed(1)}s"/>`;
+    village += life;
     const ground = `<path d="M0,770 C260,742 520,770 800,758 C1080,746 1340,772 1600,752 L1600,900 L0,900Z" fill="url(#snowG2)"/>
-      <path d="M0,820 C300,790 560,836 860,812 C1140,790 1400,830 1600,806 L1600,900 L0,900Z" fill="url(#snowG1)"/>${glints}`;
+      <path d="M0,820 C300,790 560,836 860,812 C1140,790 1400,830 1600,806 L1600,900 L0,900Z" fill="url(#snowG1)"/>${cozy}${glints}`;
     // большие ели по краям кадра
     const bigFir = (x, y, h) => {
       let d = '';
@@ -358,6 +387,7 @@ window.Scene = (() => {
         <radialGradient id="moonHalo"><stop offset="0" stop-color="#dbe7ff" stop-opacity=".35"/><stop offset="1" stop-color="#dbe7ff" stop-opacity="0"/></radialGradient>
         <radialGradient id="moonG" cx="40%" cy="38%" r="70%"><stop offset="0" stop-color="#fffdf2"/><stop offset="1" stop-color="#e3dcc0"/></radialGradient>
         <linearGradient id="farG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c4583"/><stop offset=".3" stop-color="#1e3369"/></linearGradient>
+ <radialGradient id="smG" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#eef3ff"/><stop offset="1" stop-color="#b9c7e8"/></radialGradient>
         <linearGradient id="snowG1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f8ff"/><stop offset="1" stop-color="#c3cfee"/></linearGradient>
         <linearGradient id="snowG3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aaedb"/><stop offset=".25" stop-color="#6f86c0"/></linearGradient>
         <linearGradient id="snowG2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7e0f6"/><stop offset="1" stop-color="#9fb0da"/></linearGradient>
@@ -365,7 +395,7 @@ window.Scene = (() => {
       ${opts.noMoon ? '' : `      <g class="sc-moon"><circle cx="1290" cy="170" r="210" fill="url(#moonHalo)"/>
       <circle cx="1290" cy="170" r="56" fill="url(#moonG)"/>
       <g fill="#b9b08f" opacity=".25"><circle cx="1272" cy="158" r="9"/><circle cx="1306" cy="184" r="6"/><circle cx="1300" cy="150" r="4"/></g></g>`}
-      ${far}${forest}${village}${ground}${opts.noFront ? '' : `<g class="sc-front">${front}</g>`}`.replace(/(id="|url\(#)(moonHalo|moonG|farG|snowG\d)/g, `$1${opts.id || 's'}-$2`);
+      ${far}${forest}${village}${ground}${opts.noFront ? '' : `<g class="sc-front">${front}</g>`}`.replace(/(id="|url\(#)(moonHalo|moonG|farG|smG|snowG\d)/g, `$1${opts.id || 's'}-$2`);
   }
 
   return {GIFTS, installDefs, gift, tree, lights, scene, snowPoints};

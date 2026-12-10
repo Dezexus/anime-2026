@@ -1273,3 +1273,68 @@ main>section.band{content-visibility:auto;contain-intrinsic-size:auto 1100px;ove
 .tree-orn .orn{transform-box:fill-box;transform-origin:50% 0;animation:treeorn var(--t,4s) ease-in-out infinite;animation-delay:var(--d)}
 /* место под кнопки звука в углу, чтобы они не закрывали «Наверх» */
 @media(min-width:701px){.foot{padding-right:320px}}
+
+/* ===== тёплые мелочи: жители рисунка, письма, полночь ===== */
+.cat-eyes{transform-box:fill-box;transform-origin:center;animation:catblink 5.5s linear infinite}
+@keyframes catblink{0%,93%,100%{transform:none}96%{transform:scaleY(.1)}}
+.cat-tail{transform-box:fill-box;transform-origin:0 100%;animation:cattail 3.4s ease-in-out infinite alternate}
+@keyframes cattail{from{transform:rotate(-8deg)}to{transform:rotate(16deg)}}
+.intro:not(.lit) .live[data-k=cat]{opacity:0}
+.live[data-k=cat]{transition:opacity .6s 1.2s}
+.bird{animation:birdhop 7s linear infinite;animation-delay:var(--bd)}
+@keyframes birdhop{0%,86%,94%,100%{transform:none}90%{transform:translate(0,-6px)}97%{transform:translate(0,-4px)}}
+.live[data-k=bird]{transition:transform 1.5s cubic-bezier(.3,.1,.5,1),opacity .5s 1s}
+.live[data-k=bird].away{transform:translate(170px,-260px) rotate(-14deg) scale(.7);opacity:0}
+.sm-hat{transform-box:fill-box;transform-origin:100% 100%}
+.live.hi .sm-hat{animation:hat 1.3s ease-in-out}
+@keyframes hat{30%,60%{transform:translate(3px,-13px) rotate(20deg)}}
+
+.whisper{position:fixed;z-index:60;translate:-50% -100%;font-size:22px;line-height:1.1;color:#fff3cf;text-shadow:0 1px 3px #050818,0 0 12px #050818;white-space:nowrap;pointer-events:none;animation:whisper 2.2s ease-out forwards}
+@keyframes whisper{0%{opacity:0;transform:translateY(8px)}18%,65%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-16px)}}
+
+.tree-letters{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.letter{pointer-events:auto;cursor:pointer;opacity:0;outline:none}
+.intro.star-on .letter{opacity:1;animation:letterin .7s cubic-bezier(.2,1.5,.4,1) backwards;animation-delay:calc(1.2s + var(--i)*.12s)}
+@keyframes letterin{from{opacity:0;transform:translateY(-26px)}}
+.intro.star-on .letter.no{animation:letterno .45s ease-in-out}
+@keyframes letterno{25%{transform:rotate(-7deg)}60%{transform:rotate(6deg)}}
+.letter:hover>:not([fill=transparent]),.letter:focus-visible>:not([fill=transparent]){filter:brightness(1.06)}
+.letter:focus-visible rect:nth-of-type(2){stroke:var(--gold);stroke-width:3}
+.letter.open rect:nth-of-type(2){stroke:#f2c14e;stroke-width:1.8}
+
+.reader{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:#050818b3;cursor:pointer;outline:none;animation:fade .25s}
+.reader.out{opacity:0;transition:opacity .25s}
+.reader-p{width:min(430px,100%);max-height:80vh;overflow:auto;padding:30px 30px 26px;border-radius:6px;background:linear-gradient(#fffaf0,#f4ead4);color:var(--pink);text-align:center;box-shadow:0 24px 60px #000a;animation:letteropen .5s cubic-bezier(.2,1.3,.4,1)}
+@keyframes letteropen{from{transform:translateY(40px) scale(.7) rotate(-3deg)}}
+.reader-p img{display:block;margin:0 auto;width:58px;height:58px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px var(--red)}
+.reader-p b{display:block;margin-top:8px;font-size:14px}
+.reader-p p{margin:14px 0 0;font-size:19px;line-height:1.45;overflow-wrap:anywhere}
+.reader-p p i{display:block;font-style:normal;font-size:13px;font-weight:800;color:var(--red)}
+
+.ny-count{position:fixed;inset:0;z-index:65;display:grid;place-items:center;pointer-events:none;font-size:min(46vw,46vh);line-height:1;color:#fff;text-shadow:0 8px 0 #a8221c,0 0 80px #f2c14e99}
+.ny-count.pop{animation:nycount .95s ease-out both}
+@keyframes nycount{0%{opacity:0;transform:scale(.5)}20%{opacity:1;transform:scale(1.04)}70%{opacity:1;transform:none}100%{opacity:0;transform:scale(.94)}}
+
+/* небесные фонарики с аватарками */
+.lanterns{position:fixed;inset:0;z-index:30;overflow:hidden;pointer-events:none}
+body.story-open .lanterns{display:none}
+.lantern{position:absolute;left:var(--x);top:100%;margin-left:-38px;animation:lanternup var(--t) cubic-bezier(.35,.1,.6,1) var(--d) both;will-change:transform}
+@keyframes lanternup{from{transform:translateY(20px)}to{transform:translateY(calc(-100vh - 240px))}}
+.lantern>div{position:relative;width:76px;height:92px;scale:var(--z);border-radius:44% 44% 30% 30%/52% 52% 22% 22%;background:radial-gradient(ellipse at 50% 92%,#fff6cf 0,#ffc45e 34%,#f08a35 72%,#d9652b);box-shadow:0 0 34px 8px #ffae4a70,0 0 90px 24px #ff8a2e30;animation:lanternsway 4.6s ease-in-out infinite alternate}
+.lantern>div::after{content:"";position:absolute;left:24%;right:24%;bottom:-4px;height:6px;border-radius:50%;background:#8a3d17;box-shadow:0 -5px 12px 3px #fff0b0}
+@keyframes lanternsway{from{transform:translateX(-12px) rotate(-3deg)}to{transform:translateX(12px) rotate(3deg)}}
+.lantern span{position:absolute;left:50%;top:17px;translate:-50% 0;width:46px;height:46px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #fff2cfb0}
+.lantern img{display:block;width:100%;height:100%;object-fit:cover}
+@media(max-width:700px){.lantern>div{zoom:.82}}
+
+/* слайд «Тебе просили передать» */
+.s-said{display:flex;flex-direction:column;gap:14px;margin-top:8px;min-height:0;overflow:auto}
+.s-said>div{display:flex;gap:12px;align-items:flex-start}
+.s-said img{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none}
+.s-said p{margin:0;font-size:18px;line-height:1.4;overflow-wrap:anywhere}
+.s-said b{display:block;margin-top:2px;font-size:13px;color:var(--red)}
+.said.many .s-said{gap:11px}.said.many .s-said p{font-size:15.5px}.said.many .s-said img{width:34px;height:34px}
+
+/* наклонённая стена постеров не должна раздвигать страницу шире экрана: на телефонах это срезало правый край */
+html,body{overflow-x:clip}
+.gift.hush::before{opacity:0!important}
