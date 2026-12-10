@@ -536,11 +536,12 @@ html.anim .pc.rv.in:hover{transform:rotate(0) scale(1.05)}
 .heat .c.top{box-shadow:0 0 16px -2px #d6312acc;font-weight:800}
 
 /* подвал: снова деревня */
-.foot-wrap{background:linear-gradient(var(--bg),#0b1430 45%,#172a5c)}
-.foot-sky{position:relative;height:clamp(340px,42vw,560px);overflow:hidden;background:radial-gradient(circle,#ffffffaa 1px,transparent 1.6px) 0 0/90px 70px,radial-gradient(circle,#ffffff66 1px,transparent 1.6px) 40px 30px/130px 90px}
+.foot-wrap{background:linear-gradient(var(--bg2),var(--bg) 22%,#0b1430 45%,#172a5c)}
+/* высота — по пропорциям рисунка: на любом широком экране он виден целиком, а надпись остаётся в небе */
+.foot-sky{position:relative;height:max(340px,37.5vw);overflow:hidden;background:radial-gradient(circle,#ffffffaa 1px,transparent 1.6px) 0 0/90px 70px,radial-gradient(circle,#ffffff66 1px,transparent 1.6px) 40px 30px/130px 90px}
 .foot-scene{position:absolute;inset:0;width:100%;height:100%}
-.foot-hny{position:absolute;left:0;right:0;top:clamp(20px,4vw,56px);z-index:1;margin:0;text-align:center;font-size:clamp(40px,7vw,92px);color:#fff;text-shadow:0 4px 0 #a8221c,0 0 40px #f2c14e66}
-.foot{background:#c3cfee;color:#2a3352;border-top:0;padding-block:18px 26px}
+.foot-hny{position:absolute;left:0;right:0;top:max(22px,2.7vw);z-index:1;margin:0;text-align:center;line-height:1.2;font-size:max(min(40px,9.4vw),4.6vw);color:#fff;text-shadow:0 4px 0 #a8221c,0 0 40px #f2c14e66}
+.foot{background:#c3cfee;color:#2a3352;border-top:0;padding-block:18px 26px;justify-content:flex-start;gap:8px 28px}
 .foot a{color:var(--red2);font-weight:800}
 
 @media(max-width:1000px){.aw{height:290px}}
@@ -1270,3 +1271,5 @@ main>section.band{content-visibility:auto;contain-intrinsic-size:auto 1100px;ove
 /* своё имя: общее «sway» переопределено ниже по файлу для фотокарточек, и шары из-за этого не качались */
 @keyframes treeorn{50%{transform:rotate(7deg)}}
 .tree-orn .orn{transform-box:fill-box;transform-origin:50% 0;animation:treeorn var(--t,4s) ease-in-out infinite;animation-delay:var(--d)}
+/* место под кнопки звука в углу, чтобы они не закрывали «Наверх» */
+@media(min-width:701px){.foot{padding-right:320px}}

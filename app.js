@@ -91,6 +91,13 @@ function layerScene(svg) {
     c.style.height = `${Math.ceil((vb.y + vb.height - TOP) * k)}px`;
     return {k, ox: (w - vb.width * k) / 2 - vb.x * k, oy: -TOP * k};
   }, svg.id !== 'scene');
+  // на широком экране верх рисунка обрезается — опускаем луну в видимую часть неба (но не ниже храма)
+  const moon = svg.querySelector('.sc-moon');
+  if (moon) new ResizeObserver(() => {
+    const w = svg.clientWidth, h = svg.clientHeight; if (!w || !h) return;
+    const k = Math.max(w / vb.width, h / vb.height), top = vb.y + vb.height - h / k;
+    moon.setAttribute('transform', `translate(0,${Math.max(0, Math.min(330, top + 100) - 170).toFixed(1)})`);
+  }).observe(svg.parentElement);
   const front = svg.querySelector('.sc-front');
   if (front) { const fl = mk('sc-frontl'); fl.appendChild(front); cv.after(fl); }
 }

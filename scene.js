@@ -362,9 +362,9 @@ window.Scene = (() => {
         <linearGradient id="snowG3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aaedb"/><stop offset=".25" stop-color="#6f86c0"/></linearGradient>
         <linearGradient id="snowG2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7e0f6"/><stop offset="1" stop-color="#9fb0da"/></linearGradient>
       </defs>
-      ${opts.noMoon ? '' : `      <circle cx="1290" cy="170" r="210" fill="url(#moonHalo)"/>
+      ${opts.noMoon ? '' : `      <g class="sc-moon"><circle cx="1290" cy="170" r="210" fill="url(#moonHalo)"/>
       <circle cx="1290" cy="170" r="56" fill="url(#moonG)"/>
-      <g fill="#b9b08f" opacity=".25"><circle cx="1272" cy="158" r="9"/><circle cx="1306" cy="184" r="6"/><circle cx="1300" cy="150" r="4"/></g>`}
+      <g fill="#b9b08f" opacity=".25"><circle cx="1272" cy="158" r="9"/><circle cx="1306" cy="184" r="6"/><circle cx="1300" cy="150" r="4"/></g></g>`}
       ${far}${forest}${village}${ground}${opts.noFront ? '' : `<g class="sc-front">${front}</g>`}`.replace(/(id="|url\(#)(moonHalo|moonG|farG|snowG\d)/g, `$1${opts.id || 's'}-$2`);
   }
 
