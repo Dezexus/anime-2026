@@ -172,8 +172,6 @@ h2{font-size:clamp(28px,4vw,46px)}
 .badge b{font-family:var(--display);font-weight:400;font-size:20px;display:block}
 
 @media(max-width:1000px){.cards,.awards{grid-template-columns:repeat(2,minmax(0,1fr))}.posters{grid-template-columns:repeat(4,minmax(0,1fr))}.row{grid-template-columns:minmax(120px,1.2fr) minmax(0,2fr) repeat(2,minmax(56px,.5fr))}.row .opt{display:none}}
-@media(max-width:700px){.hero-head{grid-template-columns:minmax(0,1fr)}.countdown{justify-self:start}.two{grid-template-columns:minmax(0,1fr)}.fight{grid-template-columns:44px minmax(0,1fr)}.fight .scale-wrap{grid-column:1/-1}.fight img.cover{width:44px}}
-@media(max-width:600px){.awards,.cards{grid-template-columns:minmax(0,1fr)}.posters{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}.row .bar{grid-column:1/-1;order:3}.row .num:not(.main){display:none}.row.head{display:none}.frame{border-radius:0;height:100svh}}
 @media(prefers-reduced-motion:reduce){.wall-row{animation:none}.card{transition:none}html{scroll-behavior:auto}}
 
 /* ===== праздник ===== */
@@ -247,7 +245,6 @@ html.entered h1 .gold .ch{background:linear-gradient(100deg,#f1b84b 30%,#fff6d0 
 .dock button[aria-pressed="true"]{color:var(--gold)}
 .dock button[hidden]{display:none}
 body.story-open .dock{display:none}
-@media(max-width:700px){.dock button{padding:8px 11px;font-size:13px}}
 .s-seal.low{top:auto;bottom:34px}
 html.anim .rv{opacity:0;transform:translateY(36px);transition:opacity .8s ease-out,transform .9s cubic-bezier(.2,.9,.25,1.1);transition-delay:var(--d,0s)}
 html.anim .rv.in{opacity:1;transform:none}
@@ -273,7 +270,6 @@ html.anim .env.rv.in{transform:rotate(var(--rot,0deg))}
 .slide.red .shiny{background-image:linear-gradient(100deg,#fff 30%,#ffd27a 45%,#fff 60%)}
 .slide .glow{position:absolute;inset:auto -30% -40% -30%;height:70%;background:radial-gradient(closest-side,#ffffff30,transparent);pointer-events:none}
 @media(max-width:1000px){.awards{grid-template-columns:repeat(2,minmax(0,1fr))}.moon{opacity:.6}}
-@media(max-width:600px){.awards{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.env{height:240px}.env-f .lab b{font-size:16px}.env-b .val{font-size:28px}.env-b{padding:14px}.garland{height:60px}.moon{right:-40px;top:-30px;width:120px}.unit b{font-size:26px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ===== стартовый экран: «Ёлочка, гори!» ===== */
@@ -372,8 +368,6 @@ html.intro-on .dock{display:none}
 .frame.from-gift{animation:framein .9s cubic-bezier(.2,1.25,.35,1) both}
 @keyframes framein{from{opacity:0;transform:scale(.35) rotate(-7deg)}}
 .to-tree{margin:18px 0 0}
-@media(max-width:700px){.gifts{--k:.48;gap:8px 4px;padding-inline:6px}.g-tag{font-size:11px;max-width:86px;padding:3px 8px}.g-tag img{display:none}.gift::before{font-size:12px}}
-@media(max-width:700px) and (max-height:760px){.gifts{--k:.42}}
 @media(max-height:700px) and (min-width:701px){.gifts{--k:.75}}
 @media(prefers-reduced-motion:reduce){.intro .gift,.intro-title .ch,.ritual>*{opacity:1}}
 
@@ -429,9 +423,6 @@ html.intro-on .dock{display:none}
 /* средние экраны: в один ряд поменьше, на планшете стоя — в два ряда, чтобы крайние подарки не уезжали за край */
 @media(min-width:901px) and (max-width:1260px){.gifts{--k:.66;gap:8px}.g-tag{font-size:12px;max-width:106px}.g-tag img{width:20px;height:20px}}
 @media(min-width:701px) and (max-width:900px){.gifts{--k:.6;flex-wrap:wrap;max-width:700px;gap:8px 22px}}
-@media(max-width:700px){.intro>.tree-wrap{top:max(190px,24vh);bottom:max(170px,25vh)}}
-@media(max-width:700px){.intro>.tree-wrap::before{content:"";position:absolute;z-index:-1;left:-15%;right:-15%;top:calc(100% - 6%);height:60vh;border-radius:50% 50% 0 0/70px 70px 0 0;background:linear-gradient(#eef3ff,#c3cfee 40%,#dfe7fa);box-shadow:0 -10px 30px -10px #c3cfee80}}
-@media(max-width:700px){.intro.dark .tree-stack{transform:scale(.82) translateY(2%)}}
 
 /* ===== общая страница в стиле открытки: та же деревня, та же обёрточная бумага, те же подарки ===== */
 .hero{min-height:min(100svh,920px);display:flex;flex-direction:column;padding-bottom:clamp(22px,4vh,40px);background:linear-gradient(#04070f,#0a1330 55%,#172a5c)}
@@ -541,15 +532,12 @@ html.anim .pc.rv.in:hover{transform:rotate(0) scale(1.05)}
 .foot a{color:var(--red2);font-weight:800}
 
 @media(max-width:1000px){.aw{height:290px}}
-@media(max-width:600px){.aw{height:250px}.aw-tag b{font-size:15px}.aw-card{padding:14px}.aw-card .val{font-size:24px}.hero{min-height:auto}.hero-figs{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:clamp(120px,36vw,200px)}.posters{gap:22px 16px}}
 .hero>#sky,.hero>.hero-scene,.hero>.aurora,.hero>.garland{max-width:none;margin:0}
-@media(max-width:600px){.aw{height:214px}.aw-gift{width:min(150px,72%)}.aw-tag{padding:8px 6px}.aw-tag span{display:none}}
 .aw{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0}
 .aw-gift{position:relative;top:auto;left:auto;right:auto;flex:none;margin-top:6px}
 .aw-tag{position:relative;left:auto;right:auto;bottom:auto;width:86%;margin-top:-4px}
 .aw-card{overflow:hidden}
 .aw-card .who span{overflow-wrap:normal;word-break:normal;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:600px){.aw-card{padding:12px;gap:4px}.aw-card h3{font-size:14px}.aw-card .val{font-size:22px}.aw-card p{font-size:12px;line-height:1.35}.aw-card .who{font-size:13px;gap:6px}.aw-card .who img{width:28px;height:28px}}
 .hero h1{font-size:clamp(44px,6.2vw,92px)}
 .hero-head{align-items:center}
 /* табло до курантов: тёмная панель с золотой рамкой, бумажные перекидные таблички */
@@ -563,7 +551,6 @@ html.anim .pc.rv.in:hover{transform:rotate(0) scale(1.05)}
 .unit b::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#00000026}
 .unit span{color:var(--muted);font-size:13px;margin-top:6px}
 .sep{color:var(--gold);padding-top:12px}
-@media(max-width:600px){.countdown{padding:20px 16px 14px}.flip{gap:6px}.unit b{font-size:24px;padding:10px 8px 8px}}
 
 /* снежная шапка: сплошной снег с неровным краем и подтёками вместо одинаковых кружков */
 :root{--snowcap:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='24' viewBox='0 0 220 24'><path d='M0,0 H220 V9 C210,9 206,12 200,12 C194,12 194,19 190,19 C186,19 186,13 180,12 C168,11 160,14 150,13 C140,12 138,15 130,15 C122,15 118,11 108,11 C96,11 92,14 84,14 C78,14 77,21 73,21 C69,21 69,15 64,14 C54,12 44,15 34,13 C26,12 22,10 14,10 C8,10 4,9 0,9Z' fill='%23aebde3' transform='translate(0,2.2)'/><path d='M0,0 H220 V9 C210,9 206,12 200,12 C194,12 194,19 190,19 C186,19 186,13 180,12 C168,11 160,14 150,13 C140,12 138,15 130,15 C122,15 118,11 108,11 C96,11 92,14 84,14 C78,14 77,21 73,21 C69,21 69,15 64,14 C54,12 44,15 34,13 C26,12 22,10 14,10 C8,10 4,9 0,9Z' fill='%23f7f9ff'/><path d='M0,2 H220' stroke='%23ffffff' stroke-width='3' opacity='.9'/></svg>")}
@@ -610,12 +597,12 @@ html.anim .pc.rv.in:hover{transform:rotate(0) scale(1.05)}
 .s-giftbox{display:grid;place-items:center}
 .s-giftbox .g-svg{width:min(62%,250px);height:auto;filter:drop-shadow(0 18px 22px #0006);z-index:1}
 .s-rays{position:absolute;left:50%;top:46%;width:520px;height:520px;margin:-260px 0 0 -260px;background:repeating-conic-gradient(from 0deg,#fff3c733 0 8deg,#0000 8deg 22deg);border-radius:50%;-webkit-mask:radial-gradient(closest-side,#000 25%,#0000);mask:radial-gradient(closest-side,#000 25%,#0000);opacity:0}
-.slide.enter .s-rays{animation:raysin 1s ease-out 1.3s both,spin 24s linear infinite}
+.slide.enter .s-rays{animation:raysin 1s ease-out 1.3s both,turn 24s linear infinite}
 .slide.enter .s-giftbox .g-svg{animation:giftshake .9s ease-in-out .5s both}
 .slide.enter .s-giftbox .g-lid{animation:lidoff 1.1s cubic-bezier(.3,1.3,.5,1) 1.25s both}
 .s-hint{text-align:center;font-size:14px!important}
 @keyframes raysin{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
-@keyframes spin{to{rotate:360deg}}
+@keyframes turn{to{rotate:360deg}}
 @keyframes giftshake{0%,100%{transform:none}20%{transform:rotate(-6deg)}40%{transform:rotate(5deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(3deg)}}
 @keyframes lidoff{to{transform:translate(-14px,-34px) rotate(-18deg)}}
 
@@ -754,7 +741,7 @@ html.anim .pc.rv.in:hover{transform:rotate(0) scale(1.05)}
 .months12 img,.months12 span{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:4px;border:2px solid #fff;box-shadow:0 4px 10px #0006;display:grid;place-items:center;background:#ffffff10;border-color:#ffffff40}
 .months12 small{font-size:11px;opacity:.8}
 .slide.enter .months12>div{animation:pop .5s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--j)*50ms + 1s)}
-.pstrip.solo img{max-width:none;border-width:1.5px}
+.pstrip.solo img{max-width:24%;border-width:1.5px}
 .race.studios>div{grid-template-columns:20px minmax(0,8.5em) minmax(0,1fr) 2em}
 .race.studios em{font:400 15px var(--display);font-style:normal;opacity:.8}
 .slide.red .race .me{color:#ffe2a6}
@@ -836,21 +823,10 @@ html.anim .tk.rv.in:hover{transform:rotate(0) translateY(-5px) scale(1.02)}
 .tk-s span{font:400 28px/1 var(--display);color:var(--red)}
 .tk-s small{font-size:11px;opacity:.7}
 .tk-s i{font-style:normal;font:700 10px ui-monospace,monospace;letter-spacing:.15em;opacity:.45;margin-top:8px;writing-mode:horizontal-tb}
-@media(max-width:700px){
-  .sh-hero{grid-template-columns:minmax(0,1fr);padding:22px;gap:22px}
-  .sh-poster{width:min(200px,60%);margin:0 auto}
-  .seats.big .seat{width:38px;height:38px}
-  .tickets{grid-template-columns:minmax(0,1fr)}
-  .tk{--stub:70px;grid-template-columns:72px minmax(0,1fr) var(--stub)}
-  .tk .seat{width:22px;height:22px}
-  .sh-filter{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;margin-inline:-4px}
-  .sh-filter button{flex:none}
-}
 .tk-b .seats{flex-wrap:nowrap;gap:3px}
 .tk .seat{width:24px;height:24px;flex:none;border-width:1.5px}
 .tk .seat b{min-width:15px;height:15px;font-size:9px;right:-5px;bottom:-5px}
 .tk{grid-template-columns:80px minmax(0,1fr) var(--stub);--stub:76px}
-@media(max-width:700px){.tk .seat{width:22px;height:22px}.tk{--stub:62px;grid-template-columns:70px minmax(0,1fr) var(--stub)}.tk-b{padding:12px 8px 12px 12px}}
 
 .sh-hero{margin:26px auto 28px}
 .tickets{max-width:1240px}
@@ -920,15 +896,6 @@ html.anim .tk.rv.in:hover{transform:rotate(0) translateY(-5px) scale(1.02)}
 .more-btn[hidden]{display:none}
 .pop-in{animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
 @media(max-width:900px){.duels{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:700px){
-  .ring{padding:20px 14px}
-  .ring-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 10px}
-  .ring-mid{grid-column:1/-1;order:-1}
-  .ring-mid img{width:130px}.ring-mid .vs{top:70px;font-size:32px}
-  .c-avas img{width:64px;height:64px}
-  .fight{grid-template-columns:50px minmax(0,1fr);padding:12px}
-  .fight img.cover{width:50px}
-}
 
 /* ===== единогласные хиты: пьедестал ===== */
 .podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:clamp(12px,2.5vw,34px);max-width:980px!important;margin:34px auto 0;padding:30px clamp(12px,3vw,40px) 0;border-radius:20px 20px 0 0;background:radial-gradient(ellipse at 50% 0,#f2c14e33,transparent 60%),repeating-conic-gradient(from 0deg at 50% 110%,#ffffff07 0 4deg,#0000 4deg 10deg)}
@@ -1011,22 +978,9 @@ html.anim .tk.rv.in:hover{transform:rotate(0) translateY(-5px) scale(1.02)}
 .gem-sc{font-size:11px;color:#6a6070}
 .gem-sc em{font-style:normal;font-weight:800;color:var(--red)}
 .gem.picked .gem-b{box-shadow:0 0 0 3px var(--gold),0 0 40px #f2c14e}
-@media(max-width:700px){
-  .podium{gap:8px;padding:20px 6px 0}
-  .pd-t{font-size:12px}.pd-avg{font-size:26px}.pd-avg small{display:none}
-  .medal{width:38px;height:38px;font-size:16px;top:-12px;right:-8px}
-  .voters span{width:22px;height:22px}.voters b{display:none}
-  .gold .step{height:110px}.silver .step{height:80px}.bronze .step{height:56px}.step{font-size:32px}
-  .hitlist{grid-template-columns:minmax(0,1fr)}
-  .gem-shelf{grid-template-columns:minmax(0,1fr);gap:12px}
-  .gs-row{flex-wrap:nowrap;overflow-x:auto;padding:12px 4px 8px;margin-inline:-4px}
-  .gem{flex:none;width:132px;height:232px}
-  #hl-filter{flex-wrap:nowrap;overflow-x:auto}
-}
 .gs-row{gap:14px;flex-wrap:nowrap}
 .gem{width:calc((100% - 70px)/6);height:auto;aspect-ratio:150/262;flex:none}
 .gem-t{-webkit-line-clamp:2}
-@media(max-width:700px){.gem{width:132px;aspect-ratio:auto;height:240px}}
 
 /* ===== год по месяцам ===== */
 .ystrip{display:grid;grid-template-columns:repeat(12,minmax(64px,1fr));gap:8px;min-width:860px;margin-top:26px;align-items:end}
@@ -1079,16 +1033,12 @@ html.anim #ystrip.in .ybar{animation:grow 1.1s cubic-bezier(.2,.9,.3,1.05) both;
 .heat.mine .c.off{background:#ffffff08!important;color:#ffffff30!important}
 .heat.mine .c:hover{transform:scale(1.08)}
 @media(max-width:900px){.mdetail{grid-template-columns:minmax(0,1fr)}.md-titles>div{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:700px){.ym{height:330px}.mdetail{padding:18px}}
 .ybar{height:calc(var(--h)*220px)}
-@media(max-width:700px){.ybar{height:calc(var(--h)*160px)}}
 .mdetail{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-areas:"head titles" "who titles";align-items:start}
 .md-head{grid-area:head}.md-who{grid-area:who;align-self:end}.md-titles{grid-area:titles}
 @media(max-width:900px){.mdetail{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "who" "titles"}}
 .md-titles>div{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media(max-width:700px){.md-titles>div{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.md-titles figcaption{font-size:10px}.mt-w img{width:16px;height:16px}}
 .md-who{align-self:start;margin-top:8px}
-@media(max-width:700px){.ym{height:270px}.ybar{height:calc(var(--h)*130px)}.ystrip{min-width:760px}}
 .heat.mine .c.top{box-shadow:none}
 
 /* ===== аниме-Тайный Санта ===== */
@@ -1118,7 +1068,6 @@ html.anim #ystrip.in .ybar{animation:grow 1.1s cubic-bezier(.2,.9,.3,1.05) both;
 .sa-next{margin-top:auto;align-self:flex-start;border:1px solid #c9d2e655;background:none;color:var(--muted);border-radius:16px;padding:5px 12px;font:700 12px Manrope,sans-serif;cursor:pointer}
 .sa-next:hover{color:var(--ink);border-color:var(--gold)}
 @media(max-width:1000px){.santa{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:520px){.santa{grid-template-columns:minmax(0,1fr)}.sa{min-height:300px}}
 .sa-from em.nos{font:700 11px Manrope,sans-serif;color:var(--muted)}
 
 /* ===== новогоднее гадание ===== */
@@ -1149,7 +1098,6 @@ html.anim #ystrip.in .ybar{animation:grow 1.1s cubic-bezier(.2,.9,.3,1.05) both;
 .tr-lucky{font-size:11px;color:#6a6070}
 .tr-lucky b{font:400 15px var(--display);color:var(--red)}
 @media(max-width:1100px){.preds{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.preds{grid-template-columns:minmax(0,1fr)}.tarot{height:440px}}
 
 /* ===== игра «Чей это год?» ===== */
 .quiz{max-width:860px;background:var(--paper);color:var(--pink);border-radius:18px;padding:clamp(20px,3vw,34px);box-shadow:0 24px 60px rgba(0,0,0,.4);position:relative}
@@ -1213,15 +1161,6 @@ html.anim #ystrip.in .ybar{animation:grow 1.1s cubic-bezier(.2,.9,.3,1.05) both;
 .qz-btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:8px}
 .qz-btns .ghost{margin:0;border-color:var(--red);color:var(--red)}
 .qz-btns .ghost:hover{background:var(--red);color:#fff}
-@media(max-width:700px){
-  .qz-opts{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .qz-media{flex-direction:column;align-items:flex-start;gap:14px}
-  .qz-poster{width:100px}
-  .qz-opt{gap:8px;padding:8px}
-  .qz-opt img{width:30px;height:30px}
-  .qz-opt span{white-space:normal;overflow-wrap:break-word;font-size:13px;line-height:1.2}
-  .qz-dots{order:3;flex-basis:100%;justify-content:flex-start}
-}
 
 /* ===== список на следующий год (слайд истории) ===== */
 .recs{display:flex;flex-direction:column;gap:10px;margin-top:14px}
@@ -1246,18 +1185,25 @@ html.anim #ystrip.in .ybar{animation:grow 1.1s cubic-bezier(.2,.9,.3,1.05) both;
 /* ===== производительность =====
    пока открыта ёлка, общая страница под ней не рисуется и не анимируется */
 html.intro-on:not(.reveal) :is(.hero,.wall,main,.foot-wrap){visibility:hidden}
-.offscreen *,
-html.intro-on:not(.reveal) :is(.hero,.wall,main,.foot-wrap) *,
-html.intro-on:not(.reveal) :is(.hero,.wall,main,.foot-wrap) *::before,
-html.intro-on:not(.reveal) :is(.hero,.wall,main,.foot-wrap) *::after,
-body.story-open :is(.hero,.wall,main,.foot-wrap) *,
-body.story-open :is(.hero,.wall,main,.foot-wrap) *::before,
-body.story-open :is(.hero,.wall,main,.foot-wrap) *::after{animation-play-state:paused!important}
+/* перечислено только то, что движется без конца: правило «всё внутри» пересчитывало бы раздел целиком при каждом входе и выходе */
+.offscreen :is(.wall-row,.bulb,.sep,.ch,.smoke,.cat-tl,.live,.vs,.aurora i,.mouse svg),
+html.intro-on:not(.reveal) :is(.hero,.wall,main,.foot-wrap) :is(.wall-row,.bulb,.sep,.ch,.smoke,.cat-tl,.live,.vs,.aurora i,.mouse svg),
+body.story-open :is(.hero,.wall,main,.foot-wrap) :is(.wall-row,.bulb,.sep,.ch,.smoke,.cat-tl,.live,.vs,.aurora i,.mouse svg),
+.offscreen .pd-top::after,
+html.intro-on:not(.reveal) :is(.hero,.wall,main,.foot-wrap) .pd-top::after,
+body.story-open :is(.hero,.wall,main,.foot-wrap) .pd-top::after{animation-play-state:paused!important}
 /* мерцание — только прозрачностью: это делает видеокарта, без перерисовки теней */
 @keyframes twinkle{50%{opacity:.3}}
 /* разделы за пределами экрана браузер не рисует, пока до них не долистаешь */
 main>section.band{content-visibility:auto;contain-intrinsic-size:auto 1100px;overflow-clip-margin:60px} /* запас — чтобы не срезало снежные шапки на границах */
 .fx-top{will-change:transform}
+/* снег для телефонов и планшетов: движется только видеокартой */
+.fx-snow{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:30;pointer-events:none;overflow:hidden;contain:strict}
+.fx-off .fx-snow{display:none}
+.fx-snow i{position:absolute;left:-20px;top:0;will-change:transform;animation:snowsway 7s ease-in-out infinite alternate}
+.fx-snow canvas{display:block;will-change:transform;animation:snowfall 30s linear infinite}
+@keyframes snowsway{from{transform:translateX(-13px)}to{transform:translateX(13px)}}
+@keyframes snowfall{from{transform:translateY(var(--per))}to{transform:none}}
 .sc-live,.sc-glints,.sc-frontl,.tree-gl,.tree-star,.sp{pointer-events:none}
 .sp-fit{position:absolute}.sp{position:absolute;display:block;overflow:visible;will-change:transform}
 .sc-live,.tree-orn,.tree-star{overflow:visible}
@@ -1281,9 +1227,10 @@ main>section.band{content-visibility:auto;contain-intrinsic-size:auto 1100px;ove
 .intro:not(.lit) :is(.live[data-k=cat],.cat-tl){opacity:0}
 .live[data-k=cat],.cat-tl{transition:opacity .6s 1.2s}
 .sp.live[data-k=bird]{animation:birdhop 7s linear infinite;animation-delay:var(--bd)}
-@keyframes birdhop{0%,86%,94%,100%{translate:none}90%{translate:0 -6px}97%{translate:0 -4px}}
+/* именно transform: отдельные translate/rotate у svg браузер считает на процессоре и будит страницу в каждом кадре */
+@keyframes birdhop{0%,86%,94%,100%{transform:none}90%{transform:translateY(-6px)}97%{transform:translateY(-4px)}}
 .live[data-k=bird]{transition:transform 1.5s cubic-bezier(.3,.1,.5,1),opacity .5s 1s}
-.live[data-k=bird].away{transform:translate(170px,-260px) rotate(-14deg) scale(.7);opacity:0}
+.live[data-k=bird].away{animation:none;transform:translate(170px,-260px) rotate(-14deg) scale(.7);opacity:0}
 .sm-hat{transform-box:fill-box;transform-origin:100% 100%}
 .live.hi .sm-hat{animation:hat 1.3s ease-in-out}
 @keyframes hat{30%,60%{transform:translate(3px,-13px) rotate(20deg)}}
@@ -1327,3 +1274,5 @@ html,body{overflow-x:clip}
 .sm-arm{transform-box:fill-box;transform-origin:0 100%}
 .live.hi .sm-arm{animation:smwave 1.3s ease-in-out}
 @keyframes smwave{0%,100%{transform:none}20%,60%{transform:rotate(-13deg)}40%,80%{transform:rotate(9deg)}}
+/* кнопки-значки и «Показать ещё» у длинных списков нужны только телефону: там их включает mobile.css */
+.ic,.phone-more{display:none}

@@ -48,6 +48,16 @@ function whisper(x, y, text) {
 function celebrate() { for (let i = 0; i < 6; i++) setTimeout(() => FX.burst(innerWidth * (0.2 + Math.random() * .6), innerHeight * .4, 120), i * 400); }
 tick(); setInterval(tick, 1000);
 
+/* телефонная вёрстка — в mobile.css, здесь только то, чего стилями не сделать */
+const PHONE = matchMedia('(max-width:700px)');
+/* длинный список на телефоне показываем частью; если выбран человек — целиком, но только его */
+function shorten(list, keep) {
+  const n = list.children.length; if (n <= keep + 1) return;
+  [...list.children].forEach((el, i) => el.classList.toggle('extra', i >= keep));
+  const b = document.createElement('button'); b.className = 'ghost more-btn phone-more'; b.textContent = `Показать ещё ${n - keep}`;
+  b.onclick = () => list.classList.add('full'); list.classList.add('cut'); list.after(b);
+}
+
 /* ---------- находки ----------
    в рисунках спрятано двенадцать мелочей; за каждую — мандарин на санки в подвале, за все — северное сияние */
 const FINDS = { // ключ → подсказка, которую дают санки
@@ -201,7 +211,7 @@ $('hero-figs').innerHTML = [
 const wallIds = Object.keys(Y.titles).filter(i => Y.titles[i].p)
   .map(i => [i, Y.users.filter(u => u.titles.some(r => r.id === i)).length]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
 $('wall').innerHTML = [0, 1, 2].map(r => {
-  const ids = wallIds.filter((_, k) => k % 3 === r).slice(0, 26);
+  const ids = wallIds.filter((_, k) => k % 3 === r).slice(0, PHONE.matches ? 12 : 26);
   const imgs = ids.map(i => `<img decoding="async" src="${esc(Y.titles[i].p)}" alt="" loading="lazy">`).join('');
   return `<div class="wall-row">${imgs}${imgs}</div>`;
 }).join('');
@@ -271,15 +281,17 @@ const seats = (w, big) => `<div class="seats${big ? ' big' : ''}">${Y.users.map(
       <div class="sh-row"><div class="sh-num"><b>${s0.w.length}<small>/${Y.users.length}</small></b>в зале</div>${a0 ? `<div class="sh-num"><b>${f1r(a0)}</b>средняя оценка</div>` : ''}</div>
       ${seats(s0.w, true)}</div>`;
 }
-$('sh-filter').innerHTML = `<button class="on" data-f="">Все</button>` + Y.users.map(x => `<button data-f="${esc(x.nick)}">${ava(x.nick)}<span>${esc(x.nick)}</span></button>`).join('');
+$('sh-filter').innerHTML = `<button class="on" data-f="">Все</button>` + Y.users.map(x => `<button data-f="${esc(x.nick)}" title="${esc(x.nick)}">${ava(x.nick)}<span>${esc(x.nick)}</span></button>`).join('');
 $('shared').innerHTML = G.shared.slice(1).map((s, k) => { const a = shAvg(s.w), t = T(s.id);
   return `<article class="tk" data-w="${esc(s.w.map(x => x.nick).join('|'))}" style="--r:${(((k * 37) % 7) - 3) * .35}deg">
     <div class="tk-p">${poster(s.id)}</div>
     <div class="tk-b"><small>Билет №${k + 2} · ${s.w.length} из ${Y.users.length}</small><b>${esc(t.n)}</b>${seats(s.w)}</div>
     <div class="tk-s">${a ? `<span>${f1r(a)}</span><small>средняя</small>` : '<span>—</span><small>без оценок</small>'}<i>${String(k + 2).padStart(3, '0')}</i></div></article>`; }).join('');
+shorten($('shared'), 5);
 $('sh-filter').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const f = b.dataset.f;
+  $('shared').classList.toggle('picked', !!f);
   $('sh-filter').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('#shared .tk').forEach(t => t.classList.toggle('dim', !!f && !t.dataset.w.split('|').includes(f)));
   document.querySelectorAll('#shared-sec .seat').forEach(st => st.classList.toggle('hl', !!f && st.dataset.nick === f));
@@ -299,7 +311,7 @@ const FIGHTS = (() => {
 const heat = sp => sp >= 5 ? ['пожар', 'h5'] : sp >= 4 ? ['горячо', 'h4'] : sp >= 3 ? ['жарко', 'h3'] : ['тепло', 'h2'];
 const fightRow = (c, n) => {
   const [hl, hc] = heat(c.spread);
-  return `<div class="fight" data-w="${esc(c.w.map(x => x.nick).join('|'))}">${poster(c.id)}<div><small class="fi-n">№${n}</small><div class="t">${esc(T(c.id).n)}</div><div class="spread"><span class="hot ${hc}">${hl}</span>разброс ${c.spread} ${plural(c.spread, ['балл','балла','баллов'])} · средняя ${f1r(c.avg)}</div></div>
+  return `<div class="fight" data-w="${esc(c.w.map(x => x.nick).join('|'))}">${poster(c.id)}<div><small class="fi-n">№${n}</small><div class="t">${esc(T(c.id).n)}</div><div class="spread"><span class="hot ${hc}">${hl}</span>разброс ${c.spread}<span class="w-l"> ${plural(c.spread, ['балл','балла','баллов'])}</span> · средняя ${f1r(c.avg)}</div></div>
   <div class="scale-wrap"><div class="scale"><span class="avg" style="left:${pos(c.avg)}%"></span>
   ${c.w.map(x => { const same = c.w.filter(y => y.score === x.score), i = same.indexOf(x); return `<span class="dot${x.score === c.lo ? ' lo' : x.score === c.hi ? ' hi' : ''}" style="left:calc(${pos(x.score)}% + ${(i - (same.length - 1) / 2) * 24}px);z-index:${i}" title="${esc(x.nick)}: ${x.score}">${ava(x.nick)}</span>`; }).join('')}
   </div><div class="ticks">${Array.from({length: 10}, (_, k) => `<span>${k + 1}</span>`).join('')}</div></div></div>`;
@@ -337,7 +349,8 @@ const fightRow = (c, n) => {
 }
 /* все споры: фильтр и «показать ещё» */
 {
-  let shown = 6, who = '';
+  const STEP = PHONE.matches ? 4 : 6;
+  let shown = STEP, who = '';
   const list = () => FIGHTS.filter(c => !who || c.w.some(x => x.nick === who));
   const draw = (from = 0) => {
     const L = list();
@@ -346,16 +359,16 @@ const fightRow = (c, n) => {
     if (from) { $('fights').insertAdjacentHTML('beforeend', html); [...$('fights').children].slice(from).forEach((el, k) => { el.classList.add('pop-in'); el.style.animationDelay = k * 60 + 'ms'; }); }
     else $('fights').innerHTML = html;
     $('fights-more').hidden = shown >= L.length;
-    $('fights-more').textContent = `Показать ещё ${Math.min(6, L.length - shown)}`;
+    $('fights-more').textContent = `Показать ещё ${Math.min(STEP, L.length - shown)}`;
   };
   $('fi-filter').innerHTML = `<button class="on" data-f="">Все</button>` + Y.users.filter(x => x.s.scored >= 3).map(x => `<button data-f="${esc(x.nick)}" title="${esc(x.nick)}">${ava(x.nick)}</button>`).join('');
   $('fi-filter').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    who = b.dataset.f; shown = 6;
+    who = b.dataset.f; shown = STEP;
     $('fi-filter').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
     draw(); [...$('fights').children].forEach((el, k) => { el.classList.add('pop-in'); el.style.animationDelay = k * 50 + 'ms'; });
   });
-  $('fights-more').onclick = () => { const from = shown; shown += 6; draw(from); };
+  $('fights-more').onclick = () => { const from = shown; shown += STEP; draw(from); };
   draw();
 }
 
@@ -379,11 +392,13 @@ const notYet = id => { const n = Y.users.filter(x => !WATCH[id].has(x.nick)); re
       <b class="pd-t">${esc(t.n)}</b><div class="pd-avg">${f1r(h.avg)}<small>${h.w.length} ${plural(h.w.length, ['оценка','оценки','оценок'])}</small></div>${voters(h.w)}
       <div class="step"><span>${i + 1}</span></div></div>`; }).join('');
   $('hitlist').innerHTML = HITS.slice(3).map((h, k) => `<div class="hit" data-id="${h.id}">${poster(h.id)}<div class="hit-b"><small>№${k + 4}</small><b>${esc(T(h.id).n)}</b>${voters(h.w)}${notYet(h.id)}</div><span class="hit-s">${f1r(h.avg)}</span><em class="tome">Тебе в список!</em></div>`).join('');
+  shorten($('hitlist'), 5);
   $('hl-count').textContent = `Весь золотой фонд · ${HITS.length}`;
   $('hl-filter').innerHTML = `<button class="on" data-f="">Все</button>` + Y.users.map(x => `<button data-f="${esc(x.nick)}" title="Хиты впереди: ${esc(x.nick)}">${ava(x.nick)}</button>`).join('');
   $('hl-filter').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const f = b.dataset.f;
     $('hl-filter').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    $('hitlist').classList.toggle('picked', !!f);
     let miss = 0;
     document.querySelectorAll('#podium .pd, #hitlist .hit').forEach(el => { const seen = !!f && WATCH[el.dataset.id].has(f); el.classList.toggle('seen', seen); el.classList.toggle('miss', !!f && !seen); if (f && !seen) miss++; });
     $('hl-count').textContent = f ? `${f}: впереди ${miss} из ${HITS.length}` : `Весь золотой фонд · ${HITS.length}`;
@@ -882,7 +897,7 @@ function shootingStar() {
   el.addEventListener('animationend', () => el.remove());
   $('intro-stars').appendChild(el);
   // подсказка у первой падающей звезды, один раз
-  if (lit && !shootingStar.told) { shootingStar.told = true; const r = el.getBoundingClientRect(); setTimeout(() => whisper(r.left - 120, r.top + 90, 'загадай желание'), 500); }
+  if (lit && !shootingStar.told) { shootingStar.told = true; const r = el.getBoundingClientRect(), under = document.querySelector('.intro-title').getBoundingClientRect().bottom + 44; setTimeout(() => whisper(r.left - 120, Math.max(r.top + 90, under), 'загадай желание'), 500); }
 }
 setInterval(shootingStar, 3800);
 
@@ -954,7 +969,7 @@ $('skip').onclick = () => lightUp(true);
 /* звук и музыка: кнопки на ёлке и в углу основной страницы */
 const syncSnd = () => {
   const m = SND.on && SND.music.on;
-  $('snd').textContent = `Звук: ${SND.on ? 'вкл' : 'выкл'}`; $('mus').textContent = `Музыка: ${m ? 'вкл' : 'выкл'}`;
+  $('snd').querySelector('span').textContent = `Звук: ${SND.on ? 'вкл' : 'выкл'}`; $('mus').querySelector('span').textContent = `Музыка: ${m ? 'вкл' : 'выкл'}`;
   for (const id of ['snd', 'snd-t']) $(id).setAttribute('aria-pressed', SND.on);
   for (const id of ['mus', 'mus-t']) $(id).setAttribute('aria-pressed', m);
 };
@@ -1214,10 +1229,26 @@ drawGifts();
 if (new URLSearchParams(location.hash.slice(1)).get('u') || location.hash === '#main') { intro.hidden = true; enterSite(); }
 else { root.classList.add('intro-on'); if (FX.reduce) lightUp(true); }
 
-/* шапка, стена постеров и подвал за пределами экрана не анимируются */
+/* что за пределами экрана, то не анимируется. Разделы тоже: бесконечную анимацию в ещё не показанном разделе
+   браузер не отдаёт видеокарте и ради неё просыпается в каждом кадре */
 {
   const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('offscreen', !e.isIntersecting)), {rootMargin: '120px'});
-  document.querySelectorAll('.hero, .wall, .foot-wrap').forEach(el => io.observe(el));
+  document.querySelectorAll('.hero, .wall, main > section, .foot-wrap').forEach(el => io.observe(el));
+}
+/* разделы раскладываются заранее, по одному в свободную минуту (обычно — пока все смотрят на ёлку), чтобы прокрутка не спотыкалась */
+{
+  const idle = window.requestIdleCallback ? f => requestIdleCallback(f, {timeout: 1500}) : f => setTimeout(f, 120), todo = [...document.querySelectorAll('main > section')];
+  const warm = () => { const sec = todo.shift(); if (!sec) return; sec.lastElementChild.getBoundingClientRect(); idle(warm); };
+  setTimeout(() => idle(warm), 900);
+}
+/* на телефоне кнопки звука прячутся, пока листаешь вниз, и возвращаются при движении вверх */
+{
+  const dock = document.querySelector('.dock'); let last = 0;
+  addEventListener('scroll', () => {
+    if (!PHONE.matches) return;
+    const y = scrollY, d = y - last; if (Math.abs(d) < 12) return;
+    last = y; dock.classList.toggle('away', d > 0 && y > 160);
+  }, {passive: true});
 }
 /* ---------- 3D-наклон карточек ---------- */
 if (!FX.reduce && matchMedia('(hover: hover)').matches) {
@@ -1244,11 +1275,18 @@ if (!FX.reduce && 'IntersectionObserver' in window) {
     el.classList.add('rv'); el.style.setProperty('--d', `${Math.min(i % 8, 7) * 70}ms`); io.observe(el);
   });
   // страховка: если наблюдатель не сработал (переход по якорю, старый браузер) — показываем то, что уже на экране
+  // меряем только разделы на экране: вопрос о размерах скрытого раздела заставил бы браузер разложить его целиком
   let pending = false;
-  const sweep = () => { pending = false; for (const el of document.querySelectorAll('.rv:not(.in)')) { const r = el.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) el.classList.add('in'); } };
-  addEventListener('scroll', () => { if (!pending) { pending = true; requestAnimationFrame(sweep); } }, {passive: true});
+  const sweep = past => {
+    pending = false;
+    for (const sec of document.querySelectorAll('main > section')) {
+      const b = sec.getBoundingClientRect(), above = b.bottom <= 0; if (b.top >= innerHeight || (above && past !== true)) continue;
+      for (const el of sec.querySelectorAll('.rv:not(.in)')) { if (!above) { const r = el.getBoundingClientRect(); if (r.top >= innerHeight || (r.bottom <= 0 && past !== true)) continue; } el.classList.add('in'); }
+    }
+  };
+  addEventListener('scroll', () => { if (!pending) { pending = true; setTimeout(sweep, 160); } }, {passive: true});
   setTimeout(sweep, 600);
-  setTimeout(() => document.querySelectorAll('.rv:not(.in)').forEach(el => { if (el.getBoundingClientRect().top < innerHeight) el.classList.add('in'); }), 2500);
+  setTimeout(sweep, 2500, true);
 }
 
 /* ================= истории ================= */

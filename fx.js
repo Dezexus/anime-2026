@@ -1,7 +1,9 @@
 /* Новогодние эффекты: снег и искры поверх страницы, звёзды и салют в шапке, конфетти. */
 window.FX = (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const DPR = Math.min(devicePixelRatio || 1, 2);
+  // телефон и планшет: снег падает силами видеокарты, а цикл отрисовки почти всё время спит — так меньше греется и дольше живёт батарея
+  const LITE = matchMedia('(max-width:700px), (hover:none) and (pointer:coarse)').matches;
+  const DPR = Math.min(devicePixelRatio || 1, LITE ? 1.5 : 2);
   const PALETTE = ['#f1b84b', '#e23b2e', '#ffffff', '#ff8fb1', '#7fd3ff', '#ffe08a'];
   let enabled = !reduce && localStorage.getItem('fx') !== 'off';
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -10,10 +12,12 @@ window.FX = (() => {
   const top = document.createElement('canvas');
   top.className = 'fx-top'; top.setAttribute('aria-hidden', 'true');
   document.body.appendChild(top);
+  if (LITE) top.style.height = '100lvh';
   const tc = top.getContext('2d');
   let W = 0, H = 0;
   function size() {
-    W = innerWidth; H = innerHeight;
+    if (LITE && W === innerWidth) return; // адресная строка прячется и появляется при прокрутке — холст от этого не пересоздаём
+    W = innerWidth; H = LITE ? top.clientHeight : innerHeight;
     top.width = W * DPR; top.height = H * DPR;
     tc.setTransform(DPR, 0, 0, DPR, 0, 0);
   }
@@ -25,8 +29,26 @@ window.FX = (() => {
     const z = Math.random();
     return {x: rnd(0, W), y: y ?? rnd(-H, H), z, r: 0.8 + z * z * 3.6, vy: 0.35 + z * 1.3, ph: rnd(0, 6.28), sw: rnd(0.4, 1.2), a: 0.35 + z * 0.6};
   };
-  const flakeCount = () => Math.round(Math.min(170, W * H / 9000));
+  const flakeCount = () => LITE ? 0 : Math.round(Math.min(170, W * H / 9000));
   for (let i = 0; i < flakeCount(); i++) flakes.push(makeFlake());
+
+  /* лёгкий снег: три заранее нарисованных полотна с повтором, каждое едет вниз со своей скоростью и чуть покачивается */
+  function liteSnow() {
+    let box = document.querySelector('.fx-snow');
+    if (!box) { box = document.createElement('div'); box.className = 'fx-snow'; box.setAttribute('aria-hidden', 'true'); top.before(box); }
+    box.textContent = '';
+    for (const [share, r0, r1, al, speed, sway] of [[.5, .8, 1.3, .5, 34, 9], [.32, 1.4, 2.4, .7, 58, 7], [.18, 2.6, 4.2, .9, 88, 5.5]]) {
+      const w = W + 40, per = Math.round(H * 1.3), c = document.createElement('canvas'), x = c.getContext('2d'), n = Math.round(W * per / 7500 * share);
+      c.width = w * DPR; c.height = (H + per) * DPR; c.style.cssText = `width:${w}px;height:${H + per}px;--per:${-per}px;animation-duration:${(per / speed).toFixed(1)}s`;
+      x.scale(DPR, DPR); x.fillStyle = '#fff';
+      for (let i = 0; i < n; i++) {
+        const fx = rnd(5, w - 5), fy = rnd(0, per), r = rnd(r0, r1); x.globalAlpha = al * rnd(.75, 1.05);
+        for (const y of [fy - per, fy, fy + per]) { x.beginPath(); x.arc(fx, y, r, 0, 6.283); x.fill(); }
+      }
+      const i = document.createElement('i'); i.style.animationDuration = `${sway}s`; i.appendChild(c); box.appendChild(i);
+    }
+  }
+  if (LITE && !reduce) { liteSnow(); let w0 = W; addEventListener('resize', () => { if (w0 !== W) { w0 = W; liteSnow(); } }); }
 
   let wind = 0, mx = -99, my = -99, lastMx = null;
   const sparks = [], confetti = [], fall = [];
@@ -172,7 +194,7 @@ window.FX = (() => {
      один холст вместо сотни отдельно анимированных элементов.
      items: {x, y, r, a, b, T, d} — координаты в единицах рисунка, яркость ходит от a к b с периодом T после паузы d.
      place(canvas) → {k, ox, oy}: масштаб и сдвиг рисунка на холсте. */
-  const twinkles = [];
+  const twinkles = [], TW_STEP = LITE ? 60 : 30;
   function twinkle(canvas, items, place, underIntro, draw) {
     const tw = {canvas, items, draw, place, underIntro, ctx: canvas.getContext('2d'), visible: false, last: 0, t0: performance.now(), w: 0, h: 0};
     tw.fit = () => {
@@ -203,18 +225,22 @@ window.FX = (() => {
   // k — длительность кадра в долях 1/60 с: на экранах 120 Гц снег не летит вдвое быстрее, при подтормаживании не замедляется
   const docEl = document.documentElement;
   const pageCovered = () => (docEl.classList.contains('intro-on') && !docEl.classList.contains('reveal')) || document.body.classList.contains('story-open');
-  let prev = 0;
+  let prev = 0, topLive = !LITE;
   function frame(now) {
     const k = prev ? Math.min(3, (now - prev) / 16.667) : 1; prev = now;
+    const busy = !LITE || sparks.length > 0 || confetti.length > 0 || fall.length > 0;
     if (enabled && !document.hidden) {
-      drawTop(k);
+      if (busy || topLive) { drawTop(k); if (LITE && busy !== topLive) { topLive = busy; top.style.visibility = busy ? '' : 'hidden'; } }
       // небо в шапке не видно под ёлкой и под историями — его не рисуем
       if (skyVisible && !pageCovered()) drawSky(now, k);
     }
     // мерцание медленное: тридцати кадров в секунду ему хватает
-    if (!document.hidden) for (const tw of twinkles) if (tw.visible && now - tw.last > 30 && !(tw.underIntro && pageCovered())) { tw.last = now; drawTwinkle(tw, now); }
-    requestAnimationFrame(frame);
+    if (!document.hidden) for (const tw of twinkles) if (tw.visible && now - tw.last > TW_STEP && !(tw.underIntro && pageCovered())) { tw.last = now; drawTwinkle(tw, now); }
+    // на телефоне спешить некуда: мерцанию хватает 15 кадров, салюту в шапке — 30; полная скорость — только пока летит конфетти
+    if (busy) requestAnimationFrame(frame);
+    else setTimeout(() => requestAnimationFrame(frame), document.hidden ? 400 : skyVisible && !pageCovered() ? 18 : 52);
   }
+  if (LITE) top.style.visibility = 'hidden';
   if (!reduce) requestAnimationFrame(frame);
   else drawSkyStatic();
   function drawSkyStatic() { drawSky(0); }

@@ -1,0 +1,370 @@
+/* Телефоны (до 700 px). Подключается после style.css, поэтому здесь только отличия.
+   Правила простые: страница короткая, ничего не наезжает, вбок листаются лишь колоды карточек,
+   всё, что движется, двигает видеокарта. */
+
+:root{--pad:max(16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}
+
+/* ---------- общее ---------- */
+.band{padding:34px var(--pad)}
+h2{font-size:clamp(25px,7.2vw,32px)}
+.sub{font-size:15px;line-height:1.45;margin:8px auto 18px}
+.sec-h3{font-size:21px;margin:28px auto 12px}
+.ghost{margin-bottom:18px}
+.two{grid-template-columns:minmax(0,1fr)}
+/* появление при прокрутке — короче и без очереди */
+html.anim .rv{transform:translateY(16px);transition-duration:.45s,.5s;transition-delay:0s}
+
+/* колоды, которые листаются пальцем: следующая карточка всегда выглядывает из-за края */
+.awards,.duels,.preds{display:grid;grid-auto-flow:column;grid-template-columns:none;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
+  scroll-snap-type:x proximity;scroll-padding-inline:var(--pad);scrollbar-width:none;margin-inline:calc(var(--pad) * -1);padding-inline:var(--pad);max-width:none}
+.awards::-webkit-scrollbar,.duels::-webkit-scrollbar,.preds::-webkit-scrollbar,.scroll::-webkit-scrollbar{display:none}
+.awards>*,.duels>*,.preds>*{scroll-snap-align:start}
+.scroll{scrollbar-width:none}
+
+/* длинные списки: часть и кнопка */
+.phone-more{display:block;margin:14px auto 0}
+.cut:not(.full,.picked) .extra{display:none}
+.full+.phone-more,.picked+.phone-more{display:none}
+
+/* ряд аватарок-фильтров умещается целиком */
+.sh-filter,#fi-filter,#hl-filter{display:flex;flex-wrap:nowrap;gap:4px;width:100%;margin:0 auto 14px}
+.sh-filter button:first-child{flex:none;padding:6px 12px;font-size:13px}
+.sh-filter button:not(:first-child){flex:1 1 0;max-width:42px;padding:2px;aspect-ratio:1;justify-content:center;border-radius:50%}
+.sh-filter button:not(:first-child) span{display:none}
+.sh-filter button img{width:100%;height:100%}
+.sh-filter button.on:not(:first-child){box-shadow:0 0 0 2px var(--gold)}
+.fights-head,.hl-head{display:block;margin:28px auto 0}
+.fights-head .sec-h3,.hl-head .sec-h3{margin:0 0 12px}
+
+/* ---------- кнопки звука: значки ---------- */
+.ic{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.dock button span,#mus span,#snd span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.dock button,#mus,#snd{position:relative;display:grid;place-items:center;width:42px;height:42px;min-height:0;padding:0;border-radius:50%}
+.dock button[hidden]{display:none}
+.dock button[aria-pressed="false"],#mus[aria-pressed="false"],#snd[aria-pressed="false"]{opacity:.6}
+:is(.dock button,#mus,#snd)[aria-pressed="false"]::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:2px;margin:-1px 0 0 -13px;border-radius:1px;background:currentColor;transform:rotate(45deg)}
+.dock{gap:0;background:#171425f2;backdrop-filter:none;right:12px;bottom:max(12px,env(safe-area-inset-bottom,0px));transition:transform .3s,opacity .3s}
+.dock.away{transform:translateY(80px);opacity:0;pointer-events:none}
+
+/* ---------- стартовый экран ---------- */
+.intro-ctl{gap:6px}
+#skip{min-height:42px;border-radius:21px}
+.intro-top{padding-top:max(20px,env(safe-area-inset-top,0px))}
+.intro-k{font-size:14px;line-height:1.2;text-align:left;padding-left:4px}
+.intro-title{margin-top:14px;font-size:min(11.6vw,52px)}
+.r-btn{font-size:clamp(31px,9.4vw,42px);text-wrap:balance}
+.ritual{top:clamp(64px,11.5vh,120px)}
+.intro>.tree-wrap{top:max(126px,19vh);bottom:max(178px,26vh)}
+.intro>.tree-wrap::before{content:"";position:absolute;z-index:-1;left:-15%;right:-15%;top:calc(100% - 6%);height:60vh;border-radius:50% 50% 0 0/70px 70px 0 0;background:linear-gradient(#eef3ff,#c3cfee 40%,#dfe7fa);box-shadow:0 -10px 30px -10px #c3cfee80}
+.intro.dark .tree-stack{transform:scale(.74) translateY(2%)}
+/* подарки — ровно два ряда по четыре на любом телефоне */
+.gifts{--k:.46;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;gap:6px 2px;width:100%;padding-inline:8px}
+.gift::before{font-size:12px}
+.gift:nth-child(4n+1)::before{left:0;translate:0 6px}.gift:nth-child(4n)::before{left:auto;right:0;translate:0 6px}
+.gift:nth-child(4n+1):is(:hover,:focus-visible)::before,.gift:nth-child(4n):is(:hover,:focus-visible)::before{translate:0 0}
+.g-tag{font-size:11px;max-width:100%;padding:3px 7px;gap:3px}
+.g-tag img,.g-tag::before{display:none}
+.intro-bottom{flex-direction:column;gap:8px;padding-top:12px}
+
+/* ---------- шапка ---------- */
+.hero{min-height:auto}
+.hero h1{font-size:clamp(38px,11.4vw,56px)}
+.countdown{padding:20px 16px 14px}
+.flip{gap:6px}
+.unit b{font-size:24px;padding:10px 8px 8px}
+.hero-figs{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px;margin-top:clamp(120px,36vw,200px)}
+.hero-figs>div{padding:19px 14px 11px}
+.hero-figs .fig-n{line-height:1.2}.hero-figs .fig-l{font-size:13px;line-height:1.35}
+/* блеск пробегает по буквам дважды и успокаивается: бесконечный заставлял бы перерисовывать их в каждом кадре */
+html.entered h1 .gold .ch{animation-iteration-count:1,2}
+.slide .shiny{animation-iteration-count:2}
+
+/* стена постеров */
+.wall{gap:7px;margin-block:20px 4px;-webkit-mask:none;mask:none}
+.wall-row{gap:7px;animation-duration:90s!important}
+.wall-row:nth-child(3){display:none}
+.wall-row img{width:76px;box-shadow:none}
+
+/* ---------- чей год открыть ---------- */
+.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px;margin-top:26px}
+.card{gap:2px;padding-bottom:13px;border-radius:12px}
+.card>*:not(.c-top){margin-inline:12px}
+.c-top{height:52px}
+.c-top .wrap,.card.all .c-top{border-radius:12px 12px 0 0}
+.c-bow{width:72px;height:53px;right:2px;top:-16px}
+.c-rib{right:31px;width:13px}
+.card .ava{width:54px;height:54px;margin-top:-30px;border-width:3px}
+.card .nick{font-size:15px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+.card .big{font-size:26px;line-height:1.1}
+.card .big small,.card.all .big small{font-size:13px}
+.card .meta{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .go{display:none}
+.card.all{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;padding-bottom:12px}
+.card.all .c-top{grid-column:1/-1;height:26px}
+.card.all .nick{margin-top:8px;margin-right:0}.card.all .big{margin-top:8px;margin-left:0}
+.card.all .meta{grid-column:1/-1}
+
+/* ---------- таблица ---------- */
+.row,.row.head{grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;padding:9px 0}
+.row.head,.row .num:not(.main),.row .opt{display:none}
+.row .bar{grid-column:1/-1;order:3}
+.row .who{gap:8px;font-size:15px}
+.row .num.main{font-size:14px}
+.row .num.main::before{content:"тайтлы ";color:var(--muted);font-size:13px}
+.who img{width:28px;height:28px}
+.place{width:24px;height:24px;font-size:12px}
+.bar i,.row:nth-child(2) .bar i{height:15px}
+.bar b{font-size:15px}
+
+/* ---------- номинации: два ряда подарков, листаются вбок ---------- */
+.awards{grid-template-rows:repeat(2,auto);grid-auto-columns:min(43%,184px);gap:12px 10px;padding-top:26px;margin-top:-18px}
+.aw{height:204px}
+.aw-gift{width:min(126px,78%);margin-top:4px}
+.aw-tag{width:94%;padding:7px 6px}
+.aw-tag b{font-size:14px;overflow-wrap:anywhere}
+.aw-tag span{display:none}
+.aw-card{padding:11px 12px;gap:3px;border-radius:12px;box-shadow:inset 0 0 0 2px var(--gold)}
+.aw-card h3{font-size:14.5px;line-height:1.2}
+.aw-card .val{font-size:23px}
+.aw-card p{font-size:13px;line-height:1.35}
+.aw-card .who{font-size:13px;gap:6px}
+.aw-card .who img{width:26px;height:26px}
+
+/* ---------- общий кинозал ---------- */
+.sh-hero{grid-template-columns:108px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:4px 16px;align-items:start;padding:16px;margin:18px auto;border-radius:16px;box-shadow:inset 0 0 0 1px #f2c14e33}
+.sh-bg{filter:blur(18px) saturate(1.2)}
+.sh-poster{grid-row:1/4;margin:0;width:auto}
+.sh-poster img{border-width:3px;box-shadow:0 10px 20px -8px #000c}
+.sh-badge{width:42px;height:42px;font-size:14px;top:-10px;right:-10px}
+.sh-info{display:contents}
+.sh-k{font-size:18px;line-height:1.2}
+.sh-info h3{font-size:clamp(20px,5.9vw,25px);overflow-wrap:anywhere}
+.sh-meta{font-size:13px;line-height:1.35;margin-top:2px}
+.sh-d{grid-column:1/-1;font-size:14px;line-height:1.45;margin-top:10px}
+.sh-row{grid-column:1/-1;gap:22px;margin-top:8px}
+.sh-num{flex-direction:row;align-items:baseline;gap:7px}
+.sh-num b{font-size:30px}.sh-num small{font-size:17px}
+.seats.big{grid-column:1/-1;flex-wrap:nowrap;gap:5px;margin:8px 0 4px}
+.seats.big .seat{flex:1 1 0;max-width:42px;width:auto;height:auto;aspect-ratio:1}
+.seats.big .seat b{min-width:18px;height:18px;font-size:11px;right:-4px;bottom:-5px}
+
+.tickets{grid-template-columns:minmax(0,1fr);gap:9px}
+.tk{--stub:60px;grid-template-columns:62px minmax(0,1fr) var(--stub);min-height:0;transform:none;filter:none}
+.tk-p{padding:8px 0 8px 12px}
+.tk-p img{box-shadow:none}
+.tk-b{padding:9px 6px 10px 10px;gap:4px}
+.tk-b small{font-size:10.5px;letter-spacing:.03em}
+.tk-b>b{font-size:14px;line-height:1.2}
+.tk .seat{width:clamp(19px,5.5vw,23px);height:clamp(19px,5.5vw,23px)}
+.tk-s span{font-size:20px}
+.tk-s small{font-size:10.5px}
+.tk-s i{display:none}
+.tk.dim{display:none}
+html.anim .tk.rv.in,html.anim .tk.rv.in:hover{transform:none}
+
+/* ---------- споры ---------- */
+.ring{padding:16px 12px 14px;margin-top:18px;border-radius:16px;box-shadow:inset 0 0 0 1px #ffffff1f}
+.ring-k{font-size:18px;margin-bottom:12px}
+.ring-row{grid-template-columns:minmax(0,1fr) 112px minmax(0,1fr);gap:8px 6px;align-items:center}
+.ring-mid{display:contents}
+.ring-mid img{grid-column:2;grid-row:1;width:112px;border-width:3px;box-shadow:0 12px 22px -10px #000}
+.corner.blue{grid-column:1;grid-row:1}.corner.red{grid-column:3;grid-row:1}
+.corner{gap:5px}
+.corner .cap{font-size:10.5px;line-height:1.3;letter-spacing:.04em}
+.c-avas img{width:54px;height:54px;border-width:3px}
+.c-score{font-size:50px}
+.c-name{font-size:13px;line-height:1.2;overflow-wrap:anywhere}
+.ring-mid .vs{top:auto;grid-column:2;grid-row:1;position:relative;left:auto;justify-self:center;width:auto;font-size:25px;padding:1px 10px;transform:rotate(-8deg);animation-name:vsm}
+@keyframes vsm{50%{transform:rotate(-8deg) scale(1.1)}}
+.ring-mid h3{grid-column:1/-1;font-size:17px;text-align:center;margin-top:6px}
+.ring-mid p{grid-column:1/-1;text-align:center}
+.ring-judges{margin-top:8px;font-size:13px}
+.ring-judges img{width:22px;height:22px}
+
+.duels{grid-auto-columns:84%;gap:10px}
+.duel{padding:14px;gap:7px;border-radius:14px}
+.d-cap{font-size:20px;line-height:1.2}
+.d-avas img{width:44px;height:44px;border-width:2px}
+.d-avas span{font-size:20px}
+.d-num b{font-size:34px}
+.d-clash{padding:7px 8px}.d-clash img{width:36px}
+
+.fights{gap:9px}
+.fight{grid-template-columns:42px minmax(0,1fr);gap:4px 12px;padding:10px 12px 8px;border-radius:12px}
+.fight img.cover{width:42px;box-shadow:0 0 0 2px #fbf8f1}
+.fight .scale-wrap{grid-column:1/-1}
+.fi-n{display:inline}
+.fight .t{font-size:14.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fight .spread{font-size:12.5px;white-space:nowrap;margin-top:3px}
+.hot{font-size:10px;padding:1px 7px;margin-right:6px}
+.w-l{display:none}
+.scale{height:40px;margin-inline:14px}
+.scale .dot,.scale .dot img{width:27px;height:27px}
+.ticks{margin-inline:14px;font-size:10.5px;line-height:1.2}
+
+/* ---------- хиты ---------- */
+.podium{gap:8px;padding:20px 6px 0;margin-top:22px}
+.pd{gap:5px}
+.pd-top img{border-width:3px;box-shadow:0 10px 18px -10px #000}
+.pd-t{font-size:12px}
+.pd-avg{font-size:24px}.pd-avg small{display:none}
+.medal{width:36px;height:36px;font-size:15px;top:-12px;right:-7px}
+.voters span{width:22px;height:22px}.voters b{display:none}
+.podium .voters{flex-wrap:nowrap;gap:0}.podium .voters span+span{margin-left:-6px}
+.gold .step{height:76px}.silver .step{height:56px}.bronze .step{height:40px}
+.step{font-size:26px;margin-top:6px}
+.hitlist{grid-template-columns:minmax(0,1fr);gap:9px}
+.hit{grid-template-columns:52px minmax(0,1fr) auto;gap:11px;padding:8px 13px 8px 8px;box-shadow:none}
+.hit>img{width:52px}
+.hit-b{gap:3px}
+.hit-b>b{font-size:14px;line-height:1.2}
+.hit .voters span{width:22px;height:22px}
+.hit-s{font-size:24px}
+.notyet{flex-wrap:nowrap;gap:2px}
+.hit-b .notyet small{font:600 11px Manrope,sans-serif;color:#6a6070;white-space:nowrap}
+.notyet img{width:16px;height:16px}
+.picked .hit.seen{display:none}
+
+/* ---------- гадание: колода ---------- */
+.pred-head{display:block;margin-top:40px}
+.pred-head .ghost{margin:0}
+.preds{grid-auto-columns:min(84%,330px);gap:12px;margin-top:18px;padding-bottom:6px}
+.tarot{height:452px}
+.tr-back,.tr-face{box-shadow:inset 0 0 0 2px #f2c14e,inset 0 0 0 8px #121a3d,inset 0 0 0 9px #f2c14e88}
+.tr-face{padding:18px 18px 14px;gap:5px;box-shadow:inset 0 0 0 2px #b9862f,inset 0 0 0 7px #fbf6e8,inset 0 0 0 8px #b9862f88}
+.tr-sym{width:50px;height:50px;font-size:26px}
+.tr-name{font-size:25px}
+.tr-text{font-size:13.5px;line-height:1.45}
+.tr-adv{font-size:12.5px;line-height:1.4}
+
+/* ---------- год по месяцам: все двенадцать на одном экране ---------- */
+.ystrip{grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;min-width:0;margin-top:8px}
+.ym{height:218px;padding-bottom:8px;gap:4px;border-radius:8px}
+.ym:hover{transform:none}
+.ym.sel{box-shadow:0 0 0 1.5px var(--sc)}
+.ym img,.ym .noimg{display:none}
+.ys{position:relative;z-index:1;font-size:14px;height:18px;padding-left:2px;text-shadow:0 1px 3px #0b1026,0 0 4px #0b1026}
+.ym:last-child .ys{align-self:flex-end;padding:0 2px 0 0}
+.yn{font-size:10px;letter-spacing:-.04em}
+.ym.peak .yn::after{content:none}
+.ybar{width:70%;height:calc(var(--h)*140px);border-radius:5px 5px 2px 2px}
+.ym.peak .ybar{box-shadow:0 0 0 1.5px var(--gold)}
+.ylab{font-size:11px;font-weight:700}
+.ylegend{gap:4px 12px;font-size:12px;margin-top:12px}
+.ylegend img{display:none}
+.mdetail{grid-template-columns:minmax(0,1fr);gap:16px;padding:16px;margin-top:16px;border-radius:14px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sc) 40%,transparent)}
+.md-head small{font-size:18px}
+.md-head h3{font-size:30px;margin:0 0 10px}
+.md-nums{margin-bottom:8px}.md-nums b{font-size:24px}
+.md-titles>div{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.md-titles figcaption{font-size:10.5px}
+.md-titles img{box-shadow:none}
+.mt-w{top:4px;left:4px}.mt-w img{width:16px;height:16px;border-width:1.5px}
+/* месяцы каждого: вместо имён аватарки — таблица помещается без прокрутки */
+.heat,.heat.mine{grid-template-columns:26px repeat(12,minmax(0,1fr));gap:3px;min-width:0}
+.heat.mine .h{font-size:10px;letter-spacing:-.03em}
+.heat.mine .who{font-size:0;padding:0}
+.heat.mine .who img{width:24px;height:24px}
+.heat.mine .c{height:30px;font-size:9.5px;letter-spacing:-.03em;border-radius:5px}
+.heat.mine .c:hover{transform:none}
+
+/* ---------- игра ---------- */
+.quiz{padding:20px 16px;border-radius:16px;box-shadow:none}
+.qz-opts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+.qz-media{align-items:flex-start;gap:14px}
+.qz-poster{width:88px}
+.qz-body p,.qz-clues li{font-size:15.5px}
+.qz-clues li{padding:10px 12px 10px 46px}
+.qz-opt{gap:8px;padding:8px}
+.qz-opt img{width:30px;height:30px}
+.qz-opt span{white-space:normal;overflow-wrap:break-word;font-size:13px;line-height:1.2}
+.qz-dots{order:3;flex-basis:100%;justify-content:flex-start}
+
+/* ---------- подвал ---------- */
+.foot{padding-bottom:max(76px,calc(64px + env(safe-area-inset-bottom,0px)));font-size:14px}
+
+/* ================= истории ================= */
+.frame{border-radius:0;width:100vw;height:100vh;height:100svh}
+.slide{padding:calc(44px + env(safe-area-inset-top,0px)) 20px calc(28px + env(safe-area-inset-bottom,0px));gap:12px}
+.progress{padding-top:env(safe-area-inset-top,0px)}
+.slide h3{font-size:clamp(22px,6.6vw,28px)!important}
+.slide p{font-size:16px;line-height:1.45}
+.slide .huge{font-size:clamp(58px,20.5vw,94px)}
+.s-row{flex-wrap:nowrap;gap:12px}
+.s-row .huge{flex:none}
+.s-unit{padding-bottom:6px;line-height:1.25;flex:1}
+.fill.wk .cols{max-height:none}
+.s-unit b{font-size:clamp(17px,5.2vw,22px)}
+.grid2{gap:10px 14px}
+.grid2 b,.slide.gold .grid2 b{font-size:clamp(20px,6vw,26px);white-space:nowrap}
+.grid2 b.word{font-size:clamp(16px,5vw,22px)}
+.grid2>div{font-size:14px;line-height:1.35}
+/* обложка: печать в правом верхнем углу, подсказка свободна */
+.slide.cover .s-seal.low{top:calc(52px + env(safe-area-inset-top,0px));bottom:auto;right:18px}
+.slide.cover .s-hello{font-size:27px}
+.slide.cover .huge{font-size:clamp(56px,19vw,90px)!important}
+/* эквиваленты и гонка */
+.eq{gap:6px}.eq>div{padding:8px 8px 9px}
+.eq b{font-size:23px}.eq span{font-size:11.5px;line-height:1.25}
+.race.big{gap:min(1.3vh,11px)}.race.small{gap:min(1.3vh,12px)}
+.race.big>div{grid-template-columns:30px minmax(0,7.6em) minmax(0,1fr) 2.6em}
+.race.big img{width:30px;height:30px}
+.tags{gap:5px}.tags span{font-size:12px;padding:4px 9px}
+/* мозаика: только целые ряды */
+@media(max-height:789px){.slide .mosaic img:nth-child(n+31){display:none}}
+.line,.slide.paper .line{height:min(292px,41vh)}
+.pola{width:min(31%,18.5vh,112px)}
+.pola:nth-of-type(2){left:50%;margin-left:calc(min(31%,18.5vh,112px) / -2)}
+.ornaments .orn-n{font-size:13px}
+.s-twin .pair img{width:60px;height:60px}
+.s-aw{grid-template-columns:74px minmax(0,1fr);padding:9px 12px 9px 6px;gap:10px}
+.s-aw-g{width:74px;height:80px}
+.recs{gap:12px;margin-top:4px}
+/* открытка */
+.slide.postcard{padding:calc(40px + env(safe-area-inset-top,0px)) 12px calc(16px + env(safe-area-inset-bottom,0px));gap:10px}
+.pc-card{padding:18px 16px 14px;gap:10px}
+.pc-card h3.script{font-size:min(8.8vw,36px)!important;white-space:nowrap}
+.slide.postcard .act{flex-wrap:nowrap;gap:8px}
+.slide .act button{padding:9px 12px;font-size:14px;line-height:1.2}
+.slide.postcard .act button.solid{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slide.postcard .act button:not(.solid){flex:none}
+
+/* невысокие экраны: старые и компактные телефоны, браузер с панелями */
+@media(max-height:760px){
+  .gifts{--k:.42}
+  .slide{gap:9px}
+  .line,.slide.paper .line{height:min(280px,38vh)}
+  .pola{width:min(31%,15.5vh)}
+  .pola:nth-of-type(2){margin-left:calc(min(31%,15.5vh) / -2)}
+  .pola figcaption{-webkit-line-clamp:3}
+  .slide .mosaic{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .slide .mosaic img:nth-child(-n+35){display:block}.slide .mosaic img:nth-child(n+36){display:none}
+}
+@media(max-height:690px){
+  .gifts{--k:.37}
+  .intro.dark .tree-stack{transform:scale(.7) translateY(2%)}
+  .intro>.tree-wrap{top:108px;bottom:172px}
+  .intro-go{padding:9px 22px;min-height:42px}
+  .intro-bottom{gap:5px;padding-top:8px;padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+  .slide{padding-top:calc(34px + env(safe-area-inset-top,0px));gap:7px}
+  .slide h3{font-size:clamp(20px,5.8vw,24px)!important}
+  .slide p{font-size:15px;line-height:1.35}
+  .slide .huge{font-size:clamp(52px,17vw,76px)}
+  .eq span{font-size:11px}
+  .race.big>div{font-size:13px;grid-template-columns:24px minmax(0,7.6em) minmax(0,1fr) 2.6em}
+  .race.big img{width:24px;height:24px}.race.big i{height:11px}
+  .race.small{gap:4px}
+  .race.small img{width:20px;height:20px}
+  .pola:nth-of-type(2){--y:16px}
+  .months12{gap:3px 6px}.months12 small{font-size:10px;line-height:1.2}
+  .months12 img,.months12 span{aspect-ratio:3/4}
+  .pstrip.twin img:nth-child(n+7){display:none}
+  .slide .toplist{gap:5px}.slide .toplist li{padding-block:3px;font-size:14px;line-height:1.25}
+  .slide .toplist img,.slide .toplist li{--w:32px}.slide .toplist img{width:32px}
+  .first-pick{grid-template-columns:96px minmax(0,1fr)}.first-pick img{width:96px}
+  .score-stamp{width:58px;height:58px;font-size:26px;margin-bottom:4px}
+  .recs{gap:9px}.rec{padding:7px}.rec-p{width:54px;height:78px}
+  .slide.green .s-hint{display:none}
+  .pc-card{padding:14px 14px 10px;gap:7px}
+  .s-seal{width:66px;font-size:13px;padding:6px 5px}
+}
