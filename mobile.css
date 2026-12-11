@@ -370,3 +370,5 @@ html.anim .tk.rv.in,html.anim .tk.rv.in:hover{transform:none}
   .pc-card{padding:14px 14px 10px;gap:7px}
   .s-seal{width:66px;font-size:13px;padding:6px 5px}
 }
+/* коза на заставке стоит над кнопкой входа, а не на ней */
+.intro-on .kidrun{bottom:calc(max(18px,env(safe-area-inset-bottom,0px)) + 56px)}

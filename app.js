@@ -1,4 +1,5 @@
 {
+const VER = document.currentScript?.src.split('?')[1], verOf = f => VER ? `${f}?${VER}` : f; // номер версии (scripts/stamp.py): файлы, которые грузятся позже, берём той же версии
 const Y = window.YEAR;
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -84,7 +85,7 @@ function find(k, x, y) {
   found.push(k); localStorage.setItem('finds', JSON.stringify(found));
   const n = found.length, all = n === FIND_N;
   let chip = $('finds'); if (!chip) { chip = document.createElement('div'); chip.id = 'finds'; chip.className = 'finds'; chip.setAttribute('role', 'status'); document.body.appendChild(chip); }
-  chip.innerHTML = `${MANDARIN}<b>${n} из ${FIND_N}</b>${n === 1 ? '<span>Мандарин за находку. Ищи ещё!</span>' : all ? '<span>Все! Иди за козой</span>' : ''}`;
+  chip.innerHTML = `${MANDARIN}<b>${n} из ${FIND_N}</b>${n === 1 ? '<span>Мандарин за находку. Ищи ещё!</span>' : all ? '<span>Все! Коза ждёт в самом низу</span>' : ''}`;
   clearTimeout(find.t); chip.classList.add('on'); find.t = setTimeout(() => chip.classList.remove('on'), all || n === 1 ? 5200 : 3000);
   ['C5', 'E5', 'G5'].forEach((q, i) => SND.tine(SND.N[q] * 2 ** (n / 24), i * .08, .016));
   FX.burst(x, y, 16, .4, ['#f58a1f', '#ffc07a', '#2f8a52', '#ffffff'], true);
@@ -946,7 +947,7 @@ function drawGifts() {
 const root = document.documentElement, intro = $('intro');
 function enterSite() {
   root.classList.remove('intro-on', 'reveal'); root.classList.add('entered');
-  if (allFound() && localStorage.getItem('glade') !== '1' && !enterSite.k) { enterSite.k = 1; setTimeout(kidRun, 2500); } // всё найдено, а на поляне ещё не были
+  if (!enterSite.k) { enterSite.k = 1; callKid(2500); }
 }
 
 /* ритуал: три нажатия */
@@ -968,14 +969,14 @@ function lightUp(fast) {
   lit = true;
   intro.classList.toggle('fast', fast);
   intro.classList.remove('dark'); intro.classList.add('lit');
-  if (fast) { tree.instant(); intro.classList.add('star-on'); setTimeout(() => SND.music.start(), 600); return; }
+  if (fast) { tree.instant(); intro.classList.add('star-on'); setTimeout(() => SND.music.start(), 600); callKid(3000); return; }
   const dur = tree.SPARK_DUR;
   // искра бежит по гирлянде — мелодия поднимается вместе с ней
   ['C5', 'D5', 'E5', 'G5', 'A5', 'C6'].forEach((n, i) => SND.bell(SND.N[n], dur / 1000 * (i / 6) ** .8, 2.2, .026));
   tree.ignite(() => {
     intro.classList.add('star-on');
     SND.arp(['C4', 'G4', 'C5', 'E5', 'G5'], .05, .03); SND.bell(SND.N.E6, .35, 3, .012); SND.jingle(.3, .007, 14); SND.sparkle(.01);
-    setTimeout(() => SND.music.start(), 3200);
+    setTimeout(() => SND.music.start(), 3200); callKid(5500);
     const st = tree.star();
     FX.burst(st.x, st.y, 130, 1.25, ['#ffe08a', '#fff6cf', '#f2c14e', '#ffffff']);
     [[.18, .2], [.82, .18], [.5, .08]].forEach(([x, y], k) => setTimeout(() => FX.burst(innerWidth * x, innerHeight * y, 90), 350 + k * 300));
@@ -1314,7 +1315,7 @@ function openGlade() {
   if (gladeOn || !allFound()) return; gladeOn = true; document.querySelector('.kidrun')?.remove();
   const back = document.activeElement, seen = localStorage.getItem('glade') === '1'; if (!$('story').hidden) closeStory();
   SND.meh(); SND.whoosh(true, 1, .02); document.body.classList.add('story-open'); document.body.style.overflow = 'hidden'; history.pushState({glade: 1}, '', '#glade');
-  gladeLoad ||= Promise.all([addFile('link', {rel: 'stylesheet', href: 'glade.css'}), addFile('script', {src: 'glade-art.js'}).then(() => addFile('script', {src: 'glade.js'}))]);
+  gladeLoad ||= Promise.all([addFile('link', {rel: 'stylesheet', href: verOf('glade.css')}), addFile('script', {src: verOf('glade-art.js')}).then(() => addFile('script', {src: verOf('glade.js')}))]);
   openGlade.back = back; const fade = document.createElement('div'); fade.className = 'kidfade'; document.body.appendChild(fade);
   gladeLoad.then(() => gladeOn && Glade.open({Y, SND, FX, GIFTS: Scene.GIFTS, POSTMARK, close: () => history.back()}, seen)).then(() => { if (gladeOn) localStorage.setItem('glade', '1'); }).catch(() => { gladeLoad = null; shutGlade(); }).finally(() => setTimeout(() => fade.remove(), 500));
 }
@@ -1324,6 +1325,9 @@ function shutGlade() {
 }
 addEventListener('popstate', () => { if (gladeOn && location.hash !== '#glade') shutGlade(); else if (!gladeOn && location.hash === '#glade') { history.replaceState(null, '', location.pathname); openGlade(); } });
 /* коза пробегает по экрану и зовёт за собой; не пошли сразу — она ждёт в подвале у санок */
+function callKid(ms) { // всё найдено, а на поляне ещё не были: коза напоминает о себе на заставке и при входе; чужой подарок не перебивает
+  setTimeout(() => { if (!allFound() || gladeOn || localStorage.getItem('glade') === '1') return; if ($('story').hidden && !document.querySelector('.zoom')) kidRun(); else callKid(1500); }, ms);
+}
 function kidRun() {
   if (!allFound() || gladeOn || FX.reduce || document.querySelector('.kidrun')) return;
   const n = document.createElement('button'); n.className = 'kidrun run'; n.setAttribute('aria-label', 'Пойти за козой'); n.innerHTML = `<svg viewBox="-48 -112 108 116" aria-hidden="true">${Art.kidSvg()}</svg>`; document.body.appendChild(n);
@@ -1707,7 +1711,7 @@ function slidesFor(u) {
 
 let cur = null, at = 0, slides = [], lastFocus = null;
 function openStory(k) {
-  lastFocus = document.activeElement;
+  lastFocus = document.activeElement; document.querySelector('.kidrun')?.remove();
   cur = k; slides = slidesFor(Y.users[k]); at = 0;
   $('story').hidden = false; document.body.style.overflow = 'hidden'; document.body.classList.add('story-open');
   render(); $('next').focus(); SND.whoosh(true, .6, .018);
