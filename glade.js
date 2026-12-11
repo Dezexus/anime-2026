@@ -591,7 +591,7 @@ window.Glade = (() => {
     moon(p, say, N) { S.wink = T; N.bell(N.N.G5, 0, 2.4, .014); N.bell(N.N.E5, .3, 2.6, .014); },
     fir(p, say, N) { S.shake = T; N.jingle(0, .005, 6); C.FX.shed(window.Scene.snowPoints().map(([x, y]) => ({x: V.cx + (x - 300) * TS * V.k, y: V.cy + (y - 708) * TS * V.k, k: V.k * TS}))); },
   };
-  function tap(e) { if (C.FX.reduce) return; const p = hit(e.clientX, e.clientY); if (p && !S.group) TAPS[p.kind](p, (a, h) => { p.lab = {t: T, d: 1.9, a, h}; }, C.SND); }
+  function tap(e) { if (C.FX.reduce || !art || !S.troika) return; const p = hit(e.clientX, e.clientY); if (p && !S.group) TAPS[p.kind](p, (a, h) => { p.lab = {t: T, d: 1.9, a, h}; }, C.SND); }
 
   /* ================= окно ================= */
   const IC = {cam: '<path d="M4 8h3.5L9 5.5h6L16.5 8H20a1.5 1.5 0 0 1 1.5 1.5v8A1.500 1.500 0 0 1 20 19H4a1.500 1.500 0 0 1-1.500-1.500v-8A1.500 1.500 0 0 1 4 8z"/><circle cx="12" cy="13.3" r="3.6"/>', again: '<path d="M5 12a7 7 0 1 0 2.3-5.200M5 4.500V8h3.800"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>'};
@@ -603,7 +603,7 @@ window.Glade = (() => {
       <div class="gl-card" hidden><div class="gl-pic"></div><div class="gl-acts"><button class="gl-save">Сохранить снимок</button><button class="gl-back2">Вернуться на поляну</button></div></div>`;
     document.body.appendChild(wrap); [bg, mid, front] = ['.gl-back', '.gl-mid', '.gl-front'].map(q => wrap.querySelector(q)); ctx = mid.getContext('2d'); const on = (q, f) => { wrap.querySelector(q).onclick = f; };
     on('.gl-skip', () => { if (!S.free) start(false); }); on('[data-b=cam]', groupPhoto); on('[data-b=again]', () => { first = true; start(true); }); on('[data-b=x]', () => C.close()); on('.gl-back2', () => shut()); on('.gl-card', e => { if (e.target === e.currentTarget) shut(); }); mid.onclick = tap;
-    let mt = 0; mid.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.timeStamp - mt < 80 || !art) return; mt = e.timeStamp; mid.style.cursor = !S.group && hit(e.clientX, e.clientY) ? 'pointer' : ''; }, {passive: true});
+    let mt = 0; mid.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.timeStamp - mt < 80 || !art || !S.troika) return; mt = e.timeStamp; mid.style.cursor = !S.group && hit(e.clientX, e.clientY) ? 'pointer' : ''; }, {passive: true});
     addEventListener('keydown', e => { if (!alive || e.key !== 'Escape') return; if (wrap.querySelector('.gl-card.on')) shut(); else C.close(); });
     let rt = 0; addEventListener('resize', () => { if (!alive || !V) return; clearTimeout(rt); rt = setTimeout(async () => { if (!alive || (innerWidth === V.W && Math.abs(innerHeight - V.H) < 90)) return; const show = !S.free; await fit(); if (alive) start(show); }, 250); });
   }
