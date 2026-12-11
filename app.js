@@ -84,11 +84,11 @@ function find(k, x, y) {
   found.push(k); localStorage.setItem('finds', JSON.stringify(found));
   const n = found.length, all = n === FIND_N;
   let chip = $('finds'); if (!chip) { chip = document.createElement('div'); chip.id = 'finds'; chip.className = 'finds'; chip.setAttribute('role', 'status'); document.body.appendChild(chip); }
-  chip.innerHTML = `${MANDARIN}<b>${n} из ${FIND_N}</b>${n === 1 ? '<span>Мандарин за находку. Ищи ещё!</span>' : all ? '<span>Все! Смотри на небо</span>' : ''}`;
+  chip.innerHTML = `${MANDARIN}<b>${n} из ${FIND_N}</b>${n === 1 ? '<span>Мандарин за находку. Ищи ещё!</span>' : all ? '<span>Все! Иди за козой</span>' : ''}`;
   clearTimeout(find.t); chip.classList.add('on'); find.t = setTimeout(() => chip.classList.remove('on'), all || n === 1 ? 5200 : 3000);
   ['C5', 'E5', 'G5'].forEach((q, i) => SND.tine(SND.N[q] * 2 ** (n / 24), i * .08, .016));
   FX.burst(x, y, 16, .4, ['#f58a1f', '#ffc07a', '#2f8a52', '#ffffff'], true);
-  const land = () => { syncFinds(); if (all) { SND.arp(['C5', 'E5', 'G5', 'C6', 'E6'], .12, .022); SND.jingle(.4, .006, 10); celebrate(); } };
+  const land = () => { syncFinds(); if (all) { SND.arp(['C5', 'E5', 'G5', 'C6', 'E6'], .12, .022); SND.jingle(.4, .006, 10); celebrate(); setTimeout(kidRun, 2600); } };
   if (FX.reduce) { land(); return true; }
   const m = document.createElement('div'); m.className = 'mfly'; m.innerHTML = MANDARIN; document.body.appendChild(m);
   const r = chip.querySelector('svg').getBoundingClientRect(), tx = r.left + r.width / 2, ty = Math.max(24, r.top + r.height / 2);
@@ -887,7 +887,17 @@ const SND = (() => {
     get on() { return musicOn; }, get playing() { return mPlaying; },
     set(v) { musicOn = v; localStorage.setItem('music', v ? 'on' : 'off'); v ? this.start() : this.stop(); },
   };
-  return {bell, tine, jingle, whoosh, paper, pop, boom, sparkle, good, bad, tick, arp, bong, squeak, meow, N, music,
+  /* козье «ме-е-е»: голос дрожит */
+  function meh() {
+    const c = on && ac(); if (!c) return;
+    const t = c.currentTime, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), v = c.createOscillator(), vg = c.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(430, t); o.frequency.linearRampToValueAtTime(540, t + .12); o.frequency.linearRampToValueAtTime(400, t + .75);
+    v.frequency.value = 11; vg.gain.value = 38; v.connect(vg); vg.connect(o.frequency);
+    f.type = 'bandpass'; f.Q.value = 1.6; f.frequency.setValueAtTime(800, t); f.frequency.linearRampToValueAtTime(1500, t + .18);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.024, t + .06); g.gain.setValueAtTime(.022, t + .45); g.gain.exponentialRampToValueAtTime(.0001, t + .8);
+    o.connect(f); f.connect(g); g.connect(bus); o.start(t); v.start(t); o.stop(t + .85); v.stop(t + .85);
+  }
+  return {bell, meh, tine, jingle, whoosh, paper, pop, boom, sparkle, good, bad, tick, arp, bong, squeak, meow, N, music,
     get on() { return on; }, set(v) { on = v; localStorage.setItem('snd', v ? 'on' : 'off'); if (v) ac(); else music.stop(); }};
 })();
 
@@ -934,7 +944,10 @@ function drawGifts() {
 }
 
 const root = document.documentElement, intro = $('intro');
-function enterSite() { root.classList.remove('intro-on', 'reveal'); root.classList.add('entered'); }
+function enterSite() {
+  root.classList.remove('intro-on', 'reveal'); root.classList.add('entered');
+  if (allFound() && localStorage.getItem('glade') !== '1' && !enterSite.k) { enterSite.k = 1; setTimeout(kidRun, 2500); } // всё найдено, а на поляне ещё не были
+}
 
 /* ритуал: три нажатия */
 let taps = 0, lit = false;
@@ -1182,10 +1195,11 @@ function pokeLive(e, host) {
     const r = n.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     if (!r.width || Math.abs(X - cx) > Math.max(20, r.width / 2) || Math.abs(Yy - cy) > Math.max(20, r.height / 2) || n.classList.contains('away')) continue;
     const k = n.dataset.k, again = el => { el.classList.remove('hi'); void el.getBoundingClientRect(); el.classList.add('hi'); };
+    if (k === 'kid') { openGlade(); return true; }
     if (k === 'sled') {
       const left = Object.keys(FINDS).filter(q => !found.includes(q));
       pokeLive.h = (pokeLive.h ?? -1) + 1; SND.jingle(0, .004, 5);
-      const sm = host.querySelector('[data-k=snowman]'); whisper(cx, (sm || n).getBoundingClientRect().top - 12, left.length ? FINDS[left[pokeLive.h % left.length]] : 'полные санки! пора пить чай');
+      const sm = host.querySelector('[data-k=snowman]'); whisper(cx, (sm || n).getBoundingClientRect().top - 12, left.length ? `${found.length} из ${FIND_N} · ${FINDS[left[pokeLive.h % left.length]]}` : 'все десять! коза знает дорогу');
       return true;
     }
     if (k === 'cat') { whisper(cx, r.top - 8, 'мяу'); SND.meow(); }
@@ -1241,9 +1255,10 @@ function birdFly(n, x, y) {
 }
 if (!FX.reduce) setInterval(() => {
   if (document.hidden || document.body.classList.contains('story-open')) return;
-  const seen = [...document.querySelectorAll('.live[data-k=bird], .live.sm0, .live.sm1')].filter(n => { if (!!n.closest('#intro') === intro.hidden || n.classList.contains('away')) return false; const r = n.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; });
+  const seen = [...document.querySelectorAll('.live[data-k=bird], .live.sm0, .live.sm1, .live[data-k=kid]')].filter(n => { if (!!n.closest('#intro') === intro.hidden || n.classList.contains('away')) return false; const r = n.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; });
   if (!seen.length) return;
   const n = seen[Math.floor(Math.random() * seen.length)], A = ['look', 'look', 'peck', 'peck', 'tail', 'fluff', 'hop', 'blink'];
+  if (n.dataset.k === 'kid') { birdDo(n, ['nod', 'tail', 'khop', 'blink'][Math.floor(Math.random() * 4)], 1200); return; }
   if (n.dataset.k === 'snowman') { n.classList.add('is-wob'); setTimeout(() => n.classList.remove('is-wob'), 1100); return; }
   const act = A[Math.floor(Math.random() * A.length)]; birdDo(n, act);
   const pal = seen.find(q => q !== n && q.dataset.k === 'bird' && Math.abs(q.getBoundingClientRect().left - n.getBoundingClientRect().left) < 90); // сосед отвечает
@@ -1290,8 +1305,38 @@ for (const [q, where] of [['#scene', 'intro'], ['#hero-scene', 'hero'], ['#foot-
 }
 syncFinds();
 
+/* ---------- тайная поляна ----------
+   награда за все находки: glade.css, glade-art.js и glade.js грузятся только тогда, когда сюда правда идут */
+const allFound = () => found.length === FIND_N;
+let gladeOn = false, gladeLoad = null;
+const addFile = (tag, o) => new Promise((ok, no) => { const n = Object.assign(document.createElement(tag), o); n.onload = ok; n.onerror = no; document.head.appendChild(n); });
+function openGlade() {
+  if (gladeOn || !allFound()) return; gladeOn = true; document.querySelector('.kidrun')?.remove();
+  const back = document.activeElement, seen = localStorage.getItem('glade') === '1'; if (!$('story').hidden) closeStory();
+  SND.meh(); SND.whoosh(true, 1, .02); document.body.classList.add('story-open'); document.body.style.overflow = 'hidden'; history.pushState({glade: 1}, '', '#glade');
+  gladeLoad ||= Promise.all([addFile('link', {rel: 'stylesheet', href: 'glade.css'}), addFile('script', {src: 'glade-art.js'}).then(() => addFile('script', {src: 'glade.js'}))]);
+  openGlade.back = back; const fade = document.createElement('div'); fade.className = 'kidfade'; document.body.appendChild(fade);
+  gladeLoad.then(() => gladeOn && Glade.open({Y, SND, FX, GIFTS: Scene.GIFTS, POSTMARK, close: () => history.back()}, seen)).then(() => { if (gladeOn) localStorage.setItem('glade', '1'); }).catch(() => { gladeLoad = null; shutGlade(); }).finally(() => setTimeout(() => fade.remove(), 500));
+}
+function shutGlade() {
+  if (!gladeOn) return; gladeOn = false; if (window.Glade) Glade.close(); document.body.classList.remove('story-open'); document.body.style.overflow = ''; openGlade.back?.focus?.({preventScroll: true});
+  if (location.hash === '#glade') history.replaceState(null, '', location.pathname);
+}
+addEventListener('popstate', () => { if (gladeOn && location.hash !== '#glade') shutGlade(); else if (!gladeOn && location.hash === '#glade') { history.replaceState(null, '', location.pathname); openGlade(); } });
+/* коза пробегает по экрану и зовёт за собой; не пошли сразу — она ждёт в подвале у санок */
+function kidRun() {
+  if (!allFound() || gladeOn || FX.reduce || document.querySelector('.kidrun')) return;
+  const n = document.createElement('button'); n.className = 'kidrun run'; n.setAttribute('aria-label', 'Пойти за козой'); n.innerHTML = `<svg viewBox="-48 -112 108 116" aria-hidden="true">${Art.kidSvg()}</svg>`; document.body.appendChild(n);
+  const w = n.offsetWidth, mid = innerWidth * .5 - w / 2, go = (a, b, ms, e) => n.animate([{transform: `translateX(${a}px)`}, {transform: `translateX(${b}px)`}], {duration: ms, easing: e, fill: 'forwards'}); n.onclick = openGlade;
+  go(-w - 20, mid, 2300, 'cubic-bezier(.3,.5,.6,1)').onfinish = () => {
+    n.classList.remove('run'); n.classList.add('call'); const call = () => { if (!n.isConnected) return; const r = n.getBoundingClientRect(); whisper(r.left + r.width / 2, r.top - 2, 'ме-е! за мной!'); SND.meh(); }; call(); setTimeout(call, 3600);
+    setTimeout(() => { if (!n.isConnected) return; n.classList.remove('call'); n.classList.add('run'); go(mid, innerWidth + w, 1900, 'ease-in').onfinish = () => n.remove(); }, 7600);
+  };
+}
+
 drawGifts();
-if (new URLSearchParams(location.hash.slice(1)).get('u') || location.hash === '#main') { intro.hidden = true; enterSite(); }
+const toGlade = location.hash === '#glade' && allFound(); if (location.hash === '#glade') history.replaceState(null, '', location.pathname);
+if (new URLSearchParams(location.hash.slice(1)).get('u') || location.hash === '#main' || toGlade) { intro.hidden = true; enterSite(); }
 else { root.classList.add('intro-on'); if (FX.reduce) lightUp(true); }
 
 /* что за пределами экрана, то не анимируется. Разделы тоже: бесконечную анимацию в ещё не показанном разделе
@@ -1725,7 +1770,7 @@ function fromHash() {
   openStory(k);
   const n = +h.get('s'); if (n > 0 && n < slides.length) { at = n; render(); }
 }
-fromHash();
+fromHash(); if (toGlade) openGlade();
 window.addEventListener('hashchange', fromHash);
 let sx = null;
 $('frame').addEventListener('animationend', e => { if (e.animationName === 'framein') $('frame').classList.remove('from-gift'); });

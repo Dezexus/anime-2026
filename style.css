@@ -1307,6 +1307,20 @@ html,body{overflow-x:clip}
 .live.hi .hare{animation:hare 2.6s cubic-bezier(.3,1.4,.5,1)}
 @keyframes hare{0%,100%{transform:translateY(8px)}14%,30%{transform:translateY(-33px)}38%{transform:translateY(-24px)}46%,80%{transform:translateY(-33px)}}
 .mand{opacity:0}.mand.on{opacity:1}
+/* козочка: приходит в подвал и зовёт на поляну, когда найдено всё */
+.live[data-k=kid],.kid-path{display:none}.aurora-on :is(.live[data-k=kid],.kid-path){display:block}
+[class^=k-]{transform-box:fill-box}.k-leg{transform-origin:50% 8%}.k-tail{transform-origin:90% 90%}.k-head{transform-origin:45% 88%}.k-eye{transform-origin:center}.k-all{transform-origin:50% 100%}
+.is-nod .k-head{animation:knod 1.2s}.is-tail .k-tail{animation:ktail .3s 4 alternate}.is-khop .k-all{animation:khop .6s 2}.is-blink .k-eye{animation:bblink .9s}
+@keyframes knod{0%,100%{transform:none}25%,60%{transform:rotate(-12deg)}42%{transform:rotate(6deg)}}
+@keyframes ktail{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+@keyframes khop{0%,100%{transform:none}12%{transform:scale(1.06,.9)}45%{transform:translateY(-16px) rotate(-5deg)}85%{transform:scale(1.04,.94)}}
+.kidrun{position:fixed;left:0;bottom:max(26px,env(safe-area-inset-bottom,0px));z-index:27;width:clamp(96px,11vw,150px);padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.kidrun svg{display:block;width:100%;overflow:visible;filter:drop-shadow(0 0 14px #cfe0ffb0)}
+.kidrun.run .k-all{animation:krun .56s ease-in-out infinite}.kidrun.run .k-leg0,.kidrun.run .k-far0{animation:kleg .28s ease-in-out infinite alternate}.kidrun.run .k-leg1,.kidrun.run .k-far1{animation:kleg .28s ease-in-out infinite alternate-reverse}
+@keyframes krun{0%,100%{transform:rotate(5deg)}50%{transform:translateY(-20px) rotate(-7deg)}}
+@keyframes kleg{from{transform:rotate(-38deg)}to{transform:rotate(36deg)}}
+.kidrun.call .k-head{animation:knod 1.2s infinite}.kidrun.call .k-tail{animation:ktail .3s infinite alternate}
+.kidfade{position:fixed;inset:0;z-index:26;background:#060a24;animation:fade .45s both}
 .bulb.dead{animation:none;background:#4a4658;box-shadow:none}
 .heart{position:fixed;z-index:59;width:22px;translate:-50% -100%;pointer-events:none;animation:heart 2.6s ease-out forwards}
 .heart svg{display:block}

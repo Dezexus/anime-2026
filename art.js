@@ -309,6 +309,24 @@ window.Art = (() => {
       ${S.map(q => star(...q)).join('')}${star(H[0], H[1], 3.6, ' class="go-star"')}<circle class="poke" data-k="goat" cx="${H[0]}" cy="${H[1]}" r="15" fill="transparent"/></svg>`;
   }
 
+  /* ================= козочка, сошедшая с созвездия =================
+     смотрит вправо, (0,0) — снег под животом. Части отдельно: их собирает и подвал сайта, и поляна */
+  const KID = {neck: [17, -50], hips: [[-19, -32], [15, -32]], far: [[-12, -33], [22, -33]], tail: [-31, -52]};
+  const kid = {
+    body: `<path d="M-33,-46C-35,-58 -24,-63 -12,-60C-2,-58 8,-60 17,-63C27,-62 32,-50 28,-39C24,-28 12,-25 0,-25C-14,-24 -30,-28 -33,-46Z" fill="url(#aFur)"/><path d="M-26,-30q3,4 7,1q3,5 7,1q3,5 7,1q3,5 7,1q3,4 7,0q3,3 6,-1q4,1 6,-4" fill="none" stroke="#a9bbe6" stroke-width="1.800" stroke-linecap="round"/><path d="M-25,-53q4,-4 8,-1M-14,-49q4,-4 8,-1M-20,-42q4,-4 8,-1M-6,-40q4,-4 8,-1M2,-52q4,-4 8,-1" stroke="#b5c4ea" stroke-width="1.500" fill="none" stroke-linecap="round"/>`,
+    head: `<path d="M14,-44C10,-56 12,-70 20,-78C28,-84 38,-82 41,-74C46,-72 52,-67 53,-62C53,-57 48,-55 43,-56C38,-56 35,-57 33,-59C32,-52 31,-46 27,-41C22,-38 17,-40 14,-44Z" fill="url(#aFur)"/><path d="M33,-59C33,-52 31,-46 27,-41" stroke="#a9bbe6" stroke-width="1.500" fill="none" stroke-linecap="round"/>
+      <path d="M26,-80C22,-92 12,-99 2,-97C9,-93 13,-87 17,-76Z" fill="#b98a3a"/><path d="M31,-81C29,-95 20,-104 8,-104C17,-99 21,-91 23,-78Z" fill="url(#aGoldV)"/><path d="M13,-101l-1,4M19,-97l-3,3M23,-91l-4,2M25,-85l-4,1" stroke="#8a5f1c" stroke-opacity=".6" stroke-width="1.300" stroke-linecap="round"/>
+      <path d="M22,-72C12,-76 4,-72 1,-64C9,-61 18,-63 24,-67Z" fill="url(#aFur)" stroke="#b5c4ea" stroke-width=".8"/><path d="M19,-69.600C12,-71.600 7,-69 4.600,-65.200C10,-64 16,-65 20,-67Z" fill="#f2b9c0"/>
+      <path d="M24,-82q4,-4 8,-1q4,-3 6,2q-2,4 -6,3q-4,3 -8,-4z" fill="#fff"/><g class="k-eye"><ellipse cx="36" cy="-69.600" rx="3" ry="3.700" fill="#1d1724"/><circle cx="37" cy="-71.200" r="1.200" fill="#fff"/></g><path d="M32.600,-74.400q3,-2.400 6,-.6" stroke="#8fa2d6" stroke-width="1.200" fill="none" stroke-linecap="round"/><ellipse cx="38" cy="-63" rx="4.400" ry="2.800" fill="url(#aBlush)"/>
+      <path d="M53,-63C54,-60 52,-58.600 50,-59C49,-61 50,-63 53,-63Z" fill="#e58a97"/><path d="M50,-58.600q-3,2.400 -7,.6" stroke="#8b7f95" stroke-width="1.100" fill="none" stroke-linecap="round"/><path d="M44,-56C44,-50 41,-46 38,-43C37.600,-48 37,-52 38,-56Z" fill="#fff"/><path d="M41,-54q0,4 -2,7" stroke="#b5c4ea" stroke-width="1" fill="none" stroke-linecap="round"/>
+      <path d="M12,-53C18,-46 26,-43 33,-47L33,-42C26,-37 17,-40 11,-47Z" fill="#d6322b"/><path d="M13,-51C19,-45 26,-42.600 32,-45.600" stroke="#ff9d8c" stroke-width="1" fill="none"/><circle cx="29" cy="-38.600" r="4.400" fill="url(#aGoldV)"/><circle cx="27.800" cy="-40" r="1.300" fill="#fff"/><path d="M26.400,-37.600h5.200" stroke="#8a5f1c" stroke-width="1"/>
+      <path d="M27,-91l1.500,3.600 3.900,.3 -3,2.500 .9,3.800 -3.300,-2 -3.300,2 .9,-3.800 -3,-2.500 3.900,-.3z" fill="#fff3c4"/>`,
+    leg: `<path d="M-6,-4C-6,6 -4,12 -3.400,24L-3.600,27H3.800L3.600,24C4,12 6.400,6 6,-4Z" fill="url(#aFur)"/><path d="M-3.800,26H4L5,32H-4.400Z" fill="#4a4660"/>`,
+    legF: `<path d="M-5,-4C-5,6 -4,12 -3.400,24L-3.600,27H3.800L3.600,24C4,12 5.400,6 5,-4Z" fill="#a9b8de"/><path d="M-3.800,26H4L5,32H-4.400Z" fill="#37334a"/>`,
+    tail: `<path d="M2,3C-8,2 -13,-5 -11,-13C-6,-13 1,-9 5,-3Z" fill="url(#aFur)" stroke="#b5c4ea" stroke-width=".8"/>`,
+  };
+  const kidSvg = () => `<ellipse cx="0" cy="1" rx="36" ry="6" fill="url(#aCast)"/><g class="k-all">${KID.far.map(([a, b], i) => `<g transform="translate(${a},${b})"><g class="k-leg k-far${i}">${kid.legF}</g></g>`).join('')}<g transform="translate(${KID.tail})"><g class="k-tail">${kid.tail}</g></g>${KID.hips.map(([a, b], i) => `<g transform="translate(${a},${b})"><g class="k-leg k-leg${i}">${kid.leg}</g></g>`).join('')}${kid.body}<g class="k-head">${kid.head}</g></g>`;
+
   /* ================= мышонок ================= */
   const mouse = () => `<svg viewBox="0 0 48 42" aria-hidden="true"><defs>${rad('moF', .4, .25, .85, [0, '#d3d6e4'], [.5, '#a4a8bd'], [1, '#6c7089'])}${rad('moE', .45, .45, .6, [0, '#f7c3c8'], [.7, '#dd919c'], [1, '#b87482'])}</defs>
     <circle cx="11.6" cy="12" r="9.4" fill="url(#moF)"/><circle cx="36.4" cy="12" r="9.4" fill="url(#moF)"/><circle cx="12" cy="12.6" r="6.6" fill="url(#moE)"/><circle cx="36" cy="12.6" r="6.6" fill="url(#moE)"/>
@@ -343,5 +361,5 @@ window.Art = (() => {
     ${lin('aInk', 1, [0, '#3a4260'], [.5, '#1c1f30'], [1, '#12131f'])}${lin('aBirdBack', 1, [0, '#aab6d2'], [.6, '#7c89a8'], [1, '#69748f'])}${rad('aBirdRed', .6, .28, .8, [0, '#ff8a63'], [.4, '#ee4a35'], [1, '#b3221f'])}${lin('aBeak', 1, [0, '#6c7288'], [.5, '#31343f'], [1, '#15161d'])}
     ${lin('aCat', 1, [0, '#3b3347'], [1, '#17121e'])}${rad('aFur', .4, .28, .85, [0, '#ffffff'], [.55, '#f1f5ff'], [1, '#b5c4ea'])}${lin('aEar', 1, [0, '#f7cdd2'], [1, '#e59aa5'])}${rad('aMand', .34, .3, .8, [0, '#ffd08a'], [.38, '#fb9d30'], [.78, '#ec7b14'], [1, '#c4560a'])}${lin('aLeaf', 0, [0, '#2f7d3c'], [1, '#6dbb58'])}`;
 
-  return {defs, fir, FIRV, izba, fence, church, moon, snowman, bird, cat, hare, sled, goat, GOAT, mandarin, mouse, branch, blob, spline, rng};
+  return {defs, fir, FIRV, izba, fence, church, moon, snowman, bird, cat, hare, sled, goat, GOAT, kid, KID, kidSvg, at, mandarin, mouse, branch, blob, spline, rng};
 })();

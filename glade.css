@@ -1,0 +1,37 @@
+/* Тайная поляна. Подгружается вместе с glade.js */
+.glade{position:fixed;inset:0;z-index:28;background:#060a24;opacity:0;transition:opacity .5s;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.glade[hidden]{display:none}
+.glade.in{opacity:1}
+.glade canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.glade>canvas,.glade>.aurora{opacity:0;transition:opacity .9s}
+.glade.ready>canvas{opacity:1}
+.glade.ready>.gl-front{transition:none}
+.glade .gl-mid{touch-action:manipulation}
+.glade .gl-front{pointer-events:none}
+.glade>.aurora{top:0;height:52%;animation:none}
+.glade.ready>.aurora{opacity:.9;transition:opacity 2.5s}
+.glade.night>:is(.aurora,.gl-front){opacity:.004;transition:none} /* не ноль: слой остаётся готовым, и рассвет проходит без заминки */
+.gl-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.gl-flash.on{animation:glflash .8s ease-out}
+@keyframes glflash{0%{opacity:0}8%{opacity:1}100%{opacity:0}}
+.gl-ctl{position:absolute;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;gap:8px;z-index:2}
+.gl-ctl button{border:1px solid #ffffff35;background:#0a1330aa;color:#dfe6f7;cursor:pointer;height:44px;border-radius:22px;transition:opacity .4s,background .2s}
+.gl-ctl button:hover{background:#1a2a5ecc}
+.gl-skip{padding:0 16px;font:600 13px Manrope,sans-serif}
+.gl-b{width:44px;padding:0;display:grid;place-items:center}
+.gl-b svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* снимок и повтор появляются, когда представление закончилось */
+.glade.free .gl-skip,.glade.snap .gl-skip,.glade:not(.ready) .gl-skip,.glade.still .gl-skip{display:none}
+.glade:not(.free) [data-b=cam],.glade:not(.free) [data-b=again],.glade.still [data-b=again],.glade.still .gl-flash{display:none}
+.gl-card{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:60px 16px 20px;background:#060a24b8;opacity:0;transition:opacity .35s}
+.gl-card[hidden]{display:none}
+.gl-card.on{opacity:1}
+.gl-pic{min-height:0;display:flex;justify-content:center;transform:translateY(-40px) rotate(4deg) scale(.9);transition:transform .6s cubic-bezier(.2,1.3,.4,1)}
+.gl-card.on .gl-pic{transform:rotate(-1.6deg)}
+.glade .gl-pic :is(img,canvas){position:static;display:block;width:auto;height:auto;max-width:min(92vw,620px);max-height:calc(100svh - 170px);border-radius:4px;box-shadow:0 18px 50px #000a}
+.gl-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.gl-acts button{min-height:46px;padding:0 22px;border-radius:26px;font:800 15px Manrope,sans-serif;cursor:pointer}
+.gl-save{border:0;background:linear-gradient(#e8453c,#b8231f);color:#fff}
+.gl-back2{border:2px solid #f1b84b;background:#0a1330cc;color:#f1b84b}
+.gl-save[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.gl-pic,.gl-card,.glade,.glade>canvas{transition:none}}

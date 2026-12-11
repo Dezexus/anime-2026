@@ -334,7 +334,9 @@ window.Scene = (() => {
     if (opts.cozy) {
       let steps = '';
       for (let i = 0; i < 13; i++) { const t = i / 12, x = 590 + 92 * t + Math.sin(t * 3) * 22, y = 728 + 92 * t, k = .55 + t * .6; steps += `<g transform="translate(${f1(x + (i % 2 ? 5 : -5) * k)},${f1(y)}) scale(${f1(k * 10) / 10})"><ellipse rx="4.4" ry="2.5" fill="#7c92cf"/><path d="M-4.4,.4a4.4,2.5 0 0 0 8.8,0" fill="none" stroke="#fff" stroke-width="1"/></g>`; }
-      cozy = `<g opacity=".8">${steps}</g>${A.snowman(752, 838, .88)}${A.sled(880, 840, .9)}${A.hare(1081, 827, opts.narrow ? -50 : 0)}${A.bird(970, 852, .36, -1)}`;
+      // когда всё найдено, из леса по светящимся следам приходит коза (класс aurora-on на странице)
+      let trail = ''; for (let i = 0; i < 17; i++) { const t = i / 16, x = 742 - 250 * t + 210 * t * t - 64 * Math.sin(t * 3.1) , y = 694 + 148 * t ** 1.15, k = .34 + t * .62; trail += `<g transform="translate(${f1(x + (i % 2 ? 4 : -4) * k)},${f1(y)}) scale(${f1(k * 100) / 100})"><ellipse rx="17" ry="9" fill="url(#kidG)"/><path d="M-3.600,-1.600q2.400,-2.600 3,.6q-.4,2.600 -3,2.200zM3.600,-1.600q-2.400,-2.600 -3,.6q.4,2.600 3,2.200z" fill="#fff6cf"/></g>`; }
+      cozy = `<g opacity=".8">${steps}</g><g class="kid-path"><radialGradient id="kidG"><stop offset="0" stop-color="#ffd25a" stop-opacity=".85"/><stop offset="1" stop-color="#ffd25a" stop-opacity="0"/></radialGradient>${trail}</g><g class="live" data-k="kid">${A.at(632, 846, .74, A.kidSvg())}</g>${A.snowman(752, 838, .88)}${A.sled(880, 840, .9)}${A.hare(1081, 827, opts.narrow ? -50 : 0)}${A.bird(970, 852, .36, -1)}`;
     }
     // сугробы на переднем плане и искорки
     let glints = '';
