@@ -111,16 +111,46 @@ syncFx();
 
 /* ---------- шапка ---------- */
 const G = Y.group;
-/* Мерцающие искорки и дым живут в отдельном лёгком слое поверх рисунка деревни:
-   иначе каждая искорка заставляет браузер перерисовывать весь большой рисунок в каждом кадре. */
+/* Всё, что движется, вынуто из больших рисунков: каждый житель — отдельная маленькая картинка, которую двигает видеокарта.
+   Иначе любое шевеление заставляет браузер заново рисовать тысячи деталей в каждом кадре. */
+const SVGNS = 'http://www.w3.org/2000/svg';
+const meter = document.createElementNS(SVGNS, 'svg');
+meter.setAttribute('width', 0); meter.setAttribute('height', 0); meter.setAttribute('aria-hidden', 'true');
+meter.style.cssText = 'position:absolute;visibility:hidden'; document.body.appendChild(meter);
+function spriteLayer(svg, fitBy, cls) { // fitBy: 'max' — рисунок заполняет место (slice), 'min' — вписан (meet); прижат к низу
+  const box = document.createElement('div'), fit = document.createElement('div'), vb = svg.viewBox.baseVal;
+  box.className = cls; box.setAttribute('aria-hidden', 'true'); fit.className = 'sp-fit'; box.appendChild(fit);
+  new ResizeObserver(() => {
+    const w = svg.clientWidth, h = svg.clientHeight; if (!w || !h) return;
+    const k = Math[fitBy](w / vb.width, h / vb.height);
+    Object.assign(fit.style, {width: `${vb.width * k}px`, height: `${vb.height * k}px`, left: `${(w - vb.width * k) / 2}px`, top: `${h - vb.height * k}px`});
+  }).observe(svg.parentElement);
+  const place = (el, x, y, w, h) => { Object.assign(el.style, {left: `${(x - vb.x) / vb.width * 100}%`, top: `${(y - vb.y) / vb.height * 100}%`, width: `${w / vb.width * 100}%`, height: `${h / vb.height * 100}%`}); fit.appendChild(el); return el; };
+  return {box, place, add(nodes, name, pad = 4) {
+    const g = document.createElementNS(SVGNS, 'g'), s = document.createElementNS(SVGNS, 'svg');
+    g.append(...nodes); meter.appendChild(g); const b = g.getBBox(), w = b.width + pad * 2, h = b.height + pad * 2;
+    s.setAttribute('class', `sp ${name}`); s.setAttribute('viewBox', `${b.x - pad} ${b.y - pad} ${w} ${h}`); s.appendChild(g);
+    return place(s, b.x - pad, b.y - pad, w, h);
+  }};
+}
 function layerScene(svg) {
   const mk = extra => {
-    const o = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const o = document.createElementNS(SVGNS, 'svg');
     for (const a of ['class', 'viewBox', 'preserveAspectRatio', 'aria-hidden']) if (svg.hasAttribute(a)) o.setAttribute(a, svg.getAttribute(a));
     o.classList.add(extra); return o;
   };
-  const fxl = mk('sc-anim');
-  svg.querySelectorAll('.smoke, .live').forEach(n => fxl.appendChild(n));
+  const L = spriteLayer(svg, 'max', svg.getAttribute('class') + ' sc-live'), fxl = L.box;
+  svg.querySelectorAll('.smoke').forEach(n => {
+    const r = +n.getAttribute('r'), p = document.createElement('i'); p.className = 'sp smoke'; p.style.setProperty('--sd', n.style.getPropertyValue('--sd'));
+    L.place(p, n.getAttribute('cx') - r, n.getAttribute('cy') - r, r * 2, r * 2); n.remove();
+  });
+  svg.querySelectorAll('.live').forEach(n => {
+    const k = n.dataset.k, tail = n.querySelector('.cat-tail'), hop = n.querySelector('.bird');
+    if (tail) { const w = tail.parentNode.cloneNode(false); tail.removeAttribute('class'); w.appendChild(tail); L.add([w], 'cat-tl', 2); }
+    n.removeAttribute('class'); n.removeAttribute('data-k');
+    const s = L.add([n], 'live', k === 'cat' || k === 'bird' ? 1 : 4); s.dataset.k = k;
+    if (hop) { s.style.setProperty('--bd', hop.style.getPropertyValue('--bd')); hop.removeAttribute('class'); }
+  });
   svg.after(fxl);
   // искорки на снегу — на холсте, который занимает только полосу сугробов внизу рисунка
   const glints = [...svg.querySelectorAll('.glint')].map(n => {
@@ -154,6 +184,10 @@ function layerScene(svg) {
 $('hero-scene').innerHTML = Scene.scene({noFront: true, id: 'hero'});
 $('foot-scene').innerHTML = Scene.scene({noFront: true, noMoon: true, cozy: true, narrow: innerWidth < 620, id: 'foot'});
 layerScene($('hero-scene')); layerScene($('foot-scene'));
+if (!FX.reduce) setInterval(() => { // кот моргает: короткая смена вместо вечной анимации
+  if (document.hidden) return;
+  const c = document.querySelectorAll('.live[data-k=cat]'); c.forEach(n => n.classList.add('blink')); setTimeout(() => c.forEach(n => n.classList.remove('blink')), 150);
+}, 5200);
 $('foot-hny').textContent = `С Новым ${Y.year + 1} годом!`;
 // обёрточная бумага подарка человека — та же, что под ёлкой
 const wrapSvg = (k, cls = 'wrap') => `<svg class="${cls}" aria-hidden="true"><rect width="100%" height="100%" fill="url(#gp${k % Scene.GIFTS.length})"/></svg>`;
@@ -753,7 +787,7 @@ const SND = (() => {
   /* колокол на холме: один удар с долгим гулом */
   function bong() {
     const c = on && ac(); if (!c) return;
-    const t = c.currentTime + .02;
+    const t = c.currentTime + .02; duck(2.4);
     for (const [f, v, d] of [[147, .03, 3.6], [294, .022, 3], [349, .012, 2.4], [440, .01, 2], [588, .007, 1.3]]) tone(c, f, t, d, v, bus);
   }
   /* мышиный писк */
@@ -773,7 +807,7 @@ const SND = (() => {
   const N = {};
   'C D E F G A B'.split(' ').forEach((k, i) => { const st = [0, 2, 4, 5, 7, 9, 11][i]; for (let o = 2; o <= 7; o++) N[k + o] = 440 * 2 ** ((st + (o - 4) * 12 - 9) / 12); });
   N.Bb4 = N.A4 * 2 ** (1 / 12); N.Bb3 = N.A3 * 2 ** (1 / 12); N.Bb2 = N.A2 * 2 ** (1 / 12);
-  const arp = (notes, step = .1, vol = .03) => notes.forEach((k, i) => bell(N[k], i * step, 2.2, vol));
+  const arp = (notes, step = .1, vol = .03) => { duck(notes.length * step + 1); notes.forEach((k, i) => bell(N[k], i * step, 2.2, vol)); };
   const sparkle = (vol = .014) => ['E6', 'G6', 'C7', 'G6', 'E7'].forEach((k, i) => bell(N[k] || N.C7, i * .06 + Math.random() * .02, 1.4, vol * (1 - i * .12)));
   const good = () => { arp(['C5', 'E5', 'G5', 'C6'], .07, .022); jingle(.25, .006, 5); };
   const bad = () => { const c = on && ac(); if (!c) return; const t = c.currentTime; [N.E4, N.C4].forEach((f, i) => { tone(c, f, t + i * .13, .35, .03, bus, 'triangle'); }); };
@@ -789,21 +823,43 @@ const SND = (() => {
   ];
   const BASS = ['F3', 'C4', 'F3', 'C4', 'F3', 'C4', 'C3', 'G3', 'Bb2', 'F3', 'C3', 'G3', 'F3', 'C4', 'F3', 'F3'];
   N.Bb5 = N.A5 * 2 ** (1 / 12);
-  let mTimer = null, mPlaying = false;
-  function tune(speed = 1) {
-    let t = .05;
-    for (const [k, d] of MEL) { tine(N[k], t, .016); t += d * E * speed; }
-    BASS.forEach((k, i) => tine(N[k], .05 + i * 2 * E * speed, .009, 2));
-    return t;
+  /* Ноты подаются звуковому движку понемногу, на секунду вперёд и по его собственным часам. Раньше мелодия
+     целиком ставилась в очередь заранее, и после паузы или подтормаживания новый повтор ложился поверх старого. */
+  const SONG = []; let songLen = .05;
+  for (const [k, d] of MEL) { SONG.push([songLen, N[k], .016, 1.5]); songLen += d * E; }
+  BASS.forEach((k, i) => SONG.push([.05 + i * 2 * E, N[k], .009, 2]));
+  SONG.sort((x, y) => x[0] - y[0]);
+  let mTimer = null, mPlaying = false, mGain = null, mBase = 0, mIdx = 0, mRound = 0;
+  function feed() {
+    clearTimeout(mTimer); if (!mPlaying || !ctx || !mGain) return;
+    const now = ctx.currentTime;
+    if (ctx.state === 'running') {
+      if (mBase + SONG[mIdx][0] < now - .02) mBase = now + .15 - SONG[mIdx][0]; // отстали — продолжаем с того же места, а не навёрстываем пачкой
+      for (;;) {
+        const [t, f, vol, dur] = SONG[mIdx], at = mBase + t;
+        if (at > now + 1.1) break;
+        for (const [m, v, d] of [[1, 1, 1], [2, .16, .5], [4.1, .05, .2]]) tone(ctx, f * m, Math.max(at, now), dur * d, vol * v, mGain);
+        if (++mIdx === SONG.length) { mIdx = 0; mBase += songLen + (++mRound % 2 ? 1 : 9); }
+      }
+    }
+    mTimer = setTimeout(feed, 250);
   }
-  function musicLoop() {
-    if (!mPlaying || !on || !musicOn) { mPlaying = false; return; }
-    const len = tune(1); tune.count = (tune.count || 0) + 1;
-    mTimer = setTimeout(musicLoop, (len + (tune.count % 2 ? .6 : 9)) * 1000);
+  // когда звенит что-то ещё, музыка ненадолго становится тише, чтобы звуки не спорили
+  function duck(s = 1.5) {
+    if (!mGain || !ctx) return;
+    const g = mGain.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(.3, t, .05); g.setTargetAtTime(1, t + s, .6);
   }
   const music = {
-    start() { if (mPlaying || !on || !musicOn) return; mPlaying = true; jingle(0, .008, 12); mTimer = setTimeout(musicLoop, 900); },
-    stop() { mPlaying = false; clearTimeout(mTimer); },
+    start() {
+      if (mPlaying || !on || !musicOn) return;
+      const c = ac(); if (!c) return;
+      mPlaying = true; mGain = c.createGain(); mGain.connect(bus);
+      jingle(0, .008, 12); mIdx = 0; mRound = 0; mBase = c.currentTime + .9; feed();
+    },
+    stop() { // уже поставленные ноты гаснут вместе со своей громкостью
+      mPlaying = false; clearTimeout(mTimer);
+      if (mGain) { const g = mGain; mGain = null; g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, .06); setTimeout(() => g.disconnect(), 600); }
+    },
     get on() { return musicOn; }, get playing() { return mPlaying; },
     set(v) { musicOn = v; localStorage.setItem('music', v ? 'on' : 'off'); v ? this.start() : this.stop(); },
   };
@@ -915,14 +971,14 @@ const firstTouch = () => { if (root.classList.contains('intro-on')) return; docu
 document.addEventListener('pointerdown', firstTouch);
 
 /* параллакс */
-// не чаще одного раза за кадр: иначе каждое движение мыши пересчитывает стили всей сцены
-let parPend = null;
+// сдвигаем сами слои. Общая переменная на весь экран заставляла браузер на каждое движение мыши пересчитывать стили тысяч деталей
+let parPend = null, parLayers = null;
+const findLayers = () => [['.intro-stars', -8, -5], ['.scene', -14, 0], ['.tree-wrap', -10, 0], ['.gifts', -36, 0]].flatMap(([q, dx, dy]) => [...intro.querySelectorAll(q)].map(n => [n, dx, dy]));
 if (!FX.reduce) intro.addEventListener('pointermove', e => {
   const first = !parPend; parPend = [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1];
   if (first) requestAnimationFrame(() => {
     const [x, y] = parPend; parPend = null;
-    intro.style.setProperty('--px', x.toFixed(3)); intro.style.setProperty('--py', y.toFixed(3));
-    tree.setPointer(x, y);
+    for (const [n, dx, dy] of parLayers ||= findLayers()) n.style.translate = `${(dx * x).toFixed(1)}px ${(dy * y).toFixed(1)}px`;
   });
 }, {passive: true});
 
@@ -990,19 +1046,42 @@ function openGift(btn) {
 Scene.installDefs();
 $('scene').innerHTML = Scene.scene(); layerScene($('scene'));
 $('tree').innerHTML = Scene.tree();
-{ // качающиеся шары — отдельным слоем между ёлкой и гирляндой, чтобы ёлка не перерисовывалась в каждом кадре
-  const t = $('tree'), o = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  o.setAttribute('viewBox', t.getAttribute('viewBox')); o.setAttribute('preserveAspectRatio', t.getAttribute('preserveAspectRatio'));
-  o.setAttribute('aria-hidden', 'true'); o.setAttribute('class', 'tree-orn');
-  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'tb');
-  t.querySelectorAll('.orn').forEach(n => g.appendChild(n));
-  o.appendChild(g); t.after(o);
+{ // игрушки качаются каждая в своей картинке: ёлка при этом не перерисовывается
+  const t = $('tree'), L = spriteLayer(t, 'min', 'tree-orn');
+  t.querySelectorAll('.orn').forEach(n => {
+    const st = n.getAttribute('style'); n.removeAttribute('class'); n.removeAttribute('style');
+    const s = L.add([n], 'torn', 3); s.style.cssText += `;${st}`;
+  });
+  t.after(L.box);
 }
 const LIGHTS = Scene.lights();
 $('tree-lights').innerHTML = LIGHTS.svg;
+{ // звезда: сияние и лучи крутятся отдельно от неё самой
+  const t = $('tree-lights'), L = spriteLayer(t, 'min', 'tree-star'), w = t.querySelector('.star-wrap');
+  for (const c of ['star-glow', 'star-rays', 'star-ring']) { const n = w.querySelector('.' + c); n.removeAttribute('class'); L.add([n], c, 4); }
+  L.add([...w.children], 'star-top', 5); w.remove(); t.after(L.box);
+}
 const tree = (() => {
   const svg = $('tree-lights'), bulbs = [...svg.querySelectorAll('.lb')], spark = svg.querySelector('.spark');
   const SPARK_DUR = 3400;
+  // свечение лампочек — готовые пятна света на холсте
+  const glows = bulbs.map(b => {
+    const [x, y, r] = b.getAttribute('transform').match(/-?[\d.]+/g).map(Number), a = r * Math.PI / 180;
+    b.querySelector('.glow').remove();
+    return {b, x: x - 12 * Math.sin(a), y: y + 12 * Math.cos(a), c: b.style.getPropertyValue('--c').trim(), T: parseFloat(b.style.getPropertyValue('--tw')), d: parseFloat(b.style.getPropertyValue('--d')), v: 0};
+  });
+  const spot = {}; for (const {c} of glows) if (!spot[c]) {
+    const s = spot[c] = document.createElement('canvas'); s.width = s.height = 96; const g = s.getContext('2d'), q = g.createRadialGradient(48, 48, 0, 48, 48, 48);
+    q.addColorStop(0, '#ffffffe6'); q.addColorStop(.2, c + 'bf'); q.addColorStop(1, c + '00'); g.fillStyle = q; g.fillRect(0, 0, 96, 96);
+  }
+  const gl = document.createElement('canvas'); gl.className = 'tree-gl'; gl.setAttribute('aria-hidden', 'true'); svg.before(gl);
+  FX.layer(gl, () => { const w = svg.clientWidth, h = svg.clientHeight, k = Math.min(w / 600, h / 780); return {k, ox: (gl.clientWidth - 600 * k) / 2, oy: gl.clientHeight - (gl.clientHeight - h) / 2 - 780 * k}; }, (c, m, t) => {
+    for (const q of glows) {
+      const L = q.b.classList, to = L.contains('off') ? 0 : L.contains('pop') ? 1 : t < 0 ? .7 : .6 + .25 * Math.cos((t - q.d) / q.T * 6.2832);
+      q.v += (to - q.v) * (t < 0 ? 1 : .3); if (q.v < .02) continue;
+      const r = 24 * m.k; c.globalAlpha = q.v; c.drawImage(spot[q.c], m.ox + q.x * m.k - r, m.oy + q.y * m.k - r, r * 2, r * 2);
+    }
+  });
   const on = b => { if (!b.classList.contains('off')) return; b.classList.remove('off'); b.classList.add('pop'); setTimeout(() => b.classList.remove('pop'), 280); };
   // маршрут искры: провода снизу вверх змейкой, между ними прыжок вдоль края, в конце — к звезде
   function route() {
@@ -1048,8 +1127,7 @@ const tree = (() => {
     },
     flicker(share) { bulbs.filter(b => b.classList.contains('off') && Math.random() < share).forEach(b => { b.classList.remove('off'); setTimeout(() => !lit && b.classList.add('off'), 220); }); },
     instant() { bulbs.forEach(b => b.classList.remove('off')); },
-    star() { const r = svg.querySelector('.star-facets').getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2}; },
-    setPointer() {},
+    star() { const r = document.querySelector('.tree-star .star-facets').getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2}; },
   };
 })();
 drawStars();

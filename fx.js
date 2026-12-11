@@ -173,8 +173,8 @@ window.FX = (() => {
      items: {x, y, r, a, b, T, d} — координаты в единицах рисунка, яркость ходит от a к b с периодом T после паузы d.
      place(canvas) → {k, ox, oy}: масштаб и сдвиг рисунка на холсте. */
   const twinkles = [];
-  function twinkle(canvas, items, place, underIntro) {
-    const tw = {canvas, items, place, underIntro, ctx: canvas.getContext('2d'), visible: false, last: 0, t0: performance.now(), w: 0, h: 0};
+  function twinkle(canvas, items, place, underIntro, draw) {
+    const tw = {canvas, items, draw, place, underIntro, ctx: canvas.getContext('2d'), visible: false, last: 0, t0: performance.now(), w: 0, h: 0};
     tw.fit = () => {
       tw.m = place(canvas); tw.w = canvas.clientWidth; tw.h = canvas.clientHeight;
       canvas.width = Math.round(tw.w * DPR); canvas.height = Math.round(tw.h * DPR);
@@ -184,9 +184,12 @@ window.FX = (() => {
     new IntersectionObserver(es => { tw.visible = es[es.length - 1].isIntersecting; }).observe(canvas);
     tw.fit(); twinkles.push(tw);
   }
+  // холст со своей отрисовкой, но в том же неторопливом ритме
+  const layer = (canvas, place, draw) => twinkle(canvas, null, place, false, draw);
   function drawTwinkle(tw, now) {
     const {ctx, m, items} = tw, t = reduce ? -1 : (now - tw.t0) / 1000, paths = [];
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, tw.w, tw.h); ctx.fillStyle = '#fff';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, tw.w, tw.h); ctx.fillStyle = '#fff';
+    if (tw.draw) { tw.draw(ctx, m, t); return; }
     for (const s of items) {
       const u = t - s.d, al = u <= 0 ? s.a : s.a + (s.b - s.a) * (1 - Math.cos(u / s.T * 6.2832)) / 2;
       const b = Math.round(al * 20), p = paths[b] || (paths[b] = new Path2D());
@@ -225,6 +228,6 @@ window.FX = (() => {
   document.documentElement.classList.toggle('fx-off', !enabled);
   const launchAt = (cx, cy) => { if (!enabled) return; const r = sky.getBoundingClientRect(); launch(cx - r.left, cy - r.top, true); };
 
-  const api = {burst, shed, twinkle, launchAt, setEnabled, get enabled() { return enabled; }, reduce, onBoom: null};
+  const api = {burst, shed, twinkle, layer, launchAt, setEnabled, get enabled() { return enabled; }, reduce, onBoom: null};
   return api;
 })();
