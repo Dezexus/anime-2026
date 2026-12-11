@@ -59,22 +59,28 @@ function shorten(list, keep) {
 }
 
 /* ---------- находки ----------
-   в рисунках спрятано двенадцать мелочей; за каждую — мандарин на санки в подвале, за все — северное сияние */
+   в рисунках спрятано десять мелочей: живность и то, что хочется поправить. За каждую — мандарин на санки в подвале,
+   за все — северное сияние. Исправленное таким и остаётся: классы got-<ключ> на странице */
 const FINDS = { // ключ → подсказка, которую дают санки
-  cat: 'кто-то греется у окна', bird: 'на заборе сидят красногрудые', chimney: 'из трубы идёт не только дым', church: 'в храме на холме есть колокол',
-  moon: 'луна умеет улыбаться', star: 'звезда на ёлке любит внимание', shoot: 'падающую звезду можно поймать', bulb: 'в гирлянде не горит лампочка',
-  mouse: 'между разделами кто-то шуршит', stamp: 'в личных итогах есть печать', snowman: 'снеговик ждёт, когда поздороваются', hare: 'за сугробом торчат уши',
+  cat: 'кто-то греется у окна', bird: 'на заборе сидят красногрудые', moon: 'луна так весь праздник проспит', goat: 'в созвездии не хватает звезды',
+  shoot: 'падающую звезду можно поймать', bulb: 'в гирлянде не горит лампочка', mouse: 'между разделами кто-то шуршит', stamp: 'на личных итогах марка отклеилась',
+  snowman: 'снеговика бы собрать', hare: 'за сугробом торчат уши',
 };
 const FIND_N = Object.keys(FINDS).length;
-let found = []; try { found = JSON.parse(localStorage.getItem('finds') || '[]').filter(k => FINDS[k]); } catch (e) {}
+let found = []; try {
+  found = JSON.parse(localStorage.getItem('finds') || '[]').filter(k => FINDS[k]);
+  // луна, марка и снеговик стали другими: их ищут заново, остальное засчитано
+  if (localStorage.getItem('findsV') !== '2') { found = found.filter(k => !['moon', 'stamp', 'snowman'].includes(k)); localStorage.setItem('finds', JSON.stringify(found)); localStorage.setItem('findsV', '2'); }
+} catch (e) {}
 const MANDARIN = `<svg viewBox="-9 -15 23 24" aria-hidden="true">${Art.mandarin(0, 0, 1)}</svg>`;
 function syncFinds() {
   document.querySelectorAll('.mand').forEach((m, i) => m.classList.toggle('on', i < found.length));
   document.documentElement.classList.toggle('aurora-on', found.length === FIND_N);
+  for (const k of found) document.documentElement.classList.add('got-' + k);
 }
 /* нашли впервые: мандарин летит к счётчику, счётчик на пару секунд показывается и прячется */
 function find(k, x, y) {
-  if (found.includes(k)) return false;
+  if (!FINDS[k] || found.includes(k)) return false;
   found.push(k); localStorage.setItem('finds', JSON.stringify(found));
   const n = found.length, all = n === FIND_N;
   let chip = $('finds'); if (!chip) { chip = document.createElement('div'); chip.id = 'finds'; chip.className = 'finds'; chip.setAttribute('role', 'status'); document.body.appendChild(chip); }
@@ -155,11 +161,12 @@ function layerScene(svg) {
     L.place(p, n.getAttribute('cx') - r, n.getAttribute('cy') - r, r * 2, r * 2); n.remove();
   });
   svg.querySelectorAll('.live').forEach(n => {
-    const k = n.dataset.k, tail = n.querySelector('.cat-tail'), hop = n.querySelector('.bird');
+    const k = n.dataset.k, tail = n.querySelector('.cat-tail'), dir = n.dataset.dir;
     if (tail) { const w = tail.parentNode.cloneNode(false); tail.removeAttribute('class'); w.appendChild(tail); L.add([w], 'cat-tl', 2); }
     n.removeAttribute('class'); n.removeAttribute('data-k');
     const s = L.add([n], 'live', k === 'cat' || k === 'bird' ? 1 : 4); s.dataset.k = k;
-    if (hop) { s.style.setProperty('--bd', hop.style.getPropertyValue('--bd')); hop.removeAttribute('class'); }
+    if (dir) s.dataset.dir = dir;
+    if (k === 'snowman' && !found.includes(k)) s.classList.add('sm0');
   });
   svg.after(fxl);
   // искорки на снегу — на холсте, который занимает только полосу сугробов внизу рисунка
@@ -177,6 +184,8 @@ function layerScene(svg) {
   }, svg.id !== 'scene');
   // на широком экране верх рисунка обрезается — опускаем луну в видимую часть неба (но не ниже храма)
   const moon = svg.querySelector('.sc-moon');
+  let zz = null; if (moon && !FX.reduce) { zz = document.createElement('div'); zz.className = 'zz script'; zz.innerHTML = '<i>z</i><i>z</i><i>z</i>'; fxl.appendChild(zz); }
+  const snore = () => { if (!zz) return; const r = moon.querySelector('[data-k=moon]').getBoundingClientRect(), b = fxl.getBoundingClientRect(); Object.assign(zz.style, {left: `${r.left - b.left + r.width * .72}px`, top: `${r.top - b.top + r.height * .2}px`, fontSize: `${Math.max(15, r.width * .26)}px`}); };
   if (moon) new ResizeObserver(() => {
     const w = svg.clientWidth, h = svg.clientHeight; if (!w || !h) return;
     const k = Math.max(w / vb.width, h / vb.height), top = vb.y + vb.height - h / k;
@@ -184,9 +193,9 @@ function layerScene(svg) {
       let px = w * .13, py = h * .235; const r = Math.min(w * .075, 56 * k);
       if (svg.id === 'hero-scene') { const t = svg.getBoundingClientRect().top; px = w * .82; py = (document.querySelector('.countdown').getBoundingClientRect().bottom + document.querySelector('.hero-figs').getBoundingClientRect().top) / 2 - t; py = Math.min(py, h - 360 * k - r - 8); }
       moon.setAttribute('transform', `translate(${(vb.width / 2 + (px - w / 2) / k).toFixed(1)},${(vb.y + vb.height - (h - py) / k).toFixed(1)}) scale(${(r / 56 / k).toFixed(3)}) translate(-1290,-170)`);
-      return;
+      snore(); return;
     }
-    moon.setAttribute('transform', `translate(0,${Math.max(0, Math.min(330, top + 100) - 170).toFixed(1)})`);
+    moon.setAttribute('transform', `translate(0,${Math.max(0, Math.min(330, top + 100) - 170).toFixed(1)})`); snore();
   }).observe(svg.parentElement);
   const front = svg.querySelector('.sc-front');
   if (front) { const fl = mk('sc-frontl'); fl.appendChild(front); cv.after(fl); }
@@ -890,6 +899,9 @@ function drawStars() {
   box.textContent = ''; box.appendChild(cv);
   FX.twinkle(cv, stars, c => ({k: 1, kx: c.clientWidth, ky: c.clientHeight, kr: 1, ox: 0, oy: 0}));
 }
+{ // созвездие без одной звезды: видно, когда ёлка горит
+  const g = document.createElement('div'), H = Art.GOAT; g.className = 'goat'; g.innerHTML = `${Art.goat()}<i style="left:${H.hole[0] / H.w * 100}%;top:${H.hole[1] / H.h * 100}%"></i>`; $('intro-stars').after(g);
+}
 function shootingStar() {
   if ($('intro').hidden || FX.reduce || !FX.enabled) return;
   const el = document.createElement('span');
@@ -1177,20 +1189,73 @@ function pokeLive(e, host) {
       return true;
     }
     if (k === 'cat') { whisper(cx, r.top - 8, 'мяу'); SND.meow(); }
+    else if (k === 'snowman' && /\bsm\d/.test(n.getAttribute('class'))) { // собираем: туловище, голова, а потом всё остальное
+      if (n.dataset.busy) return true;
+      const st = n.classList.contains('sm0') ? 1 : n.classList.contains('sm1') ? 2 : 3;
+      n.dataset.busy = 1; setTimeout(() => delete n.dataset.busy, 700);
+      n.classList.remove('sm0', 'sm1', 'sm2', 'go1', 'go2', 'go3'); if (st < 3) n.classList.add('sm' + st); n.classList.add('go' + st);
+      SND.pop(.016); SND.paper(.014, .12, .1); setTimeout(() => { SND.pop(.034); FX.shed([{x: cx, y: r.bottom - r.height * (st === 1 ? .38 : .6), k: .5}]); }, 560);
+      if (st < 3) return true;
+      setTimeout(() => { n.classList.remove('go3'); again(n); whisper(cx, r.top - 18, 'привет!'); SND.pop(.03); find('snowman', cx, cy); }, 1000);
+      return true;
+    }
     else if (k === 'snowman') { again(n); whisper(cx, r.top - 18, 'привет!'); SND.pop(.03); }
     else if (k === 'hare') { again(n); SND.pop(.02); SND.pop(.016, .18); }
-    else if (k === 'moon') { const m = n.closest('.sc-moon'); m.classList.add('hi'); setTimeout(() => m.classList.remove('hi'), 3800); SND.bell(SND.N.G5, 0, 2.4, .014); SND.bell(SND.N.E5, .3, 2.6, .014); }
+    else if (k === 'moon') { // проснулась, подмигнула
+      const m = n.closest('.sc-moon'), first = !found.includes('moon'); setTimeout(() => m.classList.add('wink'), first ? 1300 : 0); setTimeout(() => m.classList.remove('wink'), first ? 1750 : 450);
+      SND.bell(SND.N.G5, 0, 2.4, .014); SND.bell(SND.N.E5, .3, 2.6, .014); if (first) whisper(cx, r.bottom + 40, 'уже праздник?');
+    }
+    else if (k === 'goat') {
+      const g = n.closest('.goat'); g.classList.add('hi'); clearTimeout(pokeLive.g); pokeLive.g = setTimeout(() => g.classList.remove('hi'), 6000);
+      FX.burst(cx, cy, 36, .6, ['#ffffff', '#dfe9ff', '#a9c2ff'], true); SND.arp(['E5', 'G5', 'A5', 'C6'], .16, .014); const b = g.getBoundingClientRect(); whisper(b.left + b.width / 2, b.bottom + 34, 'созвездие Козы');
+    }
     else if (k === 'church') { SND.bong(); whisper(cx, r.top - 6, 'бом-м-м'); }
     else if (k === 'chimney') { SND.whoosh(true, .6, .01); for (let i = 0; i < 3; i++) setTimeout(() => heart(cx + (i - 1) * 5, r.top), i * 420); }
     else if (k === 'bulb') { n.classList.remove('dead', 'poke'); SND.tick(.02); whisper(cx, r.bottom + 44, 'так-то лучше'); }
-    else { // снегирь вспорхнул, с забора осыпался снег, через четверть минуты вернётся
-      n.classList.add('away'); SND.paper(.016, .1); SND.paper(.012, .1, .12); SND.paper(.01, .1, .24);
-      FX.shed([{x: cx, y: r.bottom, k: .8}]); setTimeout(() => n.classList.remove('away'), 15000);
-    }
+    else birdFly(n, cx, r.bottom);
     find(k, cx, cy);
     return true;
   }
   return false;
+}
+/* ---------- снегири ----------
+   всё, кроме полёта, — короткие движения частей рисунка: класс is-* вешается на секунду-полторы, между ними птица ничего не стоит */
+function birdDo(n, act, ms = 1500) { if (n.classList.contains('away') || n.dataset.act) return; n.dataset.act = 1; n.classList.add('is-' + act); setTimeout(() => { n.classList.remove('is-' + act); delete n.dataset.act; }, ms); }
+function birdFly(n, x, y) {
+  const d = +n.dataset.dir || 1, L = n.classList, sp = n.getBoundingClientRect().width / 34; // размах полёта — по размеру птицы
+  for (const a of [...L]) if (a.startsWith('is-')) L.remove(a);
+  L.add('away');
+  const flap = (n, t) => { for (let i = 0; i < n; i++) SND.paper(.013 - i * .0012, .07, t + i * .11); };
+  flap(6, .18); document.querySelectorAll('.live[data-k=bird]').forEach(q => { if (q !== n && q.closest('.sc-live') === n.closest('.sc-live')) setTimeout(birdDo, 420, q, 'look'); });
+  if (FX.reduce) { n.style.opacity = 0; setTimeout(() => { n.style.opacity = ''; L.remove('away'); }, 9000); return; }
+  const at = (px, py, k, r, o, x = {}) => ({transform: `translate(${(px * d * sp).toFixed(1)}px,${(py * sp).toFixed(1)}px) rotate(${r * d}deg) scale(${k})`, opacity: o, ...x});
+  L.add('is-crouch');
+  setTimeout(() => {
+    L.remove('is-crouch'); L.add('is-fly'); FX.shed([{x, y, k: .8}]);
+    const up = n.animate([at(0, 0, 1, 0, 1, {easing: 'ease-out'}), at(34, -40, 1, -10, 1, {offset: .2}), at(86, -62, .96, 4, 1, {offset: .38}), at(150, -118, .88, -12, 1, {offset: .6}), at(232, -150, .78, 2, 1, {offset: .8}), at(330, -230, .64, -10, 0)], {duration: 2100, fill: 'forwards'});
+    setTimeout(() => { // вернулся с другой стороны круга
+      const back = n.animate([at(-300, -210, .62, 12, 0), at(-210, -122, .74, 4, 1, {offset: .26}), at(-120, -84, .88, 10, 1, {offset: .5}), at(-46, -42, .97, 6, 1, {offset: .74}), at(-9, -15, 1, -16, 1, {offset: .9}), at(0, 0, 1, 0, 1)], {duration: 2300, easing: 'linear', fill: 'forwards'}); up.cancel();
+      back.onfinish = () => { back.cancel(); L.remove('is-fly', 'away'); delete n.dataset.act; birdDo(n, 'land', 900); const r = n.getBoundingClientRect(); FX.shed([{x: r.left + r.width / 2, y: r.bottom, k: .5}]); };
+    }, 9500 + Math.random() * 4000);
+  }, 170);
+}
+if (!FX.reduce) setInterval(() => {
+  if (document.hidden || document.body.classList.contains('story-open')) return;
+  const seen = [...document.querySelectorAll('.live[data-k=bird], .live.sm0, .live.sm1')].filter(n => { if (!!n.closest('#intro') === intro.hidden || n.classList.contains('away')) return false; const r = n.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; });
+  if (!seen.length) return;
+  const n = seen[Math.floor(Math.random() * seen.length)], A = ['look', 'look', 'peck', 'peck', 'tail', 'fluff', 'hop', 'blink'];
+  if (n.dataset.k === 'snowman') { n.classList.add('is-wob'); setTimeout(() => n.classList.remove('is-wob'), 1100); return; }
+  const act = A[Math.floor(Math.random() * A.length)]; birdDo(n, act);
+  const pal = seen.find(q => q !== n && q.dataset.k === 'bird' && Math.abs(q.getBoundingClientRect().left - n.getBoundingClientRect().left) < 90); // сосед отвечает
+  if (pal && Math.random() < .55) setTimeout(birdDo, 500, pal, act === 'look' ? 'look' : 'tail');
+}, 1500);
+/* на компьютере над живым рисунком курсор становится рукой */
+if (matchMedia('(hover:hover)').matches) for (const host of [intro, $('top'), document.querySelector('.foot-sky')]) {
+  let t = 0; host.addEventListener('pointermove', e => {
+    if (e.timeStamp - t < 90) return; t = e.timeStamp;
+    const on = (host !== intro || lit) && [...host.querySelectorAll('.live:not(.away), .poke')].some(n => { const r = n.getBoundingClientRect(); return r.width && Math.abs(e.clientX - r.left - r.width / 2) <= Math.max(14, r.width / 2) && Math.abs(e.clientY - r.top - r.height / 2) <= Math.max(14, r.height / 2); });
+    if (on !== host.classList.contains('over-live')) host.classList.toggle('over-live', on);
+  }, {passive: true});
 }
 /* сердечко из дыма */
 function heart(x, y) {
@@ -1211,14 +1276,14 @@ document.querySelector('.foot-sky').addEventListener('click', e => pokeLive(e, e
   });
   $('hits-sec').appendChild(m);
 }
-/* почтовая печать в личных итогах: первое нажатие — находка, дальше печать не мешает листать */
+/* марка на обложке личных итогов отклеилась: нажатие приклеивает её и гасит штемпелем, дальше она не мешает листать */
 $('story').addEventListener('click', e => {
   if (found.includes('stamp')) return;
-  const s = [...$('story').querySelectorAll('.s-seal')].find(q => { const r = q.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
-  if (!s) return;
-  e.stopPropagation(); e.preventDefault();
-  s.animate([{scale: 1}, {scale: 1.35, offset: .4}, {scale: .94, offset: .62}, {scale: 1}], {duration: 520, easing: 'ease-in'}); SND.pop(.06, .28);
-  find('stamp', e.clientX, e.clientY);
+  const s = $('story').querySelector('.st'); if (!s) return;
+  const r = s.getBoundingClientRect(); if (e.clientX < r.left - 6 || e.clientX > r.right + 6 || e.clientY < r.top - 6 || e.clientY > r.bottom + 6) return;
+  e.stopPropagation(); e.preventDefault(); if (s.classList.contains('glue')) return;
+  s.classList.add('glue'); SND.paper(.02, .14);
+  setTimeout(() => { SND.pop(.07); SND.tick(.02); find('stamp', r.left + r.width / 2, r.top + r.height / 2); }, 620);
 }, true);
 for (const [q, where] of [['#scene', 'intro'], ['#hero-scene', 'hero'], ['#foot-scene', 'foot']]) { // северное сияние за рисунком деревни
   const a = document.createElement('div'); a.className = `aurora a-${where}`; a.setAttribute('aria-hidden', 'true'); a.innerHTML = '<i></i><i></i><i></i>'; document.querySelector(q).before(a);
@@ -1290,6 +1355,7 @@ if (!FX.reduce && 'IntersectionObserver' in window) {
 }
 
 /* ================= истории ================= */
+const POSTMARK = `<svg class="st-mark" viewBox="0 0 150 80" aria-hidden="true"><defs><path id="pmT" d="M11,40a29,29 0 0 1 58,0"/><path id="pmB" d="M7.500,40a32.500,32.500 0 0 0 65,0"/></defs><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="40" cy="40" r="37"/><circle cx="40" cy="40" r="23" stroke-width="1.400"/><path d="M74,21q9,-7 18,0t18,0t18,0t18,0M80,34q9,-7 18,0t18,0t18,0t14,-2M80,47q9,-7 18,0t18,0t18,0t14,-2M74,60q9,-7 18,0t18,0t18,0t18,0" stroke-width="2" stroke-linecap="round" opacity=".6"/></g><g fill="currentColor" font-family="Manrope,sans-serif" font-weight="800" text-anchor="middle"><text font-size="9.500" letter-spacing=".6"><textPath href="#pmT" startOffset="50%">ВЕЛИКИЙ</textPath></text><text font-size="9.500" letter-spacing=".6"><textPath href="#pmB" startOffset="50%">УСТЮГ</textPath></text><text x="40" y="39" font-size="13">31.12</text><text x="40" y="51" font-size="11">${Y.year}</text></g></svg>`;
 const rankOf = (u, key) => [...Y.users].sort((a, b) => b.s[key] - a.s[key]).indexOf(u) + 1;
 const sbars = (rows, max) => `<div class="sbars">${rows.map(([l, v, shown]) => `<div class="sbar"><span>${esc(l)}</span><i style="width:${(v / max * 100).toFixed(1)}%"></i><span class="v">${esc(shown ?? v)}</span></div>`).join('')}</div>`;
 
@@ -1412,7 +1478,7 @@ function slidesFor(u) {
   const others = Y.users.filter(x => x !== u);
 
   /* 1. обложка: подарок открывается */
-  add('red cover', `<span class="s-seal low">Почта Деда Мороза<small>${Y.year}</small></span>
+  add('red cover', `<span class="st"><span class="s-seal">Почта Деда Мороза<small>${Y.year}</small></span><i class="st-curl"></i>${POSTMARK}</span>
     <p class="script s-hello">Лично в руки</p>
     <p class="huge shiny" style="font-size:clamp(64px,22vw,112px);letter-spacing:-.02em;padding-right:.08em">${Y.year}</p>
     <div class="s-who"><img decoding="async" class="s-ava" src="${esc(u.avatar)}" alt=""><div><p class="k">Аниме-итоги</p><h3 style="overflow-wrap:anywhere">${esc(u.nick)}</h3></div></div>

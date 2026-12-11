@@ -166,7 +166,9 @@ window.Art = (() => {
   }
 
   /* ================= луна ================= */
+  // спит в колпаке, пока не разбудят; лица переключает класс got-moon на странице
   function moon(x, y) { // радиус 56
+    const eye = cx => `<ellipse cx="${cx}" cy="-8" rx="5" ry="6.4" fill="#3b2f22"/><circle cx="${cx - 1.800}" cy="-10.8" r="2" fill="#fff"/><circle cx="${cx + 1.600}" cy="-5.2" r="1" fill="#d8c08a"/>`;
     const cr = (cx, cy, q) => `<circle cx="${cx}" cy="${cy}" r="${q}" fill="url(#aCrater)"/><path d="M${f1(cx - q * .92)},${f1(cy + q * .3)}A${q},${q} 0 0 0 ${f1(cx + q * .96)},${f1(cy + q * .16)}" fill="none" stroke="#fffdf2" stroke-opacity=".75" stroke-width="${f1(Math.max(.8, q * .14))}" stroke-linecap="round"/>`;
     return `<circle cx="${x}" cy="${y}" r="210" fill="url(#aHalo)"/><circle cx="${x}" cy="${y}" r="82" fill="url(#aHalo2)"/>
       <circle class="poke" data-k="moon" cx="${x}" cy="${y}" r="56" fill="url(#aMoon)"/>
@@ -174,8 +176,12 @@ window.Art = (() => {
         ${cr(-12, -38, 4)}${cr(34, -24, 5)}${cr(-38, -8, 4.4)}${cr(22, 22, 6)}${cr(-18, 32, 5)}${cr(40, 10, 3)}${cr(8, -12, 2.6)}${cr(-6, 44, 2.6)}
         <circle r="56" fill="url(#aLimb)"/>`)}
       <g class="moon-face">${at(x, y, 1, `<g fill="#fff6d8" opacity=".9"><ellipse cx="-17" cy="-9" rx="13" ry="10"/><ellipse cx="17" cy="-9" rx="13" ry="10"/><ellipse cy="15" rx="21" ry="12"/></g>
-        <g fill="none" stroke="#7a6640" stroke-linecap="round"><path d="M-26,-9q8.4,8.6 17,.4M26,-9q-8.4,8.6 -17,.4" stroke-width="3"/><path d="M-25,-6.6l-3.6,2.4M-21,-3.6l-2.2,3.2M25,-6.6l3.6,2.4M21,-3.6l2.2,3.2" stroke-width="1.8"/><path d="M-25,-21q6,-4.6 12,-2.4M25,-21q-6,-4.6 -12,-2.4" stroke-width="2" stroke-opacity=".6"/><path d="M-16,12q16,15 32,0" stroke-width="3.2"/><path d="M-18.6,10.4q1.4,2.8 4,2.6M18.6,10.4q-1.4,2.8 -4,2.6" stroke-width="2"/><path d="M-2.6,4q2.6,2.4 5.2,0" stroke-width="2" stroke-opacity=".55"/></g>
-        <ellipse cx="-30" cy="7" rx="9" ry="6.4" fill="url(#aBlush)"/><ellipse cx="30" cy="7" rx="9" ry="6.4" fill="url(#aBlush)"/>`)}</g>`;
+        <ellipse cx="-30" cy="7" rx="9" ry="6.4" fill="url(#aBlush)"/><ellipse cx="30" cy="7" rx="9" ry="6.4" fill="url(#aBlush)"/><path d="M-2.6,4q2.6,2.4 5.2,0" stroke="#7a6640" stroke-width="2" stroke-opacity=".55" fill="none" stroke-linecap="round"/>
+        <g class="m-wake"><g fill="none" stroke="#7a6640" stroke-linecap="round"><path d="M-25,-23q6,-5 12.6,-2.6M25,-23q-6,-5 -12.6,-2.6" stroke-width="2.2" stroke-opacity=".7"/><path d="M-16,12q16,15 32,0" stroke-width="3.2"/><path d="M-18.6,10.4q1.4,2.8 4,2.6M18.6,10.4q-1.4,2.8 -4,2.6" stroke-width="2"/><path d="M-5,21.4q5,2.600 10,0" stroke-width="1.6" stroke-opacity=".5"/></g>
+          ${eye(-17)}<g class="m-eye">${eye(17)}</g><path class="m-wink" d="M26,-9q-8.4,-8 -17,-.4" fill="none" stroke="#5d4c2c" stroke-width="3.4" stroke-linecap="round"/></g>
+        <g class="m-sleep"><g fill="none" stroke="#7a6640" stroke-linecap="round"><path d="M-26,-9q8.4,8.6 17,.4M26,-9q-8.4,8.6 -17,.4" stroke-width="3"/><path d="M-25,-6.6l-3.6,2.4M-21,-3.6l-2.2,3.2M25,-6.6l3.6,2.4M21,-3.6l2.2,3.2" stroke-width="1.8"/><path d="M-25,-20q6,-3 12,-.6M25,-20q-6,-3 -12,-.6" stroke-width="2" stroke-opacity=".5"/></g><ellipse cx="1" cy="16" rx="4" ry="4.8" fill="#8a6a44"/><ellipse cx="1" cy="17.600" rx="2.500" ry="2.600" fill="#c98372"/></g>
+        <g class="m-cap"><path d="M-43,-40C-40,-66 -16,-92 14,-92C40,-92 60,-78 64,-57C54,-66 43,-64 35,-47Q-8,-64 -43,-40Z" fill="url(#aRed)"/><path d="M14,-92C40,-92 60,-78 64,-57C54,-66 43,-64 35,-47C32,-62 26,-74 8,-80C20,-82 34,-78 44,-70C38,-82 28,-90 14,-92Z" fill="#8d1618" opacity=".4"/><path d="M-30,-58C-20,-74 -6,-82 8,-83" stroke="#ff9d8c" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".8"/>
+          <path d="${spline([[-50, -31], [-47, -44], [-33, -51], [-12, -58.5], [10, -60], [31, -56], [41, -48], [39, -38], [26, -41], [8, -45], [-12, -44], [-32, -37], [-42, -28]])}" fill="url(#aSnowB)"/><path d="M-40,-40q12,-8 26,-11M0,-53q14,-1 28,4" stroke="#a9bbe6" stroke-width="1.400" stroke-opacity=".6" fill="none" stroke-linecap="round"/><path d="${blob(64, -52, 9.6, 9.600, .14, 61)}" fill="url(#aSnowB)"/></g>`)}</g>`;
   }
 
   /* ================= снеговик ================= */
@@ -199,35 +205,41 @@ window.Art = (() => {
       <path d="M-16.4,.6C-7,5 7,5 16.4,.6L16.8,4C7,8.6 -7,8.6 -16.8,4Z" fill="#a5b4d6"/><path d="M-16.4,.8C-7,5.2 7,5.2 16.4,.8" stroke="#eef3ff" stroke-width="1" fill="none"/>
       <path d="M-11.6,-22C-14,-28.6 -6.4,-31.4 -1,-31C6,-33 13.4,-28.6 11.8,-21.6C9.4,-18.6 7,-21.4 4.6,-19.4C2,-17 -.6,-21 -3.4,-19.2C-6,-17.6 -9.4,-18.8 -11.6,-22Z" fill="url(#aSnowT)"/>
       <g transform="translate(-13,-1) rotate(-14)"><path d="M0,0C-6,-4 -10,-10 -12,-17M0,0C-2,-8 -3,-13 -2.4,-20M0,0C3,-6 5,-10 8,-13" stroke="#2c7a4b" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M-4,-4l-5,0M-7.6,-8.6l-5.6,-.4M-7.6,-8.6l.6,-5M-10,-13l-4.6,-1.4M-10,-13l1.4,-4M-2,-9l-3.4,-2.6M-2,-9l3,-2.8M-2.6,-14.6l-3,-2.6M-2.6,-14.6l2.8,-2.4" stroke="#3f9a63" stroke-width="1.2" stroke-linecap="round"/><g fill="url(#aBerry)"><circle cx="-1" cy="-1.4" r="2.8"/><circle cx="3.4" cy="-3.6" r="2.6"/><circle cx="1" cy="-6" r="2.5"/></g></g></g></g>`;
-    return at(x, y, s, `<ellipse cx="20" cy="3" rx="62" ry="8.6" fill="url(#aCast)"/>
-      ${broom}
-      <path d="${blob(0, -27, 35, 30, .035, 11)}" fill="url(#aSnowB)"/><path d="M-25,-14q5,9 15,11M-28,-30q-1,-8 4,-15M14,-6q10,-3 13,-11" stroke="#a9bbe6" stroke-opacity=".55" stroke-width="1.6" fill="none" stroke-linecap="round"/><ellipse cy="-50" rx="23" ry="8" fill="url(#aOcc)"/>
-      <path d="${blob(0, -66, 25, 22, .035, 23)}" fill="url(#aSnowB)"/><path d="M-19,-60q2,7 8,10M17,-55q3,-3 4.6,-7" stroke="#a9bbe6" stroke-opacity=".55" stroke-width="1.5" fill="none" stroke-linecap="round"/><ellipse cy="-82" rx="18" ry="8" fill="url(#aOcc)"/>
-      ${armL}${armR}${coal(-.6, -62, 2.6, 7)}${coal(-.4, -52.4, 2.5, 17)}${coal(0, -36, 2.7, 27)}
-      <path d="${blob(0, -99.6, 20, 19, .03, 37)}" fill="url(#aSnowB)"/>
+    // каждая часть в своей группе: разобранного снеговика собирают нажатиями (классы sm0…sm2 на рисунке), без них он целый
+    const part = (c, body) => `<g class="sm-p ${c}">${body}</g>`;
+    return at(x, y, s, `<ellipse cx="20" cy="3" rx="62" ry="8.6" fill="url(#aCast)"/><g class="sm-sh"><ellipse cx="66" cy="3" rx="34" ry="6" fill="url(#aCast)"/><ellipse cx="-54" cy="4" rx="32" ry="6" fill="url(#aCast)"/></g>
+      ${part('sm-broom', broom)}
+      <path d="${blob(0, -27, 35, 30, .035, 11)}" fill="url(#aSnowB)"/><path d="M-25,-14q5,9 15,11M-28,-30q-1,-8 4,-15M14,-6q10,-3 13,-11" stroke="#a9bbe6" stroke-opacity=".55" stroke-width="1.6" fill="none" stroke-linecap="round"/><g class="sm-o1"><ellipse cy="-50" rx="23" ry="8" fill="url(#aOcc)"/></g>${coal(0, -36, 2.7, 27)}
+      ${part('sm-mid', `<path d="${blob(0, -66, 25, 22, .035, 23)}" fill="url(#aSnowB)"/><path d="M-19,-60q2,7 8,10M17,-55q3,-3 4.6,-7" stroke="#a9bbe6" stroke-opacity=".55" stroke-width="1.5" fill="none" stroke-linecap="round"/>${coal(-.6, -62, 2.6, 7)}${coal(-.4, -52.4, 2.5, 17)}<circle cx="-10" cy="-74" r=".8" fill="#fff"/>`)}<g class="sm-o2"><ellipse cy="-82" rx="18" ry="8" fill="url(#aOcc)"/></g>
+      ${part('sm-al', armL)}${part('sm-ar', armR)}
+      ${part('sm-head', `<path d="${blob(0, -99.6, 20, 19, .03, 37)}" fill="url(#aSnowB)"/>
       <ellipse cx="-13.4" cy="-95.6" rx="4.6" ry="3.2" fill="url(#aBlush)"/><ellipse cx="13.6" cy="-95.6" rx="4.2" ry="3.2" fill="url(#aBlush)"/>
       ${coal(-7.4, -103, 2.7, 41)}${coal(7.4, -103, 2.7, 43)}
-      ${[[-11, -92.4], [-7.6, -89.2], [-3, -87.6], [2, -87.8], [6.4, -89.6]].map((p, i) => `<path d="${blob(p[0], p[1], 1.35, 1.25, .3, 51 + i * 3, 6)}" fill="#1d1a26"/>`).join('')}
-      <g transform="translate(-.4,-1.4)"><ellipse cx="7" cy="-91" rx="8" ry="1.8" fill="#7f93cf" opacity=".4"/><path d="M-1.6,-98.4C5,-99.4 16,-97 24,-92.6C15,-91.8 4,-91 -1.2,-92.2C-3.6,-93.6 -3.8,-97.2 -1.6,-98.4Z" fill="url(#aCarrot)"/><path d="M3,-98.4q1,1.6 .4,3M8,-97.6q.8,1.2 .4,2.4M12,-92.4q.2,-1.2 -.4,-2M16.6,-95.6q.4,.8 .1,1.6" stroke="#b9500c" stroke-opacity=".7" stroke-width=".9" fill="none" stroke-linecap="round"/></g>
-      ${scarf}${hat}
-      <path d="${spline([[-50, 4], [-40, -5], [-27, -7], [-14, -1], [2, 1.6], [18, -1.4], [30, -7.6], [42, -4], [54, 4], [30, 8.6], [-24, 8.6]])}" fill="url(#aHeap)"/><g fill="#fff"><circle cx="-12" cy="-40" r=".9"/><circle cx="-21" cy="-24" r=".8"/><circle cx="-10" cy="-74" r=".8"/><circle cx="-8" cy="-18" r=".8"/></g>`, ' class="live" data-k="snowman"');
+      ${[[-11, -92.4], [-7.6, -89.2], [-3, -87.6], [2, -87.8], [6.4, -89.6]].map((p, i) => `<path d="${blob(p[0], p[1], 1.35, 1.25, .3, 51 + i * 3, 6)}" fill="#1d1a26"/>`).join('')}`)}
+      ${part('sm-nose', `<g transform="translate(-.4,-1.4)"><path d="M-1.6,-98.4C5,-99.4 16,-97 24,-92.6C15,-91.8 4,-91 -1.2,-92.2C-3.6,-93.6 -3.8,-97.2 -1.6,-98.4Z" fill="url(#aCarrot)"/><path d="M3,-98.4q1,1.6 .4,3M8,-97.6q.8,1.2 .4,2.4M12,-92.4q.2,-1.2 -.4,-2M16.6,-95.6q.4,.8 .1,1.6" stroke="#b9500c" stroke-opacity=".7" stroke-width=".9" fill="none" stroke-linecap="round"/></g>`)}
+      ${part('sm-scarf', scarf)}${part('sm-hatw', hat)}
+      <path d="${spline([[-50, 4], [-40, -5], [-27, -7], [-14, -1], [2, 1.6], [18, -1.4], [30, -7.6], [42, -4], [54, 4], [30, 8.6], [-24, 8.6]])}" fill="url(#aHeap)"/><g fill="#fff"><circle cx="-12" cy="-40" r=".9"/><circle cx="-21" cy="-24" r=".8"/><circle cx="-8" cy="-18" r=".8"/></g>`, ' class="live" data-k="snowman"');
   }
 
   /* ================= снегирь ================= */
-  function bird(x, y, s, dir, delay = 0) { // рисунок 100×80, лапы в (54,80)
+  // части (хвост, крыло, голова, раскрытые крылья) двигают классы is-* — их ненадолго вешает app.js
+  function bird(x, y, s, dir) { // рисунок 100×80, лапы в (54,80)
+    const wing = `<path d="M62,44C54,34 44,16 22,-4C8,-16 -10,-26 -26,-28C-24,-20 -20,-16 -14,-11C-18,-10 -18,-8 -12,-3C-15,-1 -13,2 -6,6C-8,9 -4,12 2,15C2,19 8,22 14,24C20,36 34,50 50,54C58,55 64,50 62,44Z" fill="url(#aInk)"/><path d="M52,44C42,30 30,18 12,6C16,14 22,20 24,26C32,38 42,46 52,50Z" fill="#98a5c4"/><path d="M40,44C32,38 26,30 23,23C18,21 12,18 8,15C14,28 26,42 40,49Z" fill="#f2f5fd" opacity=".9"/><path d="M18,2L-18,-20M16,9L-8,-6M16,16L0,7" stroke="#59658f" stroke-width="1.4" stroke-linecap="round"/>`;
     const body = `<g transform="translate(-54,-80)">
-      <path d="M50,74l-2,7M60,75l1,6" stroke="#4b3a3c" stroke-width="2.4" stroke-linecap="round"/><path d="M48,80l-5,2M48,80l4,2.4M48,80l0,2.6M61,80l-4.4,2.2M61,80l5,2M61,80l.6,2.6" stroke="#4b3a3c" stroke-width="1.9" stroke-linecap="round"/>
-      <path d="M30,48C18,54 4,63 -6,74C-2,77 4,76 8,74C18,70 30,64 38,58Z" fill="url(#aInk)"/><path d="M-3,74C8,66 20,58 30,53" stroke="#56618a" stroke-width="1.4" fill="none"/>
-      <path d="M72,10C58,6 44,12 34,24C24,35 17,46 20,57C25,71 42,79 57,78C77,76 91,60 91,40C91,24 84,13 72,10Z" fill="url(#aBirdBack)"/>
+      <g class="b-legs"><path d="M50,74l-2,7M60,75l1,6" stroke="#4b3a3c" stroke-width="2.4" stroke-linecap="round"/><path d="M48,80l-5,2M48,80l4,2.4M48,80l0,2.6M61,80l-4.4,2.2M61,80l5,2M61,80l.6,2.6" stroke="#4b3a3c" stroke-width="1.9" stroke-linecap="round"/></g>
+      <g class="b-all"><g class="b-fly b-far" opacity=".9">${wing}</g>
+      <g class="b-tail"><path d="M30,48C18,54 4,63 -6,74C-2,77 4,76 8,74C18,70 30,64 38,58Z" fill="url(#aInk)"/><path d="M-3,74C8,66 20,58 30,53" stroke="#56618a" stroke-width="1.4" fill="none"/></g>
+      <g class="b-puff"><path d="M72,10C58,6 44,12 34,24C24,35 17,46 20,57C25,71 42,79 57,78C77,76 91,60 91,40C91,24 84,13 72,10Z" fill="url(#aBirdBack)"/>
       <path d="M20,56C25,70 40,78 54,78C46,72 40,64 38,55Z" fill="#f5f7fd"/>
       <path d="M72,24C62,30 52,38 47,50C43,62 48,74 57,78C77,76 91,60 91,40C91,30 88,22 83,18Z" fill="url(#aBirdRed)"/>
-      <path d="M52,70q3,4 8,4M62,66q4,3 9,1M74,56q4,1 7,-2" stroke="#ff9a80" stroke-opacity=".65" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M48,62q1,7 6,11M56,48q-5,5 -6,11" stroke="#a31d1c" stroke-opacity=".4" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-      <path d="M44,28C32,32 22,44 12,64C26,66 44,60 54,47C60,38 56,27 44,28Z" fill="url(#aInk)"/><path d="M47,30C36,33 30,40 27,47C38,50 50,46 56,39C56,32 53,29 47,30Z" fill="#98a5c4"/><path d="M27,47C37,51 49,48 56.4,40L55,46C47,54 35,56 23,54Z" fill="#f7f9ff"/>
-      <path d="M18,61C28,60 38,57 46,52M22,57C30,57 38,55 44,52" stroke="#5b6791" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M33,38q7,4 15,1M38,33q6,3 12,1" stroke="#7685ab" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-      <path d="M62,12C70,5 85,7 91,18C94,24 94,30 90,33C85,35 81,31 79,28C72,29 64,25 60,20C59,17 60,14 62,12Z" fill="url(#aInk)"/><path d="M66,12.6C72,8.6 80,9.6 85,14" stroke="#6b7aa8" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M52,70q3,4 8,4M62,66q4,3 9,1M74,56q4,1 7,-2" stroke="#ff9a80" stroke-opacity=".65" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M48,62q1,7 6,11M56,48q-5,5 -6,11" stroke="#a31d1c" stroke-opacity=".4" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>
+      <g class="b-wing"><path d="M44,28C32,32 22,44 12,64C26,66 44,60 54,47C60,38 56,27 44,28Z" fill="url(#aInk)"/><path d="M47,30C36,33 30,40 27,47C38,50 50,46 56,39C56,32 53,29 47,30Z" fill="#98a5c4"/><path d="M27,47C37,51 49,48 56.4,40L55,46C47,54 35,56 23,54Z" fill="#f7f9ff"/>
+      <path d="M18,61C28,60 38,57 46,52M22,57C30,57 38,55 44,52" stroke="#5b6791" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M33,38q7,4 15,1M38,33q6,3 12,1" stroke="#7685ab" stroke-width="1.2" fill="none" stroke-linecap="round"/></g>
+      <g class="b-head"><path d="M62,12C70,5 85,7 91,18C94,24 94,30 90,33C85,35 81,31 79,28C72,29 64,25 60,20C59,17 60,14 62,12Z" fill="url(#aInk)"/><path d="M66,12.6C72,8.6 80,9.6 85,14" stroke="#6b7aa8" stroke-width="2" fill="none" stroke-linecap="round"/>
       <path d="M89.6,17C96,17.4 101,22 102,26.4C98,31 92,33 88.6,32Z" fill="url(#aBeak)"/><path d="M90,25.6C94,25.2 98,25.6 101.6,26.4" stroke="#11131c" stroke-width="1" fill="none"/>
-      <circle cx="81.4" cy="20" r="3.5" fill="#05060b"/><circle cx="81.4" cy="20" r="3.5" fill="none" stroke="#7484b2" stroke-width=".8"/><circle cx="80.2" cy="18.8" r="1.2" fill="#fff"/></g>`;
-    return `<g class="live" data-k="bird"><g class="bird" style="--bd:${delay}s"><g transform="translate(${f1(x)},${f1(y)}) scale(${dir * s},${s})">${body}</g></g></g>`;
+      <g class="b-eye"><circle cx="81.4" cy="20" r="3.5" fill="#05060b"/><circle cx="81.4" cy="20" r="3.5" fill="none" stroke="#7484b2" stroke-width=".8"/><circle cx="80.2" cy="18.8" r="1.2" fill="#fff"/></g></g>
+      <g class="b-fly b-near">${wing}</g></g></g>`;
+    return `<g class="live" data-k="bird" data-dir="${dir}"><g class="bird"><g transform="translate(${f1(x)},${f1(y)}) scale(${dir * s},${s})">${body}</g></g></g>`;
   }
 
   /* ================= кот ================= */
@@ -263,14 +275,14 @@ window.Art = (() => {
   /* ================= мандарины и санки ================= */
   const mandarin = (x, y, leaf, s = 1) => at(x, y, s, `<circle r="7.8" fill="url(#aMand)"/><g fill="#b9500c" opacity=".35"><circle cx="2.6" cy="1.6" r=".5"/><circle cx="-.6" cy="3.6" r=".5"/><circle cx="4.4" cy="-1.6" r=".5"/><circle cx="-3.4" cy="1.4" r=".5"/><circle cx="1.6" cy="5.4" r=".5"/></g><ellipse cx="-3" cy="-3.8" rx="2.4" ry="1.5" fill="#fff" opacity=".6" transform="rotate(-32 -3 -3.8)"/>
     <path d="M0,-7.4l1.6,1 1.8,-.4 -.9,1.5 .5,1.6 -1.7,-.5 -1.3,1.2 -.9,-1.5 -1.7,-.1 .9,-1.5z" fill="#3c7a3d"/>${leaf ? `<path d="M.4,-6.6C3,-13 9,-13.6 12.4,-11.4C10.4,-6.6 5,-4.8 .4,-6.6Z" fill="url(#aLeaf)"/><path d="M1.4,-6.9C5,-8.6 8,-10 11.4,-11.2" stroke="#bfe6a8" stroke-opacity=".7" stroke-width=".6" fill="none"/>` : ''}`);
-  // советские санки: трубчатые полозья и цветные рейки; двенадцать мест под мандарины
-  const SLOTS = [[-27, -30], [-13, -30, 1], [1, -30], [15, -30, 1], [29, -30], [-20, -42, 1], [-6, -42], [8, -42, 1], [22, -42], [-13, -54], [1, -54, 1], [15, -54]];
+  // советские санки: трубчатые полозья и цветные рейки; десять мест под мандарины, горкой
+  const SLOTS = [[-20, -30], [-6, -30, 1], [8, -30], [22, -30, 1], [-13, -42, 1], [1, -42], [15, -42, 1], [-6, -54], [8, -54, 1], [1, -66, 1]];
   function sled(x, y, s = 1) {
     const tube = (d, dx, dy, far) => `<g transform="translate(${dx},${dy})" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="${far ? '#39466e' : '#4d5b88'}" stroke-width="5"/><path d="${d}" stroke="${far ? '#7585b3' : '#b9c6e4'}" stroke-width="3.2"/>${far ? '' : `<path d="${d}" stroke="#fff" stroke-width="1" transform="translate(-.5,-.8)"/>`}</g>`;
     const run = 'M-42,-2H38C56,-2 64,-14 58,-25C54,-31 47,-28 42,-23', leg = 'M-30,-2V-18M22,-2V-18', back = 'M-40,-22L-47,-50';
     const col = ['#2f6fd0', '#2f9a5f', '#f2b93b', '#d6322b'];
     const slats = col.map((c, i) => { const t0 = i / 4, t1 = (i + .86) / 4, q = t => [10 * (1 - t), -31 + 9 * t]; const [a, b] = [q(t0), q(t1)]; return `<path d="M${f1(-44 + a[0])},${f1(a[1])}H${f1(42 + a[0])}q3,${f1((b[1] - a[1]) / 2)} 0,${f1(b[1] - a[1])}H${f1(-44 + b[0])}q-3,${f1((a[1] - b[1]) / 2)} 0,${f1(a[1] - b[1])}z" fill="${c}"/><path d="M${f1(-43 + a[0])},${f1(a[1] + .5)}H${f1(41 + a[0])}" stroke="#fff" stroke-opacity=".4" stroke-width=".6"/>`; }).join('');
-    return `<g class="poke" data-k="sled">${at(x, y, s, `<rect x="-52" y="-66" width="116" height="70" fill="transparent"/><ellipse cx="16" cy="1" rx="68" ry="6.6" fill="url(#aCast)"/>
+    return `<g class="poke" data-k="sled">${at(x, y, s, `<rect x="-52" y="-76" width="116" height="80" fill="transparent"/><ellipse cx="16" cy="1" rx="68" ry="6.6" fill="url(#aCast)"/>
       ${tube(run, 10, -8, 1)}${tube(leg, 10, -8, 1)}${tube(back, 10, -8, 1)}
       <path d="M-47,-50L-37,-58" stroke="#4d5b88" stroke-width="5" stroke-linecap="round"/><path d="M-47.6,-53L-37.6,-61L-35,-50L-45,-42Z" fill="#d6322b"/><path d="M-47.2,-52L-37.4,-60" stroke="#ff9d8c" stroke-width="1"/><path d="M-45.4,-49.6L-35.8,-57.4M-44.8,-46L-35.2,-53.6" stroke="#8d1618" stroke-opacity=".5" stroke-width=".7"/>
       ${slats}<path d="M-44,-22.6H42l0,2.4H-44z" fill="#8d1618"/>
@@ -278,6 +290,23 @@ window.Art = (() => {
       ${SLOTS.map(q => `<g class="mand">${mandarin(...q)}</g>`).join('')}
       <path d="M59,-24C74,-18 66,-2 80,1C90,3 96,-4 90,-7C84,-9 80,0 92,3" stroke="#b8231f" stroke-width="1.9" fill="none" stroke-linecap="round"/><path d="M59.4,-24.6C74,-19 66.6,-3 80,.2" stroke="#ff8f7d" stroke-width=".7" fill="none" stroke-linecap="round"/>
       <path d="${spline([[-52, 2], [-40, -3], [-20, -1.4], [4, -2.6], [26, -1], [44, -3], [56, 1.6], [20, 5], [-30, 5]])}" fill="url(#aHeap)"/>`)}</g>`;
+  }
+
+  /* ================= созвездие козы (символ 2027 года) =================
+     одной звезды не хватает: GOAT.hole. Линии к ней (lost) обрываются, пока её не зажгут */
+  const GOAT = {w: 240, h: 210, hole: [78, 62],
+    stars: [[34, 84, 2.6], [46, 112, 1.8], [112, 22, 2.4], [102, 106, 2.8], [196, 88, 3], [222, 66, 1.9], [92, 148, 2.2], [98, 196, 2.5], [128, 138, 2], [130, 196, 2.2], [172, 136, 2.2], [194, 158, 1.9], [186, 196, 2.5]],
+    lines: [[0, 1], [3, 4], [4, 5], [3, 6], [6, 7], [3, 8], [8, 9], [8, 10], [4, 10], [10, 11], [11, 12]], lost: [0, 2, 3]};
+  function goat() {
+    const S = GOAT.stars, H = GOAT.hole, star = (x, y, q, c = '') => `<g${c}><circle cx="${x}" cy="${y}" r="${q * 4.2}" fill="url(#goG)"/><circle cx="${x}" cy="${y}" r="${q}" fill="#fffdf2"/></g>`;
+    const cut = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k].map(f1).join(',');
+    return `<svg viewBox="0 0 ${GOAT.w} ${GOAT.h}" aria-hidden="true"><defs>${rad('goG', .5, .5, .5, [0, '#dfe9ff', .75], [.4, '#a9c2ff', .22], [1, '#a9c2ff', 0])}${lin('goF', 1, [0, '#cfe0ff', .34], [1, '#8fb1ff', .1])}</defs>
+      <g class="go-body"><path d="M78,60C70,62 60,70 50,76C42,80 34,80 33,85C33,91 40,94 47,94C50,101 49,108 46,116C54,112 58,104 59,96C66,98 72,97 77,94C82,102 84,112 87,122C89,134 90,142 90,152L88,178L93,198L104,198L103,182L106,158C112,156 118,154 124,150L124,178L127,198L137,198L137,180L141,150C152,150 162,147 168,143C174,150 184,154 187,162L183,180L181,198L192,198L198,180C200,168 200,156 199,146C206,130 208,110 203,96C212,90 222,82 226,64C216,66 206,74 199,82C184,80 164,86 146,88C128,90 116,86 108,78C102,70 94,62 86,58Z" fill="url(#goF)" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="1.1" stroke-linejoin="round"/>
+        <path d="M74,59C74,42 88,24 113,20C124,18 133,24 134,33C126,28 117,29 109,35C98,42 90,50 86,60Z" fill="url(#goF)" stroke="#cfe0ff" stroke-opacity=".6" stroke-width="1.1" stroke-linejoin="round"/><path d="M82,42l8,6M90,33l8,7M101,26l6,8M113,22l3,8" stroke="#cfe0ff" stroke-opacity=".4" stroke-width="1" stroke-linecap="round"/>
+        <path d="M86,62C94,62 103,67 108,75C98,77 89,73 84,67Z" fill="#b9ceff" fill-opacity=".28" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="1"/><ellipse cx="62" cy="77" rx="2.2" ry="2.600" fill="#eef4ff" opacity=".9"/><path d="M36,88q5,2 9,0" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="1" fill="none" stroke-linecap="round"/></g>
+      <g fill="none" stroke="#b9ceff" stroke-width="1.2" stroke-linecap="round"><path stroke-opacity=".5" d="${GOAT.lines.map(([a, b]) => `M${cut(S[a], S[b], .06)}L${cut(S[a], S[b], .94)}`).join('')}"/><path class="go-cut" stroke-opacity=".5" stroke-dasharray="1.5 5" d="${GOAT.lost.map(k => `M${cut(S[k], H, .08)}L${cut(S[k], H, .62)}`).join('')}"/>
+        <g class="go-new" stroke-opacity=".8">${GOAT.lost.map(k => `<path pathLength="1" d="M${H.join(',')}L${S[k][0]},${S[k][1]}"/>`).join('')}</g></g>
+      ${S.map(q => star(...q)).join('')}${star(H[0], H[1], 3.6, ' class="go-star"')}<circle class="poke" data-k="goat" cx="${H[0]}" cy="${H[1]}" r="15" fill="transparent"/></svg>`;
   }
 
   /* ================= мышонок ================= */
@@ -314,5 +343,5 @@ window.Art = (() => {
     ${lin('aInk', 1, [0, '#3a4260'], [.5, '#1c1f30'], [1, '#12131f'])}${lin('aBirdBack', 1, [0, '#aab6d2'], [.6, '#7c89a8'], [1, '#69748f'])}${rad('aBirdRed', .6, .28, .8, [0, '#ff8a63'], [.4, '#ee4a35'], [1, '#b3221f'])}${lin('aBeak', 1, [0, '#6c7288'], [.5, '#31343f'], [1, '#15161d'])}
     ${lin('aCat', 1, [0, '#3b3347'], [1, '#17121e'])}${rad('aFur', .4, .28, .85, [0, '#ffffff'], [.55, '#f1f5ff'], [1, '#b5c4ea'])}${lin('aEar', 1, [0, '#f7cdd2'], [1, '#e59aa5'])}${rad('aMand', .34, .3, .8, [0, '#ffd08a'], [.38, '#fb9d30'], [.78, '#ec7b14'], [1, '#c4560a'])}${lin('aLeaf', 0, [0, '#2f7d3c'], [1, '#6dbb58'])}`;
 
-  return {defs, fir, FIRV, izba, fence, church, moon, snowman, bird, cat, hare, sled, mandarin, mouse, branch, blob, spline, rng};
+  return {defs, fir, FIRV, izba, fence, church, moon, snowman, bird, cat, hare, sled, goat, GOAT, mandarin, mouse, branch, blob, spline, rng};
 })();

@@ -300,7 +300,9 @@ html.anim .tk.rv.in,html.anim .tk.rv.in:hover{transform:none}
 .grid2 b.word{font-size:clamp(16px,5vw,22px)}
 .grid2>div{font-size:14px;line-height:1.35}
 /* обложка: печать в правом верхнем углу, подсказка свободна */
-.slide.cover .s-seal.low{top:calc(52px + env(safe-area-inset-top,0px));bottom:auto;right:18px}
+.slide.cover .st{top:calc(52px + env(safe-area-inset-top,0px));bottom:auto;right:18px}
+.st-mark{width:98px;left:-32px;top:24px}
+.goat{left:auto;right:8px;top:21%;width:min(29vw,124px)}.goat i{width:13px;height:13px;margin:-6.500px;border-width:1px}
 .slide.cover .s-hello{font-size:27px}
 .slide.cover .huge{font-size:clamp(56px,19vw,90px)!important}
 /* эквиваленты и гонка */

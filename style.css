@@ -245,7 +245,6 @@ html.entered h1 .gold .ch{background:linear-gradient(100deg,#f1b84b 30%,#fff6d0 
 .dock button[aria-pressed="true"]{color:var(--gold)}
 .dock button[hidden]{display:none}
 body.story-open .dock{display:none}
-.s-seal.low{top:auto;bottom:34px}
 html.anim .rv{opacity:0;transform:translateY(36px);transition:opacity .8s ease-out,transform .9s cubic-bezier(.2,.9,.25,1.1);transition-delay:var(--d,0s)}
 html.anim .rv.in{opacity:1;transform:none}
 html.anim .row.rv .bar i{transform:scaleX(0);transform-origin:left;transition:transform 1.3s cubic-bezier(.2,.9,.25,1) calc(var(--d,0s) + .25s)}
@@ -1186,9 +1185,9 @@ html.anim #ystrip.in .ybar{animation:grow 1.1s cubic-bezier(.2,.9,.3,1.05) both;
    пока открыта ёлка, общая страница под ней не рисуется и не анимируется */
 html.intro-on:not(.reveal) :is(.hero,.wall,main,.foot-wrap){visibility:hidden}
 /* перечислено только то, что движется без конца: правило «всё внутри» пересчитывало бы раздел целиком при каждом входе и выходе */
-.offscreen :is(.wall-row,.bulb,.sep,.ch,.smoke,.cat-tl,.live,.vs,.aurora i,.mouse svg),
-html.intro-on:not(.reveal) :is(.hero,.wall,main,.foot-wrap) :is(.wall-row,.bulb,.sep,.ch,.smoke,.cat-tl,.live,.vs,.aurora i,.mouse svg),
-body.story-open :is(.hero,.wall,main,.foot-wrap) :is(.wall-row,.bulb,.sep,.ch,.smoke,.cat-tl,.live,.vs,.aurora i,.mouse svg),
+.offscreen :is(.wall-row,.bulb,.sep,.ch,.smoke,.cat-tl,.live,.vs,.aurora i,.mouse svg,.zz i),
+html.intro-on:not(.reveal) :is(.hero,.wall,main,.foot-wrap) :is(.wall-row,.bulb,.sep,.ch,.smoke,.cat-tl,.live,.vs,.aurora i,.mouse svg,.zz i),
+body.story-open :is(.hero,.wall,main,.foot-wrap) :is(.wall-row,.bulb,.sep,.ch,.smoke,.cat-tl,.live,.vs,.aurora i,.mouse svg,.zz i),
 .offscreen .pd-top::after,
 html.intro-on:not(.reveal) :is(.hero,.wall,main,.foot-wrap) .pd-top::after,
 body.story-open :is(.hero,.wall,main,.foot-wrap) .pd-top::after{animation-play-state:paused!important}
@@ -1226,11 +1225,31 @@ main>section.band{content-visibility:auto;contain-intrinsic-size:auto 1100px;ove
 @keyframes cattail{from{transform:rotate(-8deg)}to{transform:rotate(16deg)}}
 .intro:not(.lit) :is(.live[data-k=cat],.cat-tl){opacity:0}
 .live[data-k=cat],.cat-tl{transition:opacity .6s 1.2s}
-.sp.live[data-k=bird]{animation:birdhop 7s linear infinite;animation-delay:var(--bd)}
-/* именно transform: отдельные translate/rotate у svg браузер считает на процессоре и будит страницу в каждом кадре */
-@keyframes birdhop{0%,86%,94%,100%{transform:none}90%{transform:translateY(-6px)}97%{transform:translateY(-4px)}}
-.live[data-k=bird]{transition:transform 1.5s cubic-bezier(.3,.1,.5,1),opacity .5s 1s}
-.live[data-k=bird].away{animation:none;transform:translate(170px,-260px) rotate(-14deg) scale(.7);opacity:0}
+/* снегири: части рисунка. Полёт — в app.js (birdFly) */
+.b-fly{display:none}[class^=b-]{transform-box:fill-box}
+.b-all{transform-origin:56% 99%}.b-head{transform-origin:34% 74%}.b-tail{transform-origin:96% 6%}.b-puff{transform-origin:52% 96%}.b-wing{transform-origin:88% 22%}.b-eye{transform-origin:center}.b-fly{transform-origin:92% 90%}
+.is-look .b-head{animation:blook 1.45s}
+@keyframes blook{0%{transform:none}7%{transform:translateY(-1.5px)}12%,52%{transform:scaleX(-1) translateY(-1px)}57%,72%{transform:rotate(-16deg)}80%,100%{transform:none}}
+.is-peck .b-all{animation:bpeck 1.4s ease-in-out}.is-peck .b-tail{animation:btail 1.4s}
+@keyframes bpeck{0%,100%{transform:none}14%{transform:rotate(44deg)}22%{transform:rotate(34deg)}30%{transform:rotate(46deg)}46%,56%{transform:rotate(-5deg)}70%{transform:rotate(42deg)}86%{transform:rotate(-3deg)}}
+.is-tail .b-tail{animation:btail .9s}
+@keyframes btail{0%,40%,80%,100%{transform:none}14%,54%{transform:rotate(17deg)}26%,66%{transform:rotate(-7deg)}}
+.is-fluff .b-puff{animation:bpuff 1.4s ease-in-out}.is-fluff .b-all{animation:bshake 1.4s linear}.is-fluff .b-wing{animation:bwing 1.4s}
+@keyframes bpuff{0%,100%{transform:none}25%,80%{transform:scale(1.11,1.07)}}
+@keyframes bshake{0%,32%,72%,100%{transform:none}36%,44%,52%,60%,68%{transform:rotate(-4deg)}40%,48%,56%,64%{transform:rotate(4deg)}}
+@keyframes bwing{0%,100%{transform:none}30%,70%{transform:rotate(9deg) scale(1.04)}}
+.is-hop .bird{animation:bhop 1.4s}.is-hop .b-all{animation:bsq 1.4s}
+@keyframes bhop{0%,12%{transform:none}24%{transform:translate(calc(var(--h,1)*4px),-7px)}36%,56%{transform:translate(calc(var(--h,1)*8px),0)}68%{transform:translate(calc(var(--h,1)*4px),-6px)}80%,100%{transform:none}}
+.live[data-dir="-1"]{--h:-1}
+@keyframes bsq{0%,36%,56%,80%,100%{transform:none}9%,41%,53%,85%{transform:scale(1.06,.86)}24%,68%{transform:scale(.96,1.08) rotate(-6deg)}}
+.is-blink .b-eye{animation:bblink .9s}
+@keyframes bblink{0%,20%,40%,60%,100%{transform:none}10%,50%{transform:scaleY(.08)}}
+.is-crouch .b-all{transform:scale(1.1,.76) rotate(10deg);transition:transform .16s}
+.is-fly .b-fly{display:block;animation:bflap .13s ease-in-out infinite alternate}.is-fly .b-far{animation-delay:-.03s}
+.is-fly :is(.b-wing,.b-legs){display:none}.is-fly .b-all{transform:rotate(-20deg)}
+@keyframes bflap{from{transform:rotate(22deg)}to{transform:rotate(-8deg) scaleY(-.72)}}
+.is-land .b-all{animation:bland .85s ease-out}.is-land .b-tail{animation:btail .85s}
+@keyframes bland{0%{transform:scale(1.16,.7)}30%{transform:scale(.95,1.1) rotate(-5deg)}55%{transform:scale(1.04,.95)}100%{transform:none}}
 .sm-hat{transform-box:fill-box;transform-origin:100% 100%}
 .live.hi .sm-hat{animation:hat 1.3s ease-in-out}
 @keyframes hat{30%,60%{transform:translate(3px,-13px) rotate(20deg)}}
@@ -1242,7 +1261,48 @@ main>section.band{content-visibility:auto;contain-intrinsic-size:auto 1100px;ove
 html,body{overflow-x:clip}
 .gift.hush::before{opacity:0!important}
 .shoot{animation-duration:1.7s}
-.moon-face{opacity:0;transition:opacity .7s}.sc-moon.hi .moon-face{opacity:1}
+/* луна спит в колпаке, пока не разбудят */
+.m-wake,.m-wink{opacity:0}.m-wake,.m-sleep{transition:opacity .5s}.m-cap{transform-box:fill-box;transform-origin:80% 90%;transition:transform .9s cubic-bezier(.4,-.4,.6,1),opacity .5s .45s}
+.got-moon .m-wake{opacity:1}.got-moon .m-sleep{opacity:0}.got-moon .m-cap{opacity:0;transform:translate(34px,-46px) rotate(38deg)}
+.sc-moon.wink .m-eye{opacity:0}.sc-moon.wink .m-wink{opacity:1}
+.zz{position:absolute;color:#fff3cf;line-height:1}.zz i{position:absolute;left:0;top:0;font-style:normal;opacity:0;animation:zz 5.4s ease-out infinite;will-change:transform,opacity}.zz i:nth-child(2){animation-delay:1.8s;font-size:1.25em}.zz i:nth-child(3){animation-delay:3.6s;font-size:.85em}
+@keyframes zz{0%{opacity:0;transform:scale(.4)}18%{opacity:.9}70%{opacity:.75}100%{opacity:0;transform:translate(1.500em,-2.3em) scale(1.25) rotate(14deg)}}
+.got-moon .zz,.intro.dark .zz{display:none}
+.over-live{cursor:pointer}
+/* созвездие козы: пока звезды нет, линии обрываются, а на её месте мерцает пустое место */
+.goat{position:absolute;left:4.5%;top:25%;width:clamp(200px,21vw,330px);opacity:0;transition:opacity 1.800s 1.200s;pointer-events:none}.goat svg{display:block;width:100%;overflow:visible}
+.intro.lit .goat{opacity:1}@media(min-width:701px) and (min-aspect-ratio:17/10){.goat{left:10%;top:23%;width:clamp(180px,17vw,400px)}}
+.goat i{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;border:1.5px dashed #dfe9ff;animation:gohole 2.600s ease-in-out infinite alternate;will-change:transform,opacity}
+@keyframes gohole{from{opacity:.16;transform:scale(.8)}to{opacity:.8;transform:scale(1.1) rotate(40deg)}}
+.go-star{opacity:0;transition:opacity .3s}.go-body{opacity:0;transition:opacity 1.8s .9s}.go-cut{transition:opacity .6s}.go-new path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1s ease .15s}
+.got-goat .go-star{opacity:1}.got-goat .go-body{opacity:.5}.got-goat .goat.hi .go-body{opacity:1}.got-goat .go-cut{opacity:0}.got-goat .go-new path{stroke-dashoffset:0}.got-goat .goat i{display:none}
+/* снеговик по частям: sm0 — всё лежит, sm1 — туловище на месте, sm2 — и голова; goN — движение на это место */
+.sm-p{transform-box:fill-box;transform-origin:center}
+.sm-sh,.sm-o1,.sm-o2{transition:opacity .3s .4s}.sm-sh{opacity:0}.sm0 .sm-sh{opacity:1}.sm0 :is(.sm-o1,.sm-o2),.sm1 .sm-o2{opacity:0}
+.sm0 .sm-mid{transform:translate(61px,42px) rotate(104deg)}
+.sm0 .sm-al{transform:translate(-9px,35px)}.sm0 .sm-ar{transform:translate(11px,35px)}.sm-al,.sm-ar{transition:transform .5s .2s cubic-bezier(.3,1.4,.5,1)}
+:is(.sm0,.sm1) .sm-head{transform:translate(-55px,81px) rotate(-58deg)}
+:is(.sm0,.sm1,.sm2) .sm-nose{transform:translate(20px,91px) rotate(66deg)}
+:is(.sm0,.sm1,.sm2) .sm-scarf{transform:translate(-54px,-18px) rotate(10deg)}
+.sm0 .sm-hatw{transform:translate(61px,66px) rotate(16deg)}:is(.sm1,.sm2) .sm-hatw{transform:translate(58px,116px) rotate(-14deg)}.sm1 .sm-hatw{transition:transform .4s .15s cubic-bezier(.5,0,.8,.5)}
+.go1 .sm-mid{animation:smmid .85s}.go2 .sm-head{animation:smhead .9s}.go3 .sm-hatw{animation:smhat .95s}.go3 .sm-nose{animation:smnose .8s}.go3 .sm-scarf{animation:smscarf .8s}
+@keyframes smmid{0%{transform:translate(61px,42px) rotate(104deg)}14%{transform:translate(64px,46px) rotate(112deg) scale(1.08,.9)}50%{transform:translate(30px,-48px) rotate(36deg)}70%{transform:none}80%{transform:translateY(3px) scale(1.08,.88)}90%{transform:translateY(-2px) scale(.97,1.04)}100%{transform:none}}
+@keyframes smhead{0%{transform:translate(-55px,81px) rotate(-58deg)}14%{transform:translate(-58px,84px) rotate(-70deg) scale(1.08,.9)}52%{transform:translate(-26px,-46px) rotate(-20deg)}70%{transform:none}80%{transform:translateY(3px) scale(1.08,.88)}90%{transform:translateY(-2px) scale(.97,1.04)}100%{transform:none}}
+@keyframes smhat{0%{transform:translate(58px,116px) rotate(-14deg)}50%{transform:translate(30px,-46px) rotate(-260deg)}78%{transform:rotate(-360deg)}87%{transform:translateY(3px) rotate(-360deg) scale(1.06,.9)}100%{transform:rotate(-360deg)}}
+@keyframes smnose{0%{transform:translate(20px,91px) rotate(66deg)}55%{transform:translate(56px,-14px) rotate(-200deg)}82%{transform:translate(-3px,0) rotate(-360deg)}100%{transform:rotate(-360deg)}}
+@keyframes smscarf{0%{transform:translate(-54px,-18px) rotate(10deg)}55%{transform:translate(-30px,-40px) rotate(-30deg)}82%{transform:scale(1.08)}100%{transform:none}}
+:is(.sm0,.sm1).is-wob .sm-head{animation:smwob 1s ease-in-out}
+@keyframes smwob{0%,100%{transform:translate(-55px,81px) rotate(-58deg)}25%{transform:translate(-58px,81px) rotate(-74deg)}60%{transform:translate(-52.5px,81px) rotate(-46deg)}82%{transform:translate(-55.500px,81px) rotate(-61deg)}}
+/* марка на обложке: уголок отклеился; glue — приклеивается, следом ложится штемпель */
+.st{position:absolute;right:22px;bottom:34px;z-index:3;transform:rotate(5deg);filter:drop-shadow(0 4px 6px #0006)}
+.st .s-seal{position:static;display:block;transform:none;box-shadow:none;clip-path:polygon(0 0,100% 0,100% 100%,27px 100%,0 calc(100% - 27px));transition:clip-path .28s}
+.st-curl{position:absolute;left:0;bottom:0;width:27px;height:27px;transform-origin:100% 0;clip-path:polygon(0 0,100% 0,100% 100%);background:linear-gradient(45deg,#cdbb93 50%,#efe3c6 62%,#fffaf0 82%,#d9c9a4);animation:stcurl 2.400s ease-in-out infinite alternate;transition:opacity .2s .1s}
+@keyframes stcurl{0%,30%{transform:none}100%{transform:scale(1.16) rotate(-5deg)}}
+.st-mark{position:absolute;left:-45px;top:14px;width:124px;color:#1b2a5e;transform:rotate(-13deg);opacity:0;overflow:visible;pointer-events:none}
+:is(.glue,.got-stamp .st) .s-seal{clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 100%)}:is(.glue,.got-stamp .st) .st-curl{opacity:0;animation:none}
+.st.glue .s-seal{animation:stpress .34s}.got-stamp .st-mark{opacity:.82}.st.glue .st-mark{animation:stmark .34s .42s both}
+@keyframes stpress{50%{transform:scale(.95)}}
+@keyframes stmark{0%{opacity:0;transform:rotate(-26deg) scale(1.9)}62%{opacity:.95;transform:rotate(-13deg) scale(.94)}100%{opacity:.82;transform:rotate(-13deg)}}
 .hare{transform:translateY(8px)}
 .live.hi .hare{animation:hare 2.6s cubic-bezier(.3,1.4,.5,1)}
 @keyframes hare{0%,100%{transform:translateY(8px)}14%,30%{transform:translateY(-33px)}38%{transform:translateY(-24px)}46%,80%{transform:translateY(-33px)}}

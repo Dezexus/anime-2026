@@ -328,13 +328,13 @@ window.Scene = (() => {
     const village = midSnow + A.izba(300, 712, 112, 56, false, r) + A.izba(530, 705, 84, 48, true, r) + A.fence(428, 512, 714, r) +
       A.izba(1010, 705, 84, 48, false, r) + A.izba(1200, 714, 116, 58, true, r) + A.fence(1110, 1180, 714, r) +
       // жители: кот в окне и снегири (класс live — их находит клик)
-      (opts.narrow ? A.cat(1052, 696.4) : A.cat(1283.5, 700.4)) + A.bird(450, 690, .31, 1, 0) + A.bird(487, 690, .31, -1, 2.3) + A.bird(1146, 690, .31, -1, 4.1);
+      (opts.narrow ? A.cat(1052, 696.4) : A.cat(1283.5, 700.4)) + A.bird(450, 690, .31, 1) + A.bird(487, 690, .31, -1) + A.bird(1146, 690, .31, -1);
     // уголок в подвале сайта: следы от избы, снеговик, санки с мандаринами и заяц за сугробом
     let cozy = '';
     if (opts.cozy) {
       let steps = '';
       for (let i = 0; i < 13; i++) { const t = i / 12, x = 590 + 92 * t + Math.sin(t * 3) * 22, y = 728 + 92 * t, k = .55 + t * .6; steps += `<g transform="translate(${f1(x + (i % 2 ? 5 : -5) * k)},${f1(y)}) scale(${f1(k * 10) / 10})"><ellipse rx="4.4" ry="2.5" fill="#7c92cf"/><path d="M-4.4,.4a4.4,2.5 0 0 0 8.8,0" fill="none" stroke="#fff" stroke-width="1"/></g>`; }
-      cozy = `<g opacity=".8">${steps}</g>${A.snowman(752, 838, .88)}${A.sled(880, 840, .9)}${A.hare(1081, 827, opts.narrow ? -50 : 0)}${A.bird(970, 852, .36, -1, 1.2)}`;
+      cozy = `<g opacity=".8">${steps}</g>${A.snowman(752, 838, .88)}${A.sled(880, 840, .9)}${A.hare(1081, 827, opts.narrow ? -50 : 0)}${A.bird(970, 852, .36, -1)}`;
     }
     // сугробы на переднем плане и искорки
     let glints = '';
