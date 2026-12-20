@@ -1816,10 +1816,16 @@ function countUp(el) {
   const end = parseFloat(el.dataset.n), dec = +(el.dataset.dec || 0), t0 = performance.now(), dur = 1300;
   const fmt = v => dec ? v.toFixed(dec).replace('.', ',') : nf(v);
   if (FX.reduce) { el.textContent = fmt(end); return; }
+  // пока цифра набегает, её ширина меняется с каждым кадром, и соседние подписи ездят за ней, а то и перескакивают на новую строку.
+  // Место под итоговое число занимается сразу, на время счёта ширина закреплена
+  el.textContent = fmt(end); const w = el.offsetWidth;
+  if (w) { el.style.width = w + 'px'; el.style.flex = 'none'; el.style.whiteSpace = 'nowrap'; }
+  el.textContent = fmt(0);
   const step = now => {
     const p = Math.min(1, (now - t0) / dur), e = 1 - (1 - p) ** 4;
     el.textContent = fmt(end * e);
     if (p < 1 && el.isConnected) requestAnimationFrame(step);
+    else { el.style.width = el.style.flex = el.style.whiteSpace = ''; }
   };
   requestAnimationFrame(step);
 }
