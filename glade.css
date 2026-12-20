@@ -35,3 +35,9 @@
 .gl-back2{border:2px solid #f1b84b;background:#0a1330cc;color:#f1b84b}
 .gl-save[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.gl-pic,.gl-card,.glade,.glade>canvas{transition:none}}
+/* камера: неподвижные слои едут вместе с холстом */
+.glade>:is(.gl-back,.gl-front,.gl-trace,.aurora,.gl-vig){transform-origin:0 0;will-change:transform}
+.glade .gl-trace{pointer-events:none}
+/* когда ёлка горит, светло только вокруг неё: края поляны остаются ночными (рисунок затемнения готовит glade.js) */
+.glade>.gl-vig,.glade.ready>.gl-vig{opacity:0;pointer-events:none;transition:opacity 2.2s}
+.glade.ready.lit>.gl-vig{opacity:1}

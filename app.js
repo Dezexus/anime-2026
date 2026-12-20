@@ -1311,19 +1311,19 @@ syncFinds();
 const allFound = () => found.length === FIND_N;
 let gladeOn = false, gladeLoad = null;
 const addFile = (tag, o) => new Promise((ok, no) => { const n = Object.assign(document.createElement(tag), o); n.onload = ok; n.onerror = no; document.head.appendChild(n); });
-function openGlade() {
-  if (gladeOn || !allFound()) return; gladeOn = true; document.querySelector('.kidrun')?.remove();
-  const back = document.activeElement, seen = localStorage.getItem('glade') === '1'; if (!$('story').hidden) closeStory();
+function openGlade(show) {
+  if (gladeOn || !(show || allFound())) return; gladeOn = true; // show — пришли по ссылке #kino: показ с начала, находки не нужны и не меняются document.querySelector('.kidrun')?.remove();
+  const back = document.activeElement, seen = !show && localStorage.getItem('glade') === '1'; if (!$('story').hidden) closeStory();
   SND.meh(); SND.whoosh(true, 1, .02); document.body.classList.add('story-open'); document.body.style.overflow = 'hidden'; history.pushState({glade: 1}, '', '#glade');
   gladeLoad ||= Promise.all([addFile('link', {rel: 'stylesheet', href: verOf('glade.css')}), addFile('script', {src: verOf('glade-art.js')}).then(() => addFile('script', {src: verOf('glade.js')}))]);
   openGlade.back = back; const fade = document.createElement('div'); fade.className = 'kidfade'; document.body.appendChild(fade);
-  gladeLoad.then(() => gladeOn && Glade.open({Y, SND, FX, GIFTS: Scene.GIFTS, POSTMARK, close: () => history.back()}, seen)).then(() => { if (gladeOn) localStorage.setItem('glade', '1'); }).catch(() => { gladeLoad = null; shutGlade(); }).finally(() => setTimeout(() => fade.remove(), 500));
+  gladeLoad.then(() => gladeOn && Glade.open({Y, SND, FX, GIFTS: Scene.GIFTS, POSTMARK, close: () => history.back()}, seen)).then(() => { if (gladeOn && !show) localStorage.setItem('glade', '1'); }).catch(() => { gladeLoad = null; shutGlade(); }).finally(() => setTimeout(() => fade.remove(), 500));
 }
 function shutGlade() {
   if (!gladeOn) return; gladeOn = false; if (window.Glade) Glade.close(); document.body.classList.remove('story-open'); document.body.style.overflow = ''; openGlade.back?.focus?.({preventScroll: true});
   if (location.hash === '#glade') history.replaceState(null, '', location.pathname);
 }
-addEventListener('popstate', () => { if (gladeOn && location.hash !== '#glade') shutGlade(); else if (!gladeOn && location.hash === '#glade') { history.replaceState(null, '', location.pathname); openGlade(); } });
+addEventListener('popstate', () => { if (gladeOn && location.hash !== '#glade') shutGlade(); else if (!gladeOn && (location.hash === '#glade' || location.hash === '#kino')) { const show = location.hash === '#kino'; history.replaceState(null, '', location.pathname); openGlade(show); } });
 /* коза пробегает по экрану и зовёт за собой; не пошли сразу — она ждёт в подвале у санок */
 function callKid(ms) { // всё найдено, а на поляне ещё не были: коза напоминает о себе на заставке и при входе; чужой подарок не перебивает
   setTimeout(() => { if (!allFound() || gladeOn || localStorage.getItem('glade') === '1') return; if ($('story').hidden && !document.querySelector('.zoom')) kidRun(); else callKid(1500); }, ms);
@@ -1331,7 +1331,7 @@ function callKid(ms) { // всё найдено, а на поляне ещё н�
 function kidRun() {
   if (!allFound() || gladeOn || FX.reduce || document.querySelector('.kidrun')) return;
   const n = document.createElement('button'); n.className = 'kidrun run'; n.setAttribute('aria-label', 'Пойти за козой'); n.innerHTML = `<svg viewBox="-48 -112 108 116" aria-hidden="true">${Art.kidSvg()}</svg>`; document.body.appendChild(n);
-  const w = n.offsetWidth, mid = innerWidth * .5 - w / 2, go = (a, b, ms, e) => n.animate([{transform: `translateX(${a}px)`}, {transform: `translateX(${b}px)`}], {duration: ms, easing: e, fill: 'forwards'}); n.onclick = openGlade;
+  const w = n.offsetWidth, mid = innerWidth * .5 - w / 2, go = (a, b, ms, e) => n.animate([{transform: `translateX(${a}px)`}, {transform: `translateX(${b}px)`}], {duration: ms, easing: e, fill: 'forwards'}); n.onclick = () => openGlade();
   go(-w - 20, mid, 2300, 'cubic-bezier(.3,.5,.6,1)').onfinish = () => {
     n.classList.remove('run'); n.classList.add('call'); const call = () => { if (!n.isConnected) return; const r = n.getBoundingClientRect(); whisper(r.left + r.width / 2, r.top - 2, 'ме-е! за мной!'); SND.meh(); }; call(); setTimeout(call, 3600);
     setTimeout(() => { if (!n.isConnected) return; n.classList.remove('call'); n.classList.add('run'); go(mid, innerWidth + w, 1900, 'ease-in').onfinish = () => n.remove(); }, 7600);
@@ -1339,7 +1339,7 @@ function kidRun() {
 }
 
 drawGifts();
-const toGlade = location.hash === '#glade' && allFound(); if (location.hash === '#glade') history.replaceState(null, '', location.pathname);
+const toShow = location.hash === '#kino', toGlade = toShow || (location.hash === '#glade' && allFound()); if (location.hash === '#glade' || toShow) history.replaceState(null, '', location.pathname);
 if (new URLSearchParams(location.hash.slice(1)).get('u') || location.hash === '#main' || toGlade) { intro.hidden = true; enterSite(); }
 else { root.classList.add('intro-on'); if (FX.reduce) lightUp(true); }
 
@@ -1774,7 +1774,7 @@ function fromHash() {
   openStory(k);
   const n = +h.get('s'); if (n > 0 && n < slides.length) { at = n; render(); }
 }
-fromHash(); if (toGlade) openGlade();
+fromHash(); if (toGlade) openGlade(toShow);
 window.addEventListener('hashchange', fromHash);
 let sx = null;
 $('frame').addEventListener('animationend', e => { if (e.animationName === 'framein') $('frame').classList.remove('from-gift'); });
