@@ -68,6 +68,39 @@ const FINDS = { // ключ → подсказка, которую дают са
   snowman: 'снеговика бы собрать', hare: 'за сугробом торчат уши',
 };
 const FIND_N = Object.keys(FINDS).length;
+/* когда осталось найти одну-две, появляется кнопка. Сначала она спрашивает, нужна ли подсказка, и только после согласия
+   показывает наводку: в какую сторону смотреть, но не что именно нажать. Наводки открываются по одной */
+const FIND_HELP = {
+  moon: 'Подними глаза к небу в самом верху страницы: кое-кто там проспит весь праздник.', goat: 'На небе в самом верху одно созвездие выглядит незаконченным.',
+  shoot: 'На небо стоит смотреть подольше: иногда там что-то пролетает.', bulb: 'Присмотрись к гирлянде: все ли огни на месте?',
+  mouse: 'Задержись там, где один раздел сменяет другой: на снегу бывает движение.', stamp: 'Эта находка не на главной странице. Ищи там, куда приходит почта Деда Мороза.',
+  cat: 'Пролистай до самого низа и загляни в окна.', bird: 'Пролистай до самого низа и осмотри забор.',
+  snowman: 'В самом низу кто-то лежит по частям. Одного нажатия ему мало.', hare: 'В самом низу присмотрись к сугробам.',
+};
+const hintShown = new Set();
+function hintButton() {
+  const left = Object.keys(FINDS).filter(k => !found.includes(k)), show = left.length >= 1 && left.length <= 2;
+  let b = $('hintb'), p = $('hintp');
+  if (!show) { b?.remove(); p?.remove(); return; }
+  if (!b) {
+    b = document.createElement('button'); b.id = 'hintb'; b.className = 'hintb'; b.type = 'button'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'hintp');
+    p = document.createElement('div'); p.id = 'hintp'; p.className = 'hintp'; p.hidden = true; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Подсказка');
+    document.body.append(b, p);
+    const set = on => { p.hidden = !on; b.setAttribute('aria-expanded', on ? 'true' : 'false'); };
+    b.addEventListener('click', e => { e.stopPropagation(); set(p.hidden); if (!p.hidden) SND.paper(.014); });
+    p.addEventListener('click', e => {
+      e.stopPropagation(); const act = e.target.closest('button')?.dataset.act;
+      if (act === 'no') { set(false); b.focus(); }
+      if (act === 'yes') { const k = Object.keys(FINDS).filter(q => !found.includes(q) && !hintShown.has(q))[0]; if (k) { hintShown.add(k); SND.paper(.014); hintButton(); p.querySelector('button')?.focus(); } }
+    });
+    document.addEventListener('click', () => set(false));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !p.hidden) { set(false); b.focus(); } });
+  }
+  const open = left.filter(k => hintShown.has(k)), more = left.length - open.length;
+  b.innerHTML = `${MANDARIN}<span>${left.length === 1 ? 'Осталась одна' : 'Осталось две'}</span>`;
+  p.innerHTML = (open.length ? `<b>${open.length === 1 ? 'Наводка' : 'Наводки'}</b><ul>${open.map(k => `<li>${FIND_HELP[k]}</li>`).join('')}</ul>` : `<b>Нужна подсказка?</b><p>Самому найти интереснее. Подсказка только намекнёт, куда смотреть.</p>`)
+    + (more ? `<div class="hintp-act"><button type="button" data-act="yes">${open.length ? 'Подсказать и вторую' : 'Да, подскажи'}</button><button type="button" class="quiet" data-act="no">${open.length ? 'Дальше сам' : 'Нет, сам найду'}</button></div>` : '');
+}
 let found = []; try {
   found = JSON.parse(localStorage.getItem('finds') || '[]').filter(k => FINDS[k]);
   // луна, марка и снеговик стали другими: их ищут заново, остальное засчитано
@@ -78,6 +111,7 @@ function syncFinds() {
   document.querySelectorAll('.mand').forEach((m, i) => m.classList.toggle('on', i < found.length));
   document.documentElement.classList.toggle('aurora-on', found.length === FIND_N);
   for (const k of found) document.documentElement.classList.add('got-' + k);
+  hintButton();
 }
 /* нашли впервые: мандарин летит к счётчику, счётчик на пару секунд показывается и прячется */
 function find(k, x, y) {

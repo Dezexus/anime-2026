@@ -1411,3 +1411,13 @@ html,body{overflow-x:clip}
 /* слайд «Почерк года»: подписи длиннее обычных */
 .grid2.hand{font-size:13.5px;line-height:1.35;gap:14px 18px}
 .grid2.hand b{font-size:28px;color:var(--gold);margin-bottom:2px}
+
+/* подсказки к последним находкам */
+.hintb{position:fixed;z-index:79;left:max(14px,env(safe-area-inset-left,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:7px;padding:7px 14px 7px 9px;border:0;border-radius:24px;background:#fffaf0;color:#5d566c;font:600 13px/1.2 inherit;font-family:inherit;box-shadow:0 8px 24px #0007;cursor:pointer}
+.hintb svg{width:22px;height:24px}.hintb:hover,.hintb[aria-expanded=true]{color:var(--pink)}
+.hintb:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hintp{position:fixed;z-index:79;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 50px);width:min(340px,calc(100vw - 28px));padding:14px 16px;border-radius:16px;background:#fffaf0;color:#3d3750;font-size:14px;line-height:1.4;box-shadow:0 12px 34px #0009}
+.hintp b{display:block;color:var(--pink);margin-bottom:6px}.hintp ul{margin:0;padding-left:18px}.hintp li+li{margin-top:6px}
+html.intro-on .hintb,html.intro-on .hintp,body.story-open .hintb,body.story-open .hintp{display:none}
+@media (max-width:620px){.hintb{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 56px)}.hintp{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 106px)}}
+.hintp p{margin:0 0 10px}.hintp ul+.hintp-act{margin-top:12px}.hintp-act{display:flex;gap:8px;flex-wrap:wrap}.hintp-act button{border:0;border-radius:18px;padding:7px 14px;background:var(--pink);color:#fff;font:600 13px/1.2 inherit;font-family:inherit;cursor:pointer}.hintp-act button.quiet{background:#eee4d2;color:#5d566c}.hintp-act button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
