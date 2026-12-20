@@ -1350,3 +1350,61 @@ html,body{overflow-x:clip}
 @keyframes smwave{0%,100%{transform:none}20%,60%{transform:rotate(-13deg)}40%,80%{transform:rotate(9deg)}}
 /* кнопки-значки и «Показать ещё» у длинных списков нужны только телефону: там их включает mobile.css */
 .ic,.phone-more{display:none}
+
+/* ---------- истории: календарь по неделям, награды, мелочи ---------- */
+.year2{display:grid;grid-template-rows:14px repeat(7,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;width:min(100%,calc(var(--wk)*20px))}
+.year2 i{aspect-ratio:1;border-radius:2px;background:#ffffff14}
+.year2 b{min-width:0;width:0;overflow:visible;white-space:nowrap;font:700 10px/12px Manrope,sans-serif;opacity:.7}
+.slide.enter .year2 i{animation:fade .4s both;animation-delay:calc(var(--j,0)*18ms + .4s)}
+.s-since{font-size:13px!important;line-height:1.35}
+.s-solo{display:flex;flex-direction:column;justify-content:flex-start;gap:14px}
+.frame.wide .s-b>.s-solo{flex:none}
+.slide .first-pick h3.long{font-size:16px!important;line-height:1.2;-webkit-line-clamp:7}
+.dial{width:min(100%,420px)}
+.s-aw .g-svg{width:100%}
+.s-awards.n2 .s-aw{grid-template-columns:124px minmax(0,1fr);padding:16px 16px 16px 8px}
+.s-awards.n2 .s-aw-g{width:124px;height:134px}
+.s-awards.n1 .s-aw{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;gap:10px;padding:26px 18px}
+.s-awards.n1 .s-aw-g{width:190px;height:206px}
+.s-awards.n1 .s-aw b{font-size:26px}
+.s-awards.n1 .s-aw span{font-size:15px}
+
+/* ---------- истории на широком экране: слайд в две колонки ---------- */
+/* кадр держит пропорцию 1240×720 и растёт вместе с экраном; --z — во сколько раз он больше базового */
+.frame.wide{width:min(1720px,94vw,calc(90svh*1.7222));height:auto;aspect-ratio:1240/720;border-radius:16px}
+.frame.wide .progress{top:16px;left:26px;right:70px;gap:6px}
+.frame.wide .progress i{height:4px}
+.frame.wide .close{top:6px;right:14px}
+.frame.wide .tap.prev{width:22%}.frame.wide .tap.next{width:78%}
+.frame.wide .slide{zoom:var(--z,1);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 56px;padding:58px 60px 50px}
+.frame.wide .slide.even{justify-content:normal}
+.frame.wide .s-a,.frame.wide .s-b{display:flex;flex-direction:column;justify-content:center;gap:14px;min-width:0;min-height:0}
+.frame.wide .s-a{zoom:1.16}
+.frame.wide .s-b{zoom:1.45}
+.frame.wide .s-a .fill{flex:none}
+.frame.wide .s-a .s-hint{text-align:left}
+.frame.wide .slide.cover .s-b{zoom:1.25;padding-top:30px}
+.frame.wide .slide.cover .huge{font-size:96px!important}
+.frame.wide .s-b>.fill:has(.mosaic){flex:none}
+.frame.wide .slide .mosaic{grid-template-columns:repeat(9,minmax(0,1fr))}
+.frame.wide .slide.postcard{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:46px 60px 22px;gap:14px}
+.frame.wide .pc-card{flex:none;zoom:1.12;width:min(860px,100%);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto;gap:14px 48px;padding:32px 36px 24px}
+.frame.wide .pc-card>*{grid-column:1}
+.frame.wide .pc-card>.grid2{grid-row:4/6;align-self:start}
+.frame.wide .pc-card>.pc-art{grid-column:2;grid-row:1/5;min-height:250px}
+.frame.wide .pc-card>h3.script{grid-column:2;grid-row:5;font-size:34px!important;white-space:nowrap}
+.frame.wide .s-twin h3{font-size:24px}
+.frame.wide .slide .s-drift{height:40px}
+
+/* ---------- «Вся компания»: полоса с ярлыками разделов ---------- */
+@media(min-width:701px){
+.card.all{grid-column:1/-1;display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;column-gap:26px;padding-bottom:18px;cursor:default;transform:none}
+.card.all:hover{box-shadow:none}.card.all::after{display:none}
+.card.all .c-top{grid-column:1/-1;height:30px}
+.card.all>.nick{margin:16px 0 0 24px;font-size:20px}
+.card.all>.big{margin:16px 0 0}
+.card.all>.all-nav{margin:16px 24px 0 0;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.all-nav a{color:#fff;text-decoration:none;font-weight:800;font-size:14px;line-height:1;padding:10px 15px;border-radius:20px;border:1.5px solid #ffffff66;background:#ffffff14;transition:background .2s,color .2s}
+.all-nav a:hover,.all-nav a:focus-visible{background:#fff;color:var(--pine);outline:none}
+}
+.frame.wide .pc-card .grid2 b.word{font-size:20px}

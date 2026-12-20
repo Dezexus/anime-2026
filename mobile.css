@@ -102,7 +102,8 @@ html.entered h1 .gold .ch{animation-iteration-count:1,2}
 .card.all{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;padding-bottom:12px}
 .card.all .c-top{grid-column:1/-1;height:26px}
 .card.all .nick{margin-top:8px;margin-right:0}.card.all .big{margin-top:8px;margin-left:0}
-.card.all .meta{grid-column:1/-1}
+.card.all .all-nav{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.all-nav a{color:#fff;text-decoration:none;font-weight:800;font-size:13px;line-height:1;padding:10px 11px;border-radius:20px;border:1.5px solid #ffffff66;background:#ffffff14}
 
 /* ---------- таблица ---------- */
 .row,.row.head{grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;padding:9px 0}
