@@ -186,11 +186,13 @@ window.Glade = (() => {
 
   /* ================= люди ================= */
   // рука: плечо → варежка, мягкий локоть наружу
+  /* рука: плечо → локоть → варежка. Длина постоянная (ARM), рука не тянется: дальше не достаёт — значит, не достаёт */
+  const ARM = [54, 68], shoulder = p => p.kind === 'santa' ? [30, -98, ARM[1]] : [23, -74, ARM[0]];
   function arm(g, side, hx, hy, col, mitt, sy = -74, w = 15, sx = 23) {
-    const x0 = side * sx, dx = hx - x0, dy = hy - sy, L = Math.hypot(dx, dy) || 1, b = clamp((62 - L) * .5, 3, 11); let nx = -dy / L, ny = dx / L; if (nx * side < 0) { nx = -nx; ny = -ny; }
-    const mx = x0 + dx * .52 + nx * b, my = sy + dy * .52 + ny * b + 3, line = (c, lw, ox, oy) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(x0 + ox, sy + oy); g.quadraticCurveTo(mx + ox, my + oy, hx + ox, hy + oy); g.stroke(); };
+    const x0 = side * sx, dx = hx - x0, dy = hy - sy, R = w > 16 ? ARM[1] : ARM[0], d = Math.hypot(dx, dy) || 1, L = Math.min(d, R - .5), b = Math.sqrt(R * R - L * L) / 2 * .85; let nx = -dy / d, ny = dx / d; if (nx * side + ny * .6 < 0) { nx = -nx; ny = -ny; } // локоть — наружу и вниз
+    const ex = x0 + dx * .5 + nx * b, ey = sy + dy * .5 + ny * b, mx = 2 * ex - (x0 + hx) / 2, my = 2 * ey - (sy + hy) / 2, line = (c, lw, ox, oy) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(x0 + ox, sy + oy); g.quadraticCurveTo(mx + ox, my + oy, hx + ox, hy + oy); g.stroke(); };
     g.lineCap = 'round'; line(col[2], w, 0, 1.5); line(side < 0 ? col[1] : col[0], w - 3, 0, 0); line('#ffffff38', 2.2, -3, -3);
-    g.save(); g.translate(hx, hy); g.rotate(Math.atan2(hy - my, hx - mx) + Math.PI / 2); if (side < 0) g.scale(-1, 1); put(g, mitt); g.restore();
+    g.save(); g.translate(hx, hy); g.rotate(Math.atan2(hy - ey, hx - ex) + Math.PI / 2); if (side < 0) g.scale(-1, 1); put(g, mitt); g.restore();
   }
   /* длинная тень: до огней — от луны, влево и на зрителя; когда ёлка горит — от ёлки во все стороны */
   function cast(g, x, y, w, h, a = 1, moon) {
@@ -210,7 +212,7 @@ window.Glade = (() => {
   function shadow(g, x, y, w, a = 1) { if (a <= 0) return; g.globalAlpha = Math.min(1, a) * .8; g.drawImage(art.shade, V.cx + (x - w) * V.k, V.cy + (y - w * .18) * V.k, w * 2 * V.k, w * .36 * V.k); g.globalAlpha = 1; }
   function person(i, u) {
     const c = C.GIFTS[i % C.GIFTS.length];
-    return {kind: 'friend', person: 1, i, u, col: [c.c, c.c2, G.mix(c.c, '#10142e', .5)], x: 0, y: 0, z: 0, s: 1, rot: 0, sq: 0, mv: 0, ph: i * 1.7, mode: 'ride', al: [-33, -42], ar: [33, -42], wl: [-33, -42], wr: [33, -42], o: {}, h: 150, r: 34, step: stepPerson, draw: drawPerson};
+    return {kind: 'friend', person: 1, i, u, col: [c.c, c.c2, G.mix(c.c, '#10142e', .5)], x: 0, y: 0, z: 0, s: 1, rot: 0, sq: 0, mv: 0, ph: i * 1.7, mode: 'ride', al: [-32, -27], ar: [32, -27], wl: [-32, -27], wr: [32, -27], o: {}, h: 150, r: 34, step: stepPerson, draw: drawPerson};
   }
   function drawPerson(p, g) {
     const san = p.kind === 'santa', i = p.i, o = p.o, s = V.k * dep(p.y) * p.s, gl = (S.glow || 0) * .95, rl = gl * clamp(p.x / 130, 0, 1), rr = gl * clamp(-p.x / 130, 0, 1);
@@ -232,9 +234,9 @@ window.Glade = (() => {
     }
     g.restore();
   }
-  const reach = (p, q) => { for (const [a, b] of [[p.al, p.wl], [p.ar, p.wr]]) { a[0] += (b[0] - a[0]) * q; a[1] += (b[1] - a[1]) * q; } };
+  const reach = (p, q) => { const [sx, sy, R] = shoulder(p); for (const [a, b, d] of [[p.al, p.wl, -1], [p.ar, p.wr, 1]]) { a[0] += (b[0] - a[0]) * q; a[1] += (b[1] - a[1]) * q; const dx = a[0] - d * sx, dy = a[1] - sy, L = Math.hypot(dx, dy); if (L > R - 1) { a[0] = d * sx + dx * (R - 1) / L; a[1] = sy + dy * (R - 1) / L; } } }; // варежка идёт к цели плавно и не дальше длины руки
   function stepPerson(p, dt) {
-    const san = p.kind === 'santa', [rl, rr] = san ? [[-50, -64], [52, -70]] : [[-33, -42], [33, -42]], o = p.o = {}; if (p.mode === 'ride') return;
+    const san = p.kind === 'santa', [rl, rr] = san ? [[-44, -38], p.staff ? [52, -70] : [46, -40]] : [[-32, -27], [32, -27]], o = p.o = {}; if (p.mode === 'ride') return;
     if (p.mode === 'jump') {
       const j = p.j, t = Math.min(1, (T - j.t) / j.d); p.x = lerp(j.x0, j.x1, t); p.y = lerp(j.y0, j.y1, t); p.z = lerp(j.z0, 0, t) + hump(t) * j.h; p.s = lerp(j.s0, 1, t); p.rot = Math.sin(t * Math.PI) * j.spin; p.wl = [-40, -112]; p.wr = [40, -112]; o.leg = hump(t) * 6;
       if (t >= 1) { p.mode = j.next; p.z = p.rot = 0; p.land = T; puff(p.x, p.y, 9); C.SND.pop(.014); }
@@ -250,8 +252,8 @@ window.Glade = (() => {
       p.z = Math.abs(Math.sin(p.ph)) * 5 * p.mv; p.rot = Math.sin(p.ph) * .055 * p.mv + (p.lean || 0) * .1;
       const br = Math.sin(T * 2.2 + p.i * 1.3), beat = Math.sin(T / .6 * Math.PI); p.sq = br * .008; o.hy = br * .8; o.hr = Math.sin(T * 1.1 + p.i * 2.1) * .03;
       if (S.beat) { o.z = Math.abs(beat) * 4.5 * (1 - p.mv * .5); o.hr += beat * .05; }
-      if (!p.hold) { const sw = p.mv > .3 ? Math.sin(p.ph) * 7 : 0; p.wl = [rl[0] - sw, rl[1]]; p.wr = [rr[0] + (p.staff ? 0 : sw), rr[1]]; }
-      if (T < p.cheer) { const q = Math.sin(T * 13 + p.i) * 7; p.wl = [-40, -124 + q]; p.wr = [40, -124 - q]; o.z = Math.abs(Math.sin(T * 7 + p.i)) * 13; }
+      if (!p.hold) { const sw = Math.sin(p.ph) * 10 * p.mv, id = Math.sin(T * 1.7 + p.i * 2.3) * 1.6; p.wl = [rl[0] - sw * .7 + id, rl[1] - Math.max(0, sw) * .9]; p.wr = p.staff ? rr : [rr[0] - sw * .7 - id, rr[1] - Math.max(0, -sw) * .9]; } // шаг — руки по очереди идут вперёд
+      if (T < p.cheer) { const a = T * 8.5 + p.i * 1.9, q = Math.sin(a) * 11, e = Math.cos(a) * 4; p.wl = [-36 + q, -122 + e]; p.wr = [36 + q, -122 - e]; o.z = Math.abs(Math.sin(T * 7 + p.i)) * 13; } // машут над головой из стороны в сторону
       if (p.pose !== undefined) pose(p);
       stage(p); if (p.act) ACTS[p.act.k].f(p, (T - p.act.t) * p.act.sp, o, p.act);
       if (p.land && T - p.land < .3) p.sq = -.2 * hump((T - p.land) / .3);
@@ -260,7 +262,7 @@ window.Glade = (() => {
   }
   function pose(p) { // позы для общего снимка
     const q = Math.sin(T * 5 + p.i) * 5; if (p.kind === 'santa') { p.wl = [-58, -128 + q * .5]; return; }
-    [p.wl, p.wr] = [[[-33, -42], [40 + q, -128]], [[-42, -122 + q], [42, -122 - q]], [[-27, -50], [27, -50]], [[-40 - q, -128], [33, -42]], [[-33, -42], [33, -42]]][p.pose % 5];
+    [p.wl, p.wr] = [[[-32, -27], [40 + q, -128]], [[-42, -122 + q], [42, -122 - q]], [[-27, -50], [27, -50]], [[-40 - q, -128], [32, -27]], [[-32, -27], [32, -27]]][p.pose % 5];
   }
 
   /* ---------- у каждого своя шалость, по цифрам года; слов за людей нет, только причина ---------- */
@@ -337,7 +339,7 @@ window.Glade = (() => {
     const sits = friends.filter(p => p.mode === 'ride').sort((a, b) => SEATS[b.i % 8][1] - SEATS[a.i % 8][1]), san = S.santa.mode === 'ride'; if (san) sits.push(S.santa);
     for (const p of sits) {
       const st = p === S.santa ? SSEAT : SEATS[p.i % 8], wv = on > .4 && p !== S.santa; p.x = t.x + st[0] * dep(t.y); p.y = t.y; p.z = (st[1] + Math.abs(Math.sin(t.ph + p.i * 1.1)) * 5 * on) * dep(t.y); p.s = .74; p.rot = Math.sin(t.ph * .5 + p.i) * .06 * on;
-      const q = Math.sin(T * 12 + p.i) * 8; p.wl = p === S.santa ? [-20, -86] : wv && p.i % 3 === 0 ? [-40, -128 + q] : [-30, -52]; p.wr = p === S.santa ? [60, -92] : wv && p.i % 3 === 1 ? [40, -128 + q] : [30, -52]; reach(p, .2); drawPerson(p, g);
+      const q = Math.sin(T * 8 + p.i) * 11; p.wl = p === S.santa ? [-20, -86] : wv && p.i % 3 === 0 ? [-36 + q, -124] : [-30, -52]; p.wr = p === S.santa ? [60, -92] : wv && p.i % 3 === 1 ? [36 + q, -124] : [30, -52]; reach(p, .2); drawPerson(p, g);
     }
     g.save(); g.translate(X, Yy); g.scale(s, s); put(g, art.slRun); g.rotate(rock); put(g, art.slSide); g.restore();
     const hx = san ? 122 : 104, hy = san ? -100 : -84; g.strokeStyle = '#7d1216'; g.lineWidth = 2 * s; // вожжи
@@ -451,7 +453,6 @@ window.Glade = (() => {
     ring(dt); for (const p of [...actors]) if (p.step) p.step(p, dt); hands(); stepParts(dt);
     S.dark = lerp(S.dark, S.lit ? 0 : .94, 1 - Math.exp(-dt * (S.lit ? 2.6 : 1.2))); S.glow = S.lit ? clamp((T - S.lit) / 1.6, 0, 1) : 0; stepCam(dt);
     if (T > (S.nsnow || 0)) { S.nsnow = T + 1.5; snowIn(); } const star = friends.find(p => p.act); if (star) S.dimP = star; S.dim = lerp(S.dim || 0, star ? (star.act.k === 'snowball' ? .45 : 1) : 0, 1 - Math.exp(-dt * 4));
-    if (S.free && !S.group && T > S.nextAct) { S.nextAct = T + rnd(9, 14); const q = friends.filter(p => !p.far); if (q.length) play(q[Math.floor(Math.random() * q.length)]); } // иногда шалят сами
   }
   /* в темноте задник и ближние ели рисуются на том же холсте: тогда ночь можно наложить умножением на всё сразу — снег синеет, а тёмное не выцветает.
      Горит ёлка — холст снова прозрачный, под ним неподвижный задник */
@@ -464,7 +465,7 @@ window.Glade = (() => {
       g.globalAlpha = 1;
     } drawAngel(g); if (night && g === ctx) g.drawImage(trace, 0, 0, V.W, V.H); casts(g); // при огнях следы лежат отдельным слоем под холстом, ночью рисуем их сюда
     for (const p of actors) if ((p.person && p.mode !== 'ride') || (p.kind === 'kid' && !p.hid)) shadow(g, p.x, p.y, 36 * p.s * dep(p.y), 1 - (p.z + (p.o?.z || 0)) / 260);
-    for (const p of actors.filter(p => p.draw && !(p.person && p.mode === 'ride') && !(S.group && g !== ctx && (p.kind === 'troika' || p.kind === 'staff'))).sort((a, b) => a.y - b.y)) p.draw(p, g);
+    for (const p of actors.filter(p => p.draw && !(p.person && p.mode === 'ride') && !(S.group && g !== ctx && (p.kind === 'troika' || p.kind === 'staff'))).concat(S.links || []).sort((a, b) => a.y - b.y)) p.draw(p, g);
     drawParts(g, '');
     if (S.dim > .02 && g === ctx) { // луч на того, кто шалит: вокруг темнеет
       const p = S.dimP, X = V.cx + p.x * V.k, Yy = V.cy + (p.y - 62) * V.k, r = g.createRadialGradient(X, Yy, 105 * V.k, X, Yy, 400 * V.k); r.addColorStop(0, '#050a3000'); r.addColorStop(1, '#050a30a8');
@@ -518,14 +519,20 @@ window.Glade = (() => {
     const q = r => 1 - Math.exp(-dt * r); R.w = lerp(R.w, w, q(5)); R.a += R.w * dt; R.c = lerp(R.c, c, q(8)); R.up = lerp(R.up, up, q(8));
   }
   const slot = n => () => { const R = S.ring, a = R.a + n / S.order.length * TAU; return [Math.cos(a) * V.RX * R.c, Math.sin(a) * V.RY * R.c]; };
-  function hands() { // соседи держатся за руки, пока они рядом и никто не отвлёкся
-    const O = S.order, n = O.length, ok = p => p.mode === 'dance' && !p.pend && !p.far && !(T < p.cheer); for (const p of O) p.hold = 0; if (!S.free || S.group) return;
+  /* круг вокруг ёлки широкий, за руки не взяться: соседи держат общую гирлянду из мишуры, пока они рядом и никто не отвлёкся */
+  const handPx = (p, d) => { const h = d < 0 ? p.al : p.ar, s = dep(p.y) * p.s, r = p.rot + (p.o?.rot || 0), c = Math.cos(r), n = Math.sin(r); return [V.cx + (p.x + (h[0] * c - h[1] * n) * s) * V.k, V.cy + (p.y - p.z - (p.o?.z || 0) + (h[0] * n + h[1] * c) * s) * V.k]; };
+  function drawLink(l, g) {
+    const [x0, y0] = handPx(l.a, l.da), [x1, y1] = handPx(l.b, -l.da), k = V.k, mx = (x0 + x1) / 2, D = Math.hypot(x1 - x0, y1 - y0), my = (y0 + y1) / 2 + D * .3; if (D < 12 * k) return; // руки сошлись — мишура не нужна
+    const line = (c, w) => { g.strokeStyle = c; g.lineWidth = w * k; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, x1, y1); g.stroke(); };
+    g.lineCap = 'round'; line('#8f6a14', 3.6); g.setLineDash([1.6 * k, 4.4 * k]); line('#ffcf52', 7.5); g.lineDashOffset = 3 * k; line('#fff3c0', 4.4); g.lineDashOffset = 0; g.setLineDash([]);
+  }
+  function hands() {
+    const O = S.order, n = O.length, ok = p => p.mode === 'dance' && !p.pend && !p.far && !(T < p.cheer); for (const p of O) p.hold = 0; S.links = []; if (!S.free || S.group) return;
     for (let i = 0; i < n; i++) {
-      const a = O[i], b = O[(i + 1) % n]; if (!ok(a) || !ok(b) || Math.hypot(a.x - b.x, a.y - b.y) > 230) continue;
-      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, h = 46 + S.ring.up * 64 + Math.abs(Math.sin(T / .6 * Math.PI)) * 5; a.hold = b.hold = 1;
-      for (const [p, o] of [[a, b], [b, a]]) {
-        const s = dep(p.y), san = p.kind === 'santa', d = o.x < p.x ? -1 : 1, sx = d * (san ? 30 : 23), sy = san ? -98 : -74, hx = d * Math.max(14, Math.abs(mx - p.x) / s), hy = (my - p.y + p.z) / s - h, L = Math.hypot(hx - sx, hy - sy), k = Math.min(1, (san ? 92 : 76) / L); p[d < 0 ? 'wl' : 'wr'] = [sx + (hx - sx) * k, sy + (hy - sy) * k];
-      }
+      const a = O[i], b = O[(i + 1) % n]; if (!ok(a) || !ok(b) || Math.hypot(a.x - b.x, a.y - b.y) > 250) continue;
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, h = 54 + S.ring.up * 64 + Math.abs(Math.sin(T / .6 * Math.PI)) * 5; a.hold = b.hold = 1;
+      for (const [p, o] of [[a, b], [b, a]]) { const s = dep(p.y), d = o.x < p.x ? -1 : 1; p[d < 0 ? 'wl' : 'wr'] = [d * Math.max(14, Math.abs(mx - p.x) / s), (my - p.y + p.z) / s - h]; } // тянутся к середине, насколько хватает руки
+      S.links.push({kind: 'link', a, b, da: b.x < a.x ? -1 : 1, y: Math.max(a.y, b.y) + .1, draw: drawLink});
     }
   }
 
@@ -600,7 +607,7 @@ window.Glade = (() => {
       N.arp(['C4', 'G4', 'C5', 'E5', 'G5'], .05, .03); N.jingle(.2, .007, 14); C.FX.burst(...toScreen(0, STAR.y), 120, 1.2, ['#ffe08a', '#fff6cf', '#f2c14e', '#ffffff']); friends.forEach(p => { p.cheer = T + 2; });
       [['#ff6f6a', '#ffe08a', -.62, .62], ['#7fd3ff', '#ffffff', .56, .7], ['#8ff0b8', '#ffe08a', -.28, .8], ['#ff9bd0', '#ffffff', .74, .5], ['#ffd25a', '#ff6f6a', .2, .82]].forEach((q, i) => cue(.3 + i * .5, () => salute(q[2] * Math.min(V.hw, 760), V.up * q[3], q)));
     });
-    /* выход на бис: все встают в ряд перед ёлкой, каждый по очереди делает шаг вперёд и показывает свою шалость — быстрее, чем обычно */
+    /* «Герои года»: все встают в ряд перед ёлкой, каждый по очереди делает шаг вперёд и показывает свою шалость — быстрее, чем обычно */
     const lineY = V.RY + 40, sp = Math.min(80, (V.hw - 44) / 3.5), line = [];
     const finale = () => { S.enc = false; santa.staff = false; actors.push(staffAt()); santa.mode = 'dance'; santa.run = 250; kid.goal = S.kidGoal; S.free = true; S.order.forEach((p, n) => { p.run = 250; p.goal = slot(n); }); S.nextAct = T + 40; shot(danceCam, 1.6); cue(1.2, () => ui('free')); };
     const perform = j => {
@@ -608,7 +615,7 @@ window.Glade = (() => {
       p.pend = {k: r.k, d: len, sp: d / len, home: p.goal, spot, done: () => cue(.1, () => perform(j + 1))}; S.stage = spot; S.encX = spot[0]; p.goal = () => spot; p.lab = {t: T, d: 99, a: p.u.nick, b: r.why}; N.tick(.012);
     };
     cue(t4 + 6.6, () => {
-      S.enc = true; S.encX = 0; S.word = {t: T, d: 1.3, a: 'На бис!'}; N.arp(['G4', 'C5', 'E5', 'G5'], .07, .02); N.music.start(); line.push(...[...friends].sort((a, b) => a.x - b.x));
+      S.enc = true; S.encX = 0; S.word = {t: T, d: 1.6, a: 'Герои года!'}; N.arp(['G4', 'C5', 'E5', 'G5'], .07, .02); N.music.start(); line.push(...[...friends].sort((a, b) => a.x - b.x));
       line.forEach((p, j) => { const spot = [(j - (line.length - 1) / 2) * sp, lineY + j % 2 * 30]; p.lx = spot[0]; p.run = 340; p.goal = via(p, spot); });
       kid.run = 260; kid.goal = () => V.tall ? [V.hw - 74, lineY + 112] : [(line.length / 2) * sp + 62, lineY + 10]; shot(() => S.stage ? stageCam() : [S.encX, lineY - 30, zc(1.4)], .8); cue(2.1, () => perform(0));
     });
