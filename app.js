@@ -362,7 +362,7 @@ const fightRow = (c, n) => {
     <div class="d-num"><b>${f1r(p.diff)}</b><span>балла — средняя разница<br>на ${p.rated} общих оценках</span></div>
     ${p.clash ? `<div class="d-clash">${poster(p.clash[0], '')}<div><small>${note}</small><b>${esc(T(p.clash[0]).n)}</b><span>${esc(p.a)}: <em>${p.clash[1]}</em> · ${esc(p.b)}: <em>${p.clash[2]}</em></span></div></div>` : ''}</div>`;
   const war = pairs[0], peace = pairs[pairs.length - 1], war2 = pairs[1];
-  $('duels').innerHTML = [war && card(war, 'war', 'Вечные спорщики', 'Главная стычка'), war2 && card(war2, 'war', 'Спорят на втором месте', 'Главная стычка'), peace && peace !== war && card(peace, 'peace', 'Родственные души', 'Даже тут почти сошлись')].filter(Boolean).join('');
+  $('duels').innerHTML = [war && card(war, 'war', 'Вечные спорщики', 'Главная стычка'), war2 && card(war2, 'war', 'Спорят на втором месте', 'Главная стычка'), peace && peace !== war && card(peace, 'peace', 'Родственные души', peace.clash && peace.clash[3] >= 3 ? 'Но и у них был скандал' : 'Даже тут почти сошлись')].filter(Boolean).join('');
 }
 /* все споры: фильтр и «показать ещё» */
 {
@@ -425,8 +425,8 @@ const notYet = id => { const n = Y.users.filter(x => !WATCH[id].has(x.nick)); re
 {
   const NY = Y.year + 1;
   const hoursRank = [...Y.users].sort((a, b) => b.s.hours - a.s.hours);
-  const avgRank = Y.users.filter(x => x.s.scored >= 10).sort((a, b) => a.s.avg - b.s.avg);
-  const nightRank = [...Y.users].filter(x => x.s.hoursOfDay.reduce((a, b) => a + b, 0) >= 20).sort((a, b) => b.s.nightShare - a.s.nightShare);
+  const avgRank = Y.users.filter(x => x.x && x.x.biasN >= 15).sort((a, b) => a.x.bias - b.x.bias); // строгость — относительно зрителей Шикимори
+  const nightRank = [...Y.users].filter(x => x.s.hoursOfDay.reduce((a, b) => a + b, 0) >= 20 && !(x.x && x.x.live < .3)).sort((a, b) => b.s.nightShare - a.s.nightShare);
   const soloN = x => x.titles.filter(r => !r.drop && WATCH[r.id] && WATCH[r.id].size === 1).length;
   const MONTH_ACC = ['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'];
   // [ключ, вес, номер, название, символ, текст, совет]
@@ -447,12 +447,12 @@ const notYet = id => { const n = Y.users.filter(x => !WATCH[id].has(x.nick)); re
       `Весы Правосудия вздрагивают каждый раз, когда ты ставишь оценку. В ${NY}-м на них ляжет тайтл, перед которым дрогнут и весы, и ты, — и случится невозможное: десятка.`,
       'Щедрость не заразна, попробуй.');
     else if (avgRank[avgRank.length - 1] === u) add('sun', 9, 'XIX', 'Солнце', '☀',
-      `Солнце светит всем одинаково — как и твои девятки. В новом году оно найдёт тайтл, который заслужит их по-настоящему, и о нём ты будешь рассказывать громче всех.`,
-      'Иногда можно поставить и семёрку. Мы никому не скажем.');
+      `Солнце светит всем одинаково — как и твои ${({7: 'семёрки', 8: 'восьмёрки', 9: 'девятки', 10: 'десятки'})[Object.entries(s.dist || {}).sort((a, b) => b[1] - a[1])[0]?.[0]] || 'высокие оценки'}. В новом году оно найдёт тайтл, который заслужит их по-настоящему, и о нём ты будешь рассказывать громче всех.`,
+      'Иногда можно поставить и пятёрку. Мы никому не скажем.');
     if (s.genres.some(([n, v]) => /исэкай/i.test(n) && v / s.titles > .2)) add('chariot', 8, 'VII', 'Колесница', '⚜',
       `Колесница уже запряжена, и мчит она в другой мир. Портал откроется неожиданно — посреди обычной недели, — и за ним окажется тайтл, после которого всё прочее покажется черновиком. Главное — вернуться к следующему Новому году.`,
       'Бери с собой тёплый плед: в других мирах тоже бывает зима.');
-    if (u.twin) add('lovers', 6, 'VI', 'Влюблённые', '♡',
+    if (u.twin && u.twin.common >= 10) add('lovers', 6, 'VI', 'Влюблённые', '♡',
       `Карта Влюблённых — про вас с ${u.twin.nick}. ${u.twin.common} общих ${plural(u.twin.common, W.тайтл)} за год — это уже не совпадение, это судьба. В ${NY}-м вы начнёте один и тот же сериал в один вечер, не сговариваясь, и узнаете об этом из одинаковых сообщений.`,
       `Следующий тайтл предложи ${u.twin.nick} первым — пусть судьба хоть раз останется без работы.`);
     if (solo >= 5) add('star', 7, 'XVII', 'Звезда', '★',
@@ -464,7 +464,7 @@ const notYet = id => { const n = Y.users.filter(x => !WATCH[id].has(x.nick)); re
     if (s.busiest && s.busiest.episodes >= 15) add('strength', 6, 'VIII', 'Сила', '♌',
       `Сила — это ${s.busiest.episodes} ${plural(s.busiest.episodes, W.серия)} за один день и ни капли сожаления. Звёзды предупреждают: в новом году рекорд падёт, а чайник попросит отпуск.`,
       'Между сериями иногда моргай.');
-    if (s.months[pm]) add('wheel', 4, 'X', 'Колесо Фортуны', '☸',
+    if (s.months[pm] && !(u.x && u.x.live < .3)) add('wheel', 4, 'X', 'Колесо Фортуны', '☸',
       `Колесо Фортуны крутится весь год и остановится в ${MONTH_ACC[pm]}. Именно тогда начнётся сериал, который ты будешь пересказывать всем, кто не успеет убежать.`,
       `Отметь ${MONTHS[pm]} в календаре заранее.`);
     if (s.dropped >= 3) add('hanged', 5, 'XII', 'Повешенный', '⚲',
@@ -569,7 +569,7 @@ const notYet = id => { const n = Y.users.filter(x => !WATCH[id].has(x.nick)); re
   const LEVELS = [
     [.85, 'Звезда на макушке', 'Видишь всех насквозь — даже тех, кто не ставит оценок.'],
     [.6, 'Гирлянда', 'Горишь ярко, хотя пару лампочек стоит проверить.'],
-    [.3, 'Мандарин', 'Сладко, но с кожурой: друзей пора узнать поближе.'],
+    [.3, 'Мандарин', 'Половину долек угадал. За остальными — в гости к друзьям.'],
     [0, 'Снежинка', 'Каждый ответ уникален. И почти все — мимо.'],
   ];
   const TYPE = {who: 'Чей это год?', solo: 'Чья находка?', score: 'Чья оценка?', duel: 'Кто больше?'};
@@ -656,7 +656,7 @@ const notYet = id => { const n = Y.users.filter(x => !WATCH[id].has(x.nick)); re
     let extra = '';
     if (r.type === 'duel') extra = r.pair.map((n, k) => `${esc(n)} — <b>${r.vals[k]}</b>`).join(' · ');
     if (r.type === 'score') extra = r.f.w.map(x => `${esc(x.nick)}: <b>${x.score}</b>`).join(' · ');
-    if (r.type === 'solo') { const sc = (U[r.answer].titles.find(x => x.id === r.id) || {}).score; extra = sc ? `Оценка — <b>${sc}</b>. Есть что посоветовать остальным.` : 'Есть что посоветовать остальным.'; }
+    if (r.type === 'solo') { const sc = (U[r.answer].titles.find(x => x.id === r.id) || {}).score; extra = sc >= 8 ? `Оценка — <b>${sc}</b>. Есть что посоветовать остальным.` : sc ? `Оценка — <b>${sc}</b>. Смотрел один, чтобы остальным не пришлось.` : 'Оценки нет, но расспросить есть о чём.'; }
     
     $('qz-foot').innerHTML = `<p class="qz-res ${ok ? 'ok' : 'no'}">${ok ? `Верно! +${st.level} ${plural(st.level, ['очко', 'очка', 'очков'])}` : `Мимо. Правильный ответ — ${esc(r.answer)}`}<span>${extra}</span></p>
       <button class="qz-go" id="qz-next">${i + 1 < rounds.length ? 'Дальше →' : 'Итог игры'}</button>`;
@@ -1417,7 +1417,7 @@ const sbars = (rows, max) => `<div class="sbars">${rows.map(([l, v, shown]) => `
 
 /* ---------- личные итоги: оформление ---------- */
 const WEEK = ['понедельник','вторник','среда','четверг','пятница','суббота','воскресенье'];
-const WEEK2 = ['пн','вт','ср','чт','пт','сб','вс'];
+const WEEK2 = ['пн','вт','ср','чт','пт','сб','вс'], WD_IN = ['в понедельник','во вторник','в среду','в четверг','в пятницу','в субботу','в воскресенье'];
 const BALLS = [['#e0383a','#7a0f14'],['#f2c14e','#9a6a12'],['#3f7fe0','#122d6b'],['#c9d2e6','#59647e'],['#d2457a','#6a1534'],['#34a06e','#0f4a30']];
 const scoresByTitle = (() => {
   const m = {};
@@ -1545,7 +1545,7 @@ function slidesFor(u) {
   /* 2. время и сравнение с друзьями */
   const hrs = s.hours, eq = [
     [Math.round(hrs * 60 / 184), '«Иронии судьбы»', 'подряд, от бани до финала'],
-    [Math.max(1, Math.round(hrs / 146)), plural(Math.max(1, Math.round(hrs / 146)), ['поездка','поездки','поездок']), 'Москва — Владивосток на поезде'],
+    hrs / 146 >= .85 ? [Math.round(hrs / 146), plural(Math.round(hrs / 146), ['поездка','поездки','поездок']), 'Москва — Владивосток на поезде'] : [Math.round(hrs / 146 * 9288), 'км', 'по Транссибу: от Москвы и дальше, сколько хватит серий'],
     [Math.round(hrs / 40), plural(Math.round(hrs / 40), ['рабочая неделя','рабочие недели','рабочих недель']), 'по 40 часов, без начальника'],
   ];
   const hmax = byHours[0].s.hours;
@@ -1553,7 +1553,7 @@ function slidesFor(u) {
     <p class="s-unit"><b>${plural(Math.round(hrs), W.час)}</b>${nf(s.episodes)} ${plural(s.episodes, W.серия)}</p></div>
     <div class="eq">${eq.map(([n, a, b]) => `<div><b data-n="${n}">${nf(n)}</b><span><em>${a}</em> ${b}</span></div>`).join('')}</div>
     ${B(`<div class="fill race big">${byHours.map(x => `<div class="${x === u ? 'me' : ''}"><img decoding="async" src="${esc(x.avatar)}" alt=""><span>${esc(x.nick)}</span><i style="--w:${(x.s.hours / hmax * 100).toFixed(1)}%"></i><b>${nf(x.s.hours)}</b></div>`).join('')}</div>`)}
-    <p class="muted">${ord(rankOf(u, 'hours'))} место в компании по времени из ${Y.users.length}.</p>${drift()}`);
+    <p class="muted">${rankOf(u, 'hours') === Y.users.length ? 'Меньше всех в компании: у тебя ещё остаётся время на всё остальное.' : `${ord(rankOf(u, 'hours'))} место в компании по времени из ${Y.users.length}.`}</p>${drift()}`);
 
   /* 3. тайтлы */
   const seen = [...u.titles].filter(r => !r.drop).sort((a, b) => b.score - a.score || b.eps - a.eps);
@@ -1579,16 +1579,16 @@ function slidesFor(u) {
   if (s.genres.length) {
     const g = s.genres.slice(0, 6), share = Math.round(g[0][1] / s.titles * 100);
     const tot = {}; for (const x of others) for (const [n, v] of x.s.genres) tot[n] = (tot[n] || 0) + v / x.s.titles;
-    const rare = g.map(([n, v]) => [n, v / s.titles - (tot[n] || 0) / others.length]).sort((a, b) => b[1] - a[1])[0];
+    const rare = g.slice(1).map(([n, v]) => [n, v / s.titles - (tot[n] || 0) / others.length]).sort((a, b) => b[1] - a[1])[0];
     add('green', `<p class="k">Жанры</p><h3>Твой жанр — ${esc(g[0][0].toLowerCase())}</h3>
       <p>${share}% тайтлов за год. Каждый шар — жанр, чем больше шар, тем чаще.</p>
       ${B(`<div class="fill s-orn">${ornaments(g)}</div>`)}
-      ${rare && rare[1] > .05 ? `<p class="s-note">Твоя особенность: <b>${esc(rare[0][0].toLowerCase() + rare[0].slice(1))}</b> у тебя встречается заметно чаще, чем у остальных.</p>` : ''}${drift()}`);
+      ${rare && rare[1] > .05 ? `<p class="s-note">А ещё: <b>${esc(rare[0][0].toLowerCase() + rare[0].slice(1))}</b> у тебя встречается заметно чаще, чем у остальных.</p>` : ''}${drift()}`);
   }
 
   /* 6. месяцы */
-  const mx = Math.max(...s.months);
-  if (mx > 0) {
+  const mx = Math.max(...s.months), X = u.x || {}, batch = X.live < .3;
+  if (mx > 0 && !batch) {
     const pm = s.months.indexOf(mx), act = s.months.map((v, m) => [v, m]).filter(x => x[0] > 0);
     const low = act.sort((a, b) => a[0] - b[0])[0];
     const inPm = u.titles.filter(r => r.at && +r.at.slice(5, 7) === pm + 1).sort((a, b) => b.score - a.score || b.eps - a.eps).slice(0, 5).map(r => r.id);
@@ -1601,7 +1601,7 @@ function slidesFor(u) {
      поэтому сетка идёт от первого такого месяца до последнего, а не за весь год */
   const wd = s.weekdays, wm = Math.max(...wd), pw = wd.indexOf(wm), wsum = wd.reduce((x, y) => x + y, 0);
   const wkBars = () => B(`<div class="fill wk" style="color:var(--gold);min-height:90px"><div class="cols">${wd.map((v, k) => `<div class="${k === pw ? 'top' : ''}"><i style="height:${(v / wm * 70).toFixed(1)}%"></i>${WEEK2[k]}</div>`).join('')}</div></div>`);
-  if (s.activeDays >= 5) {
+  if (s.activeDays >= 5 && !batch) {
     const dk = Object.keys(u.days).sort(), dmax = Math.max(...Object.values(u.days));
     const m0 = +dk[0].slice(5, 7) - 1, m1 = +dk[dk.length - 1].slice(5, 7) - 1;
     const start = new Date(Y.year, m0, 1), end = new Date(Y.year, m1 + 1, 0), mon = new Date(start);
@@ -1630,17 +1630,18 @@ function slidesFor(u) {
   /* 8. режим — циферблат */
   const hod = s.hoursOfDay, hsum = hod.reduce((a, b) => a + b, 0);
   if (hsum >= 20) {
-    const part = [[0, 5, 'ночная сова', 'Аниме лучше всего заходит, когда все спят'], [5, 12, 'жаворонок', 'Серия-другая с утра — и день задался'], [12, 18, 'дневной зритель', 'Аниме посреди дня, пока никто не видит'], [18, 24, 'вечерний зритель', 'Классика: ужин, плед, следующая серия']]
+    const part = [[0, 5, 'ночная сова', 'Аниме лучше всего заходит, когда все спят'], [5, 12, 'жаворонок', 'Серия-другая с утра — и день задался. Часы тут московские: если у тебя другие, считай себя совой под прикрытием'], [12, 18, 'дневной зритель', hod.indexOf(Math.max(...hod)) >= 16 ? 'Дела сделаны — можно и серию. Вечера ты не дожидаешься' : 'Аниме посреди дня, пока никто не видит'], [18, 24, 'вечерний зритель', hod.indexOf(Math.max(...hod)) >= 22 ? '«Ещё одну — и спать». Самая популярная неправда года' : hod.indexOf(Math.max(...hod)) >= 20 ? 'Классика: ужин, плед, следующая серия' : 'С работы — сразу к сериям: ужин подождёт']]
       .map(([a, b, n, t]) => [hod.slice(a, b).reduce((x, y) => x + y, 0), n, t]).sort((a, b) => b[0] - a[0])[0];
-    const owl = Y.users.filter(x => x.s.hoursOfDay.reduce((a, b) => a + b, 0) >= 20).sort((a, b) => b.s.nightShare - a.s.nightShare);
-    add('gold', `<p class="k">Режим</p><h3>Ты — ${part[1]}</h3><p>${part[2]}.</p>
+    const owl = Y.users.filter(x => x.s.hoursOfDay.reduce((a, b) => a + b, 0) >= 20 && !(x.x && x.x.live < .3)).sort((a, b) => b.s.nightShare - a.s.nightShare);
+    add('gold', batch ? `<p class="k">Режим</p><h3>Список ведёшь пачками</h3><p>Год внесён за ${X.markDays} ${plural(X.markDays, W.день)}, чаще всего ${WD_IN[X.markWd]}. Циферблат показывает, в какие часы ты садишься за список.</p>` : `<p class="k">Режим</p><h3>Ты — ${part[1]}</h3><p>${part[2]}.</p>
       ${B(`<div class="fill" style="display:grid;place-items:center">${dial(hod)}</div>`)}
-      <div class="grid2"><div><b>${Math.round(s.nightShare * 100)}%</b>серий — с полуночи до пяти утра</div>${s.nightShare >= .05 ? `<div><b>${ord(owl.indexOf(u) + 1)}</b>место среди полуночников компании</div>` : `<div><b>${hod.indexOf(Math.max(...hod))}:00</b>самый частый час для новой серии</div>`}</div>`);
+      <div class="grid2"><div><b>${Math.round(s.nightShare * 100)}%</b>серий ${batch ? 'отмечено' : '—'} с полуночи до пяти утра</div>${s.nightShare >= .05 ? `<div><b>${ord(owl.indexOf(u) + 1)}</b>место среди полуночников компании</div>` : `<div><b>${hod.indexOf(Math.max(...hod))}:00</b>самый частый час для новой серии</div>`}</div>`);
   }
 
   /* 9. лучшее за год */
-  if (s.top.length) {
-    const [a, ...rest] = s.top, ra = u.titles.find(r => r.id === a), ta = T(a);
+  const top = s.top.filter(id => ((u.titles.find(r => r.id === id) || {}).score || 0) >= 7);
+  if (top.length) {
+    const [a, ...rest] = top, ra = u.titles.find(r => r.id === a), ta = T(a);
     add('paper even', `<p class="k">Лучшее за год</p>
       <div class="first-pick">${poster(a, '')}<div><span class="score-stamp">${ra.score}<small>из 10</small></span><h3 class="${ta.n.length > 44 ? 'long' : ''}" style="font-size:24px">${esc(ta.n)}</h3>
       <p class="muted" style="font-size:13px">${[ta.y, KINDS[ta.k] || '', (ta.g || []).slice(0, 2).join(', ')].filter(Boolean).join(' · ')}</p></div></div>
@@ -1649,31 +1650,61 @@ function slidesFor(u) {
   }
 
   /* 10. оценки и «ты против всех» */
-  const rated = Y.users.filter(x => x.s.scored >= 10).sort((a, b) => a.s.avg - b.s.avg);
+  const rated = Y.users.filter(x => x.x && x.x.biasN >= 15).sort((a, b) => a.x.bias - b.x.bias); // кто смотрит одни хиты, тот ещё не добряк: сравниваем с оценками Шикимори
   if (s.scored >= 10) {
     const r = rated.indexOf(u), dist = Array.from({length: 10}, (_, k) => s.dist[k + 1] || 0), dm = Math.max(...dist);
-    const verdict = r === 0 ? 'Самый строгий критик компании' : r === rated.length - 1 ? 'Самая добрая душа компании' : r < rated.length / 2 ? 'Скорее строгий критик' : 'Скорее щедрый на баллы';
+    const verdict = r < 0 ? 'Оценки ставишь редко, но метко' : Math.abs(u.x.bias) < .15 ? 'Оцениваешь как большинство зрителей' : r === 0 ? 'Самый строгий критик компании' : r === rated.length - 1 ? 'Самая добрая душа компании' : r < rated.length / 2 ? 'Скорее строгий критик' : 'Скорее щедрый на баллы';
     const vs = u.titles.filter(t => t.score).map(t => { const o = (scoresByTitle[t.id] || []).filter(([n]) => n !== u.nick); return o.length >= 2 ? [t.id, t.score, o.reduce((a, b) => a + b[1], 0) / o.length] : null; }).filter(Boolean).map(([id, m, o]) => [id, m, o, m - o]);
     const hi = [...vs].sort((a, b) => b[3] - a[3])[0], lo = [...vs].sort((a, b) => a[3] - b[3])[0];
     const vcard = (x, cap) => `<div class="vs">${poster(x[0], '')}<div><small>${cap}</small><b>${esc(T(x[0]).n)}</b><span>ты: <em>${x[1]}</em> · остальные: ${x[2].toFixed(1).replace('.', ',')}</span></div></div>`;
     add('night stars', `<p class="k">Оценки</p><div class="s-row"><p class="huge" style="color:var(--gold)" data-n="${s.avg}" data-dec="2">${s.avg.toFixed(2).replace('.', ',')}</p>
       <p class="s-unit"><b>средний балл</b>${s.scored} ${plural(s.scored, ['оценка','оценки','оценок'])}, чаще всего ${dist.indexOf(dm) + 1}</p></div><h3 style="font-size:26px">${verdict}</h3>
       ${B(`<div class="fill" style="color:var(--red);min-height:110px"><div class="cols">${dist.map((v, k) => `<div class="${v === dm ? 'top' : ''}"><i style="height:${(v / dm * 80).toFixed(1)}%"></i>${k + 1}</div>`).join('')}</div></div>`)}
-      ${hi && hi[3] >= 1 ? vcard(hi, 'Защищаешь в одиночку') : ''}${lo && lo[3] <= -1 ? vcard(lo, 'Разносишь против всех') : ''}${drift()}`);
+      ${hi && hi[3] >= 1 ? vcard(hi, hi[1] >= 7 ? 'Защищаешь в одиночку' : 'Ругаешь мягче остальных') : ''}${lo && lo[3] <= -1 ? vcard(lo, lo[1] <= 5 ? 'Разносишь против всех' : 'Хвалишь сдержаннее остальных') : ''}${drift()}`);
   } else {
     add('night stars', `<p class="k">Оценки</p><p class="huge" style="color:var(--gold)">${s.scored}</p><h3>${plural(s.scored, ['оценка','оценки','оценок'])} за весь год</h3>
       <p>Смотреть — да, оценивать — нет. Загадочная натура: никто не знает, что тебе на самом деле понравилось.</p>
       ${B(`<div class="fill mystery">${pstrip(seen.slice(0, 6).map(r => r.id), 'q')}</div>`)}<p class="muted">Может, в ${Y.year + 1} году поставишь хоть пару звёздочек?</p>${drift()}`);
   }
 
+  /* 10½. почерк года: то, что видно только в истории отметок и в сравнении с оценками Шикимори */
+  if (u.x) {
+    const x = u.x, F = [], pct = v => Math.round(v * 100), sg = v => (v > 0 ? '+' : '−') + Math.abs(v).toFixed(2).replace('.', ','), tn = id => `«${esc(T(id).n)}»`, pics = [];
+    const fact = (w, name, big, text) => F.push({w, name, big, text});
+    if (x.live < .3) fact(8, 'Годовой отчёт', x.markDays, `${plural(x.markDays, W.день)}, за ${x.markDays === 1 ? 'который' : 'которые'} внесён весь год. Список ты ведёшь пачками, чаще всего ${WD_IN[x.markWd]}${x.markTop && x.markTop[1] >= 5 ? `; рекорд — ${x.markTop[1]} ${plural(x.markTop[1], W.тайтл)} за один вечер` : ''}`);
+    if (x.big && x.big[2] >= .25) { fact(10, 'Год одного тайтла', pct(x.big[2]) + '%', `года — ${tn(x.big[0])}: ${nf(x.big[1])} ${plural(x.big[1], W.серия)} из ${nf(s.episodes)}`); pics.push([x.big[0], 'Главный тайтл', `${nf(x.big[1])} ${plural(x.big[1], W.серия)}`]); }
+    if (x.crowd >= 8) fact(7, 'Только проверенное', String(x.crowd).replace('.', ','), `средний рейтинг того, что ты смотришь${x.seq / s.titles >= .6 ? `; ${x.seq} из ${s.titles} — продолжения любимого` : ''}. Мимо хитов не проходишь`);
+    else if (x.seq / s.titles >= .6) fact(5, 'Верность своим историям', `${x.seq} из ${s.titles}`, 'тайтлов — продолжения того, что ты уже любишь');
+    if (x.fresh >= .75) fact(7, 'Сезонник', pct(x.fresh) + '%', `тайтлов — премьеры ${Y.year} года. Смотришь, пока выходит`);
+    else if (x.fresh !== null && x.fresh <= .3) fact(7, 'Не гонишься за новинками', pct(1 - x.fresh) + '%', `тайтлов вышли до ${Y.year} года. Сезон подождёт`);
+    if (x.oldest && x.oldest[1] <= 2010) { fact(4, 'Привет из прошлого', x.oldest[1], `год самого старого тайтла — ${tn(x.oldest[0])}`); pics.push([x.oldest[0], 'Самый старый', String(x.oldest[1])]); }
+    if (x.biasN >= 15) {
+      if (Math.abs(x.bias) >= .4) fact(6, x.bias < 0 ? 'Строже толпы' : 'Щедрее толпы', sg(x.bias), `балла к оценкам зрителей Шикимори по ${x.biasN} ${plural(x.biasN, ['тайтлу', 'тайтлам', 'тайтлам'])}`);
+      else if (Math.abs(x.bias) >= .15) fact(3, x.bias < 0 ? 'Чуть строже толпы' : 'Чуть щедрее толпы', sg(x.bias), `балла к оценкам зрителей Шикимори по ${x.biasN} ${plural(x.biasN, ['тайтлу', 'тайтлам', 'тайтлам'])}`);
+      else fact(5, 'Глас народа', sg(x.bias), 'балла к оценкам зрителей Шикимори: ставишь почти ровно как все');
+      const gap = [x.dn, x.up].filter(Boolean).sort((a, b) => Math.abs(b[1] - b[2]) - Math.abs(a[1] - a[2]))[0];
+      if (gap && !pics.some(q => q[0] === gap[0])) pics.push([gap[0], gap[1] < gap[2] ? 'Спор с толпой' : 'Выше толпы', `ты ${gap[1]} · сайт ${String(gap[2]).replace('.', ',')}`]);
+    }
+    if (x.resc >= 5) fact(6, 'Вечный редактор оценок', x.resc, `${plural(x.resc, ['тайтл', 'тайтла', 'тайтлов'])} с изменённой оценкой${x.rescTop && x.rescTop[1].length >= 3 ? `. Рекорд сомнений — ${tn(x.rescTop[0])}: ${x.rescTop[1].join(' → ')}` : ''}`);
+    if (x.dropN >= 5 && x.dropEp) fact(6, `Правило ${Math.round(x.dropEp)}-й серии`, `${Math.round(x.dropEp)}-я`, `серия, на которой ты обычно бросаешь. ${s.dropped} ${plural(s.dropped, W.тайтл)} не прошли отбор`);
+    if (!s.dropped && s.completed >= 20 && x.live >= .3) fact(6, 'Ни шагу назад', '0', `брошенных при ${s.completed} досмотренных. Начал — значит досмотришь`);
+    if (x.first >= 5) fact(5, 'Первооткрыватель', x.first, `общих ${plural(x.first, W.тайтл)} из ${x.firstOf} ты досмотрел раньше всех в компании`);
+    if (s.allTimeRates >= 1000 && Y.users.every(o => o.s.allTimeRates <= s.allTimeRates)) fact(9, 'Самая большая библиотека', nf(s.allTimeRates), 'тайтлов в твоём списке за все годы — больше, чем у кого-либо в компании');
+    F.sort((a, b) => b.w - a.w);
+    if (F.length >= 2) add('green', `<p class="k">Почерк года</p><h3>${esc(F[0].name)}</h3><p>То, что видно только в истории твоих отметок.</p>
+      <div class="grid2 hand">${F.slice(0, 4).map(f => `<div><b>${f.big}</b>${f.text}</div>`).join('')}</div>
+      ${B(pics.length ? clothesline(pics.slice(0, 3)) : `<div class="fill s-orn">${ornaments(s.genres.slice(0, 6))}</div>`)}${drift()}`);
+  }
+
   /* 11. только у тебя */
   const solo = u.titles.filter(r => !r.drop && watchers[r.id] && watchers[r.id].size === 1).sort((a, b) => b.score - a.score || (T(b.id).sc || 0) - (T(a.id).sc || 0));
   if (solo.length >= 2) {
+    const rec = solo.filter(r => r.score >= 7).slice(0, 3), shown = rec.length ? rec : solo.slice(0, 3), restSolo = solo.filter(r => !shown.includes(r));
     add('paper', `<p class="k">Только у тебя</p><div class="s-row"><p class="huge" style="color:var(--pine)" data-n="${solo.length}">${solo.length}</p>
       <p class="s-unit"><b>${plural(solo.length, W.тайтл)}</b>которые больше никто из компании не видел</p></div>
-      <p>Твоя личная коллекция. Есть что посоветовать друзьям:</p>
-      ${B(`<div class="fill s-solo">${clothesline(solo.slice(0, 3).map(r => [r.id, r.score ? `★ ${r.score}` : 'Советую', T(r.id).y ? String(T(r.id).y) : '']))}
-      ${solo.length > 3 ? `<p class="k">И ещё</p>${pstrip(solo.slice(3, 9).map(r => r.id), 'solo')}` : ''}</div>`)}`);
+      <p>${rec.length ? 'Твоя личная коллекция. Есть что посоветовать друзьям:' : solo[0].score ? 'Твоя личная коллекция: проверено тобой, чтобы остальным не пришлось.' : 'Твоя личная коллекция. Оценок нет — придётся рассказывать словами.'}</p>
+      ${B(`<div class="fill s-solo">${clothesline(shown.map(r => [r.id, r.score >= 7 ? `★ ${r.score} · советую` : r.score ? `★ ${r.score}` : 'Без оценки', T(r.id).y ? String(T(r.id).y) : '']))}
+      ${restSolo.length ? `<p class="k">И ещё</p>${pstrip(restSolo.slice(0, 6).map(r => r.id), 'solo')}` : ''}</div>`)}`);
   }
 
   /* 12. студии и форматы */
@@ -1695,9 +1726,9 @@ function slidesFor(u) {
     const both = tw.titles.filter(r => mineIds.has(r.id)).map(r => [r.id, r.score + (u.titles.find(x => x.id === r.id).score || 0)]).sort((a, b) => b[1] - a[1]).slice(0, 12).map(x => x[0]);
     const pairs = Object.entries(u.pairs || {}).sort((a, b) => b[1].common - a[1].common), pm = pairs[0] ? pairs[0][1].common : 1;
     add('gold', `<p class="k">Аниме-близнец</p><div class="s-twin"><div class="pair"><img decoding="async" src="${esc(u.avatar)}" alt=""><img decoding="async" src="${esc(tw.avatar)}" alt=""></div>
-      <div><h3>${esc(tw.nick)}</h3><p>${u.twin.common} общих ${plural(u.twin.common, W.тайтл)} — больше, чем с кем-либо.</p></div></div>
+      <div><h3>${esc(tw.nick)}</h3><p>${u.twin.common >= 8 ? `${u.twin.common} общих ${plural(u.twin.common, W.тайтл)} — больше, чем с кем-либо.` : `Близнеца в этом году нет: ты смотришь своё. Ближе всех — ${esc(tw.nick)}, и это всего ${u.twin.common} общих ${plural(u.twin.common, W.тайтл)}.`}</p></div></div>
       ${B(pstrip(both, 'twin'))}
-      ${u.soul ? `<p>По вкусу ближе всех — <b>${esc(u.soul.nick)}</b>: оценки расходятся в среднем на ${String(u.soul.diff).replace('.', ',')} балла.</p>` : ''}
+      ${u.soul && u.soul.rated >= 8 ? `<p>По вкусу ближе всех — <b>${esc(u.soul.nick)}</b>: оценки расходятся в среднем на ${String(u.soul.diff).replace('.', ',')} балла.</p>` : ''}
       <div class="fill race small">${pairs.map(([n, p]) => `<div><img decoding="async" src="${esc(U[n].avatar)}" alt=""><span>${esc(n)}</span><i style="--w:${(p.common / pm * 100).toFixed(1)}%"></i><b>${p.common}</b></div>`).join('')}</div>`);
   }
 
@@ -1722,7 +1753,7 @@ function slidesFor(u) {
   const nxt = Y.users[(idx + 1) % Y.users.length];
   add('paper postcard', `<div class="pc-wrap" style="--gp:url(#gp${idx % Scene.GIFTS.length})"><svg class="pc-bg" aria-hidden="true"><rect width="100%" height="100%" fill="url(#gp${idx % Scene.GIFTS.length})"/></svg></div>
     <div class="pc-card"><span class="s-seal">С Новым годом!<small>${Y.year + 1}</small></span><p class="k">Открытка года</p><h3 style="font-size:28px;padding-right:76px;overflow-wrap:anywhere">${esc(u.nick)} · ${Y.year}</h3>
-    ${pstrip(s.top.slice(0, 5), 'pcs')}
+    ${pstrip(top.slice(0, 5), 'pcs')}
     <div class="grid2"><div><b>${nf(s.hours)}</b>${plural(Math.round(s.hours), W.час)}</div><div><b>${s.titles}</b>${plural(s.titles, W.тайтл)}</div>
     <div><b>${nf(s.episodes)}</b>${plural(s.episodes, W.серия)}</div><div><b class="word">${esc((s.genres[0] || ['—'])[0])}</b>главный жанр</div></div>
     <div class="fill pc-art">${postArt(idx)}</div><h3 class="script" style="color:var(--red);font-size:42px;text-align:center">С Новым ${Y.year + 1} годом!</h3></div>

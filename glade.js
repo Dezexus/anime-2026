@@ -95,7 +95,8 @@ window.Glade = (() => {
       if (res[`hat${i}`]) put(g, res[`hat${i}`]);
       res[`head${i}`] = {c, x: -w / 2, y: -176, w, h};
     }
-    res.shade = soft('#4a60a8', 'a0'); res.warm = soft('#ffc56a', 'b0'); res.white = soft('#ffffff', 'ff'); res.red = soft('#ff5a4a', 'a0');
+    res.fwc = {}; res.dimR = Math.hypot(V.W, V.H); res.dim = glowSpot(1024, [[0, '#050a3000'], [Math.min(.3, 105 * V.k / res.dimR), '#050a3000'], [Math.min(.9, 400 * V.k / res.dimR), '#050a3080'], [1, '#050a3080']]); for (const k of ['band', 'bandH']) { const h = k === 'band', c = res[k] = h ? canvas(8, 64) : canvas(64, 8), g = c.getContext('2d'), r = h ? g.createLinearGradient(0, 64, 0, 0) : g.createLinearGradient(0, 0, 64, 0); r.addColorStop(0, '#050a30e0'); r.addColorStop(.55, '#050a3088'); r.addColorStop(1, '#050a3000'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); } // подложки карточек: снизу вверх и слева направо
+    res.dusk = glowSpot(128, [[0, '#060a24b8'], [.55, '#060a2468'], [1, '#060a2400']]); res.shade = soft('#4a60a8', 'a0'); res.warm = soft('#ffc56a', 'b0'); res.white = soft('#ffffff', 'ff'); res.red = soft('#ff5a4a', 'a0');
     res.spots = {}; res.tint = {}; res.bulbs = [...light.matchAll(/data-s="\d" data-t="[\d.]+" transform="translate\(([-\d.]+),([-\d.]+)\) rotate\(([-\d.]+)\)" style="--c:(#\w+)/g)].map(m => {
       const a = m[3] * Math.PI / 180; res.spots[m[4]] ||= glowSpot(96, [[0, '#ffffffe6'], [.2, m[4] + 'bf'], [1, m[4] + '00']]); res.tint[m[4]] ||= soft(m[4], 'c8');
       return {x: (+m[1] - 12 * Math.sin(a) - 300) * TS, y: (+m[2] + 12 * Math.cos(a) - 708) * TS, c: m[4], T: rnd(1.3, 2.9), d: rnd(0, 6)};
@@ -163,7 +164,9 @@ window.Glade = (() => {
   function puff(x, y, n, z = 2) { for (let i = 0; i < n; i++) spawn({k: 's', x: x + rnd(-16, 16), y: y + rnd(-4, 5), z: z + rnd(0, 6), vx: rnd(-64, 64), vz: rnd(24, 95), g: 210, life: rnd(.5, .95), r: rnd(1.6, 4.4)}); }
   const starBurst = (p, n, z, vx, vz) => { for (let i = 0; i < n; i++) spawn({k: 'star', x: p.x, y: p.y + 2, z, vx: rnd(-vx, vx), vz: rnd(vz * .35, vz), g: 250, life: rnd(1, 1.5), r: rnd(.5, 1.2), w: rnd(-5, 5)}); };
   function salute(x, z, c) { // залп в небе: z — высота над снегом
-    const n = 44, round = Math.random() < .4; for (let i = 0; i < n; i++) { const a = i / n * TAU, v = round ? 125 : rnd(30, 150); spawn({k: 'fw', x, y: -150, z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, g: 34, drag: 1.3, life: rnd(1, 1.7), r: rnd(1.2, 2.4), c: i % 3 ? c[0] : c[1]}); } C.SND.boom(.026); S.quake = T;
+    const n = 60, round = Math.random() < .4; for (let i = 0; i < n; i++) { const a = i / n * TAU, v = round ? 135 : rnd(40, 160); spawn({k: 'fw', x, y: -150, z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, g: 34, drag: 1.3, life: rnd(1.1, 1.8), r: rnd(1.8, 3.2), c: i % 3 ? c[0] : c[1]}); }
+    for (let i = 0; i < 12; i++) { const a = rnd(0, TAU), v = rnd(15, 62); spawn({k: 'fw', x, y: -150, z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, g: 20, drag: 1.6, life: rnd(.7, 1.2), r: rnd(1.2, 2), c: '#ffffff'}); } // светлая сердцевина
+    spawn({k: 'glow', x, y: -150, z, life: .25, r: 8}); C.SND.boom(.026); S.quake = T;
   }
   function stepParts(dt) {
     for (let i = parts.length - 1; i >= 0; i--) {
@@ -173,17 +176,18 @@ window.Glade = (() => {
     }
   }
   function drawParts(g, what) { // слои: 'fw' — салют за ёлкой, 'glow' — то, что светится и в темноте, '' — остальное
+    if (what === 'fw') g.globalCompositeOperation = 'lighter';
     for (const p of parts) {
       if ((p.k === 'fw' || p.k === 'glow' ? p.k : '') !== what) continue; const X = V.cx + p.x * V.k, Yy = V.cy + (p.y - p.z) * V.k, u = p.t / p.life, r = p.r * V.k; g.globalAlpha = clamp((1 - u) * 1.8, 0, 1);
       if (p.k === 's') { g.fillStyle = '#fff'; g.beginPath(); g.arc(X, Yy, r, 0, TAU); g.fill(); }
       else if (p.k === 'ball') { g.globalAlpha = 1; for (const [c, o, q] of [['#a9bbe6', 0, 1], ['#fff', -.16, .84]]) { g.fillStyle = c; g.beginPath(); g.arc(X + r * o, Yy + r * o, r * q, 0, TAU); g.fill(); } }
-      else if (p.k === 'fw') { g.strokeStyle = p.c; g.lineWidth = r; g.lineCap = 'round'; g.beginPath(); g.moveTo(X - p.vx * .05 * V.k, Yy + p.vz * .05 * V.k); g.lineTo(X, Yy); g.stroke(); }
+      else if (p.k === 'fw') { const q = r * (3.4 + Math.sin(p.t * 23 + p.a * 9) * .8), s = art.fwc[p.c] ||= glowSpot(48, [[0, '#ffffffd8'], [.22, p.c + 'b0'], [1, p.c + '00']]); g.drawImage(s, X - q, Yy - q, q * 2, q * 2); g.strokeStyle = p.c; g.lineWidth = r; g.lineCap = 'round'; g.beginPath(); g.moveTo(X - p.vx * .075 * V.k, Yy + p.vz * .075 * V.k); g.lineTo(X, Yy); g.stroke(); } // искра: свечение и хвост
       else if (p.k === 'z') { g.font = `${p.r * V.k * 1.3 * (.6 + u * .7)}px Lobster, cursive`; g.textAlign = 'center'; g.fillStyle = '#fff3cf'; g.strokeStyle = '#0a1030c0'; g.lineWidth = 3; g.lineJoin = 'round'; g.globalAlpha = hump(u); g.strokeText('z', X, Yy); g.fillText('z', X, Yy); }
       else if (p.k === 'glow') g.drawImage(art.white, X - r * 4, Yy - r * 4, r * 8, r * 8);
       else if (p.k === 'br') { const q = r * (1 + u * 1.9); g.globalAlpha = hump(u) * .3; g.drawImage(art.white, X - q, Yy - q, q * 2, q * 2); }
       else { const s = p.r * V.k * (p.k === 'heart' ? .5 + Math.min(1, u * 4) * .5 : 1); g.save(); g.translate(X, Yy); g.rotate(p.k === 'star' ? p.a : Math.sin(p.t * 4) * .2); g.scale(s, s); put(g, art[p.k]); g.restore(); }
     }
-    g.globalAlpha = 1;
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   }
 
   /* ================= люди ================= */
@@ -256,6 +260,7 @@ window.Glade = (() => {
       if (S.beat) { o.z = Math.abs(beat) * 4.5 * (1 - p.mv * .5); o.hr += beat * .05; }
       { const sw = Math.sin(p.ph) * 10 * p.mv, id = Math.sin(T * 1.7 + p.i * 2.3) * 1.6; if (!(p.hold & 1)) p.wl = [rl[0] - sw * .7 + id, rl[1] - Math.max(0, sw) * .9]; if (!(p.hold & 2)) p.wr = p.staff ? rr : [rr[0] - sw * .7 - id, rr[1] - Math.max(0, -sw) * .9]; } // шаг — руки по очереди идут вперёд
       if (T < p.cheer) { const a = T * 8.5 + p.i * 1.9, q = Math.sin(a) * 11, e = Math.cos(a) * 4; p.wl = [-36 + q, -122 + e]; p.wr = [36 + q, -122 - e]; o.z = Math.abs(Math.sin(T * 7 + p.i)) * 13; } // машут над головой из стороны в сторону
+      if (S.sad && !san) { o.hy = 4.5; o.hr = p.i % 2 ? .13 : -.13; p.sq = -.03; p.wl = [-27, -22]; p.wr = [27, -22]; } else if (S.sad) o.hy = 3; if (S.look) { o.hr = V.sky[0] < 0 ? -.2 : .2; o.hy = -2; } // осечка: поникли; потом все смотрят на небо
       if (p.pose !== undefined) pose(p);
       stage(p); if (p.act) ACTS[p.act.k].f(p, (T - p.act.t) * p.act.sp, o, p.act);
       if (p.land && T - p.land < .3) p.sq = -.2 * hump((T - p.land) / .3);
@@ -300,8 +305,8 @@ window.Glade = (() => {
   function roles(Y) { // кому какая шалость: победитель в своей цифре, каждому одна
     const left = new Set(Y.users.map((_, i) => i)), R = {}, early = u => { const h = u.s.hoursOfDay || [], a = h.reduce((x, y) => x + y, 0); return a ? (h[5] + h[6] + h[7] + h[8]) / a : 0; };
     const RULES = [
-      ['sleep', u => u.s.hours, () => 'больше всех часов за год'], ['shake', u => u.s.avg ? -u.s.avg : -99, () => 'самые строгие оценки'], ['spin', u => u.s.busiest?.episodes || 0, u => `${u.s.busiest?.episodes || 0} серий за один день`], ['sport', early, () => 'аниме вместо утренней зарядки'],
-      ['hearts', u => u.s.avg || 0, () => 'самые добрые оценки'], ['tens', u => u.s.dist?.[10] || 0, u => `десяток за год: ${u.s.dist?.[10] || 0}`], ['snowball', u => u.s.allTimeRates || 0, () => 'самый длинный список аниме'], ['angel', u => -u.s.dropped, u => u.s.dropped ? 'снежный ангел' : 'ничего не бросает на полпути'],
+      ['sleep', u => u.s.hours, () => 'больше всех часов за год'], ['shake', u => u.x?.biasN >= 15 ? -u.x.bias : u.s.avg ? -u.s.avg / 100 - 50 : -99, () => 'самые строгие оценки'], ['spin', u => u.s.busiest?.episodes || 0, u => `${u.s.busiest?.episodes || 0} серий за один день`], ['sport', early, () => 'серии с шести утра по Москве'],
+      ['hearts', u => u.x?.biasN >= 15 ? u.x.bias : -99, u => Y.users.every(o => !(o.x?.biasN >= 15) || o.x.bias <= u.x?.bias) ? 'самые добрые оценки' : Y.users.every(o => (o.s.avg || 0) <= u.s.avg) ? 'самый высокий средний балл' : 'не жалеет высоких оценок'], ['tens', u => u.s.dist?.[10] || 0, u => `десяток за год: ${u.s.dist?.[10] || 0}`], ['snowball', u => u.s.allTimeRates || 0, () => 'самый длинный список аниме'], ['angel', u => -u.s.dropped, u => u.s.dropped ? 'снежный ангел' : 'ничего не бросает на полпути'],
     ];
     for (const [k, f, why] of RULES) { if (!left.size) break; const w = [...left].sort((a, b) => f(Y.users[b]) - f(Y.users[a]))[0]; left.delete(w); R[w] = {k, why: why(Y.users[w])}; }
     for (const i of left) R[i] = {k: 'angel', why: 'снежный ангел'};
@@ -310,7 +315,7 @@ window.Glade = (() => {
   function play(p, say = true) { // выбегает из хоровода вперёд, шалит и возвращается на своё место
     if (S.stage || !S.free || S.group || p.mode !== 'dance' || p.far) return false; const r = S.roles[p.i], side = p.x < 0 ? -1 : 1, spot = [r.k === 'sleep' ? -V.RX * .42 : clamp(p.x, -V.RX * .36, V.RX * .36), V.RY + 40], home = p.goal;
     p.pend = {k: r.k, d: ACTS[r.k].d, home, spot}; p.run = 300; S.stage = spot; p.goal = via(p, spot);
-    if (say) { p.lab = {t: T, d: 99, a: p.u.nick, b: r.why}; C.SND.tick(.012); } return true;
+    if (say) { p.lab = {t: T, d: 99, a: p.u.nick, b: r.why, low: !V.tall, dx: r.k === 'sleep' && !V.tall ? 50 : 0}; C.SND.tick(.012); } return true;
   }
   const via = (p, spot) => { const side = p.x < 0 ? -1 : 1; let round = p.y > 24; return () => { if (!round && p.y > 24) round = true; return round ? spot : [side * (V.RX + 12), 34]; }; }; // из-за ёлки — обходя её сбоку
   function stage(p) { // дошёл — начал, закончил — домой
@@ -402,14 +407,18 @@ window.Glade = (() => {
 
   /* ================= ёлка и небо ================= */
   function drawTree(g) {
-    const sh = S.shake ? T - S.shake : 9, lit = S.lit ? T - S.lit : -1, k = clamp(lit / 1.5, 0, 1);
+    const sh = S.shake ? T - S.shake : 9, lit = S.lit ? T - S.lit : -1, k = clamp(lit / 1.7, 0, 1), tr = !S.lit && S.try, tu = tr ? T - tr.t : 0;
     g.save(); g.translate(V.cx, V.cy); g.scale(V.k, V.k); if (sh < .9) g.rotate(Math.sin(sh * 22) * .014 * (1 - sh / .9)); put(g, art.tree); put(g, art.l0);
-    if (k > 0) { // огни поднимаются снизу вверх
-      const yt = lerp(10, -500, k); g.save(); g.beginPath(); g.rect(-230, yt, 460, 800); g.clip(); put(g, art.l1); g.globalCompositeOperation = 'lighter';
-      for (const b of art.bulbs) if (b.y > yt) { g.globalAlpha = (.62 + .3 * Math.cos((T - b.d) / b.T * TAU)) * .9; g.drawImage(art.spots[b.c], b.x - 17, b.y - 17, 34, 34); }
+    if (tr && tu < tr.d) { // осечка: огни ползут снизу, мигают и гаснут
+      const yt = lerp(10, -500, out(clamp(tu / (tr.d * .55), 0, 1)) * tr.h), a = tu < tr.d * .55 ? 1 : (Math.sin(tu * 47) > -.2 ? 1 : .15) * clamp((tr.d - tu) / (tr.d * .4), 0, 1);
+      g.save(); g.beginPath(); g.rect(-230, yt, 460, 800); g.clip(); g.globalAlpha = a; put(g, art.l1); g.globalCompositeOperation = 'lighter'; for (const b of art.bulbs) if (b.y > yt) { g.globalAlpha = a * .8; g.drawImage(art.spots[b.c], b.x - 17, b.y - 17, 34, 34); } g.restore();
+    }
+    if (k > 0) { // огни бегут от звезды вниз
+      const yt = lerp(-440, 30, k); g.save(); g.beginPath(); g.rect(-230, -560, 460, yt + 560); g.clip(); put(g, art.l1); g.globalCompositeOperation = 'lighter';
+      for (const b of art.bulbs) if (b.y < yt) { g.globalAlpha = (.62 + .3 * Math.cos((T - b.d) / b.T * TAU)) * .9; g.drawImage(art.spots[b.c], b.x - 17, b.y - 17, 34, 34); }
       g.restore();
-      if (k >= 1) { // звезда: сияние и лучи
-        const p = Math.min(1, (lit - 1.5) / .5), q = 130 * (1 + Math.sin(T * 2) * .06); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .85 * p; g.drawImage(art.red, -q, STAR.y - q, q * 2, q * 2); g.translate(0, STAR.y); g.rotate(T * .12); g.strokeStyle = '#ffe6bb'; g.lineCap = 'round'; g.lineWidth = 2.4; g.globalAlpha = .26 * p;
+      { // звезда: сияние и лучи — она загорается первой
+        const p = Math.min(1, lit / .45), q = 130 * (1 + Math.sin(T * 2) * .06); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .85 * p; g.drawImage(art.red, -q, STAR.y - q, q * 2, q * 2); g.translate(0, STAR.y); g.rotate(T * .12); g.strokeStyle = '#ffe6bb'; g.lineCap = 'round'; g.lineWidth = 2.4; g.globalAlpha = .26 * p;
         for (let i = 0; i < 12; i++) { const l = i % 2 ? 58 : 100, c = Math.cos(i * TAU / 12), n = Math.sin(i * TAU / 12); g.beginPath(); g.moveTo(c * 30, n * 30); g.lineTo(c * l, n * l); g.stroke(); }
       }
     }
@@ -438,15 +447,30 @@ window.Glade = (() => {
     g.beginPath(); g.ellipse(0, -100, 30, 30, 0, 0, TAU); g.fill(); g.restore();
   }
   function label(g, p) {
-    const l = p.lab; if (!l) return; const u = T - l.t; if (u > l.d) { p.lab = null; return; } const s = V.k * dep(p.y), fs = clamp(21 * V.k, 18, 26), f1 = `${fs}px Lobster, cursive`, f2 = `800 ${clamp(fs * .58, 12.5, 14)}px Manrope, sans-serif`, e = out(clamp(u / .3, 0, 1)), Yy = V.cy + (p.y - p.z) * V.k - (l.h || 166) * s - (l.b ? 14 : 0) + (1 - e) * 10;
+    const l = p.lab; if (!l) return; const u = T - l.t; if (u > l.d) { p.lab = null; return; } const s = V.k * dep(p.y), fs = clamp(21 * V.k, 18, 26), f1 = `${fs}px Lobster, cursive`, f2 = `800 ${clamp(fs * .58, 12.5, 14)}px Manrope, sans-serif`, e = out(clamp(u / .3, 0, 1)), Yy = l.low ? Math.min(V.cy + p.y * V.k + 36 * s, CV[1] + V.H / 2 / CV[2] - 30) + (1 - e) * 10 : V.cy + (p.y - p.z) * V.k - (l.h || 166) * s - (l.b ? 14 : 0) + (1 - e) * 10;
     const txt = (f, t, y, lw, c) => { g.font = f; g.lineWidth = lw; g.strokeText(t, X, y); g.fillStyle = c; g.fillText(t, X, y); };
-    g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = '#070c28d0'; g.font = f1; let w = g.measureText(l.a).width / 2; if (l.b) { g.font = f2; w = Math.max(w, g.measureText(l.b).width / 2); } const hv = V.W / 2 / CV[2], X = clamp(V.cx + p.x * V.k, CV[0] - hv + w + 10, Math.max(CV[0] - hv + w + 10, CV[0] + hv - w - 10));
+    g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = '#070c28d0'; g.font = f1; let w = g.measureText(l.a).width / 2; if (l.b) { g.font = f2; w = Math.max(w, g.measureText(l.b).width / 2); } const hv = V.W / 2 / CV[2], X = clamp(V.cx + (p.x + (l.dx || 0)) * V.k, CV[0] - hv + w + 10, Math.max(CV[0] - hv + w + 10, CV[0] + hv - w - 10));
     g.globalAlpha = e * clamp((l.d - u) / .4, 0, 1); txt(f1, l.a, Yy, 5, '#fff3cf'); if (l.b) txt(f2, l.b, Yy + 17, 4, '#fff'); g.globalAlpha = 1;
+  }
+  /* титульная карточка героя: крупное имя в свободной половине кадра (на телефоне — внизу).
+     Текст и подложка готовятся заранее картинками: крупный текст с обводкой, нарисованный впервые прямо в кадре, даёт заминку */
+  function cardPic(a, b) {
+    const W = V.W, low = V.tall, fs = clamp(W * (low ? .085 : .05), 30, 76), f2 = clamp(fs * .34, 14, 24), m = canvas(1, 1).getContext('2d'); m.font = `${fs}px Lobster, cursive`; const wa = m.measureText(a).width, k = Math.min(1, W * (low ? .9 : .42) / wa); m.font = `800 ${f2}px Manrope, sans-serif`;
+    const w = Math.max(wa * k, m.measureText(b).width) + fs, h = fs * 1.5 + f2 * 2.4, c = canvas(w * DPR, h * DPR), g = c.getContext('2d'); g.scale(DPR, DPR); g.translate(w / 2, fs * 1.1); g.textAlign = 'center'; g.lineJoin = 'round';
+    g.save(); g.scale(k, k); g.font = `${fs}px Lobster, cursive`; g.lineWidth = fs * .14; g.strokeStyle = '#7d0f12'; g.strokeText(a, 0, 0); g.fillStyle = '#fff3cf'; g.fillText(a, 0, 0); g.restore();
+    g.font = `800 ${f2}px Manrope, sans-serif`; g.lineWidth = 4; g.strokeStyle = '#070c28d8'; g.strokeText(b, 0, f2 * 2.1); g.fillStyle = '#fff'; g.fillText(b, 0, f2 * 2.1); return {c, w, h};
+  }
+  function card(g) {
+    const c = S.card; if (!c) return; const u = T - c.t; if (u > c.d) { S.card = null; return; }
+    const e = out(clamp(u / .3, 0, 1)), W = V.W, H = V.H, low = !c.side, x = low ? W / 2 : W * (c.side > 0 ? .75 : .25), y = low ? H * .82 : H * .5, p = c.pic; g.save(); g.globalAlpha = e * clamp((c.d - u) / .25, 0, 1);
+    const top = low && !V.tall, yy = top ? H * .24 : y; // у снежка камера шире и герой внизу кадра — карточка сверху
+    g.save(); if (!low) { if (c.side > 0) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(art.bandH, 0, 2, 64, 4, 0, 0, W / 2, H); } else { if (top) { g.translate(0, H * .46); g.scale(1, -1); } g.drawImage(art.band, 2, 0, 4, 64, 0, top ? 0 : H * .6, W, top ? H * .46 : H * .4); } g.restore(); // тёмная подложка от края кадра к середине
+    g.drawImage(p.c, x - p.w / 2 + (low ? 0 : c.side * (1 - e) * 50), yy - p.h / 2 + (low ? (top ? -1 : 1) * (1 - e) * 26 : 0), p.w, p.h); g.restore();
   }
   function words(g) { // «Раз! Два! Три!» — как на заставке
     const w = S.word; if (!w) return; const u = (T - w.t) / w.d; if (u > 1) { S.word = null; return; }
     const s = u < .16 ? lerp(.5, 1.08, u / .16) : 1 + (1 - Math.min(1, (u - .16) / .1)) * .08; g.save(); g.globalAlpha = clamp(u / .1, 0, 1) * clamp((1 - u) / .25, 0, 1); g.translate(V.W / 2, S.group ? Math.max(70, V.H * .17) : clamp(toScreen(0, -190)[1], 90, V.H * .6)); g.scale(s, s); // над головами, куда бы ни смотрела камера
-    g.font = `${clamp(V.W * .11, 46, 104)}px Lobster, cursive`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = '#7d0f12'; g.strokeText(w.a, 0, 0); g.fillStyle = '#fff3cf'; g.fillText(w.a, 0, 0); g.restore();
+    g.font = `${clamp(V.W * .11, 46, 104)}px Lobster, cursive`; g.textAlign = 'center'; g.lineJoin = 'round'; { const fs = clamp(V.W * .11, 46, 104), hw = g.measureText(w.a).width / 2 + fs * .9, a = g.globalAlpha; g.globalAlpha = a * .9; g.drawImage(art.dusk, -hw, -fs * 1.25, hw * 2, fs * 1.9); g.globalAlpha = a; } g.lineWidth = 12; g.strokeStyle = '#7d0f12'; g.strokeText(w.a, 0, 0); g.fillStyle = '#fff3cf'; g.fillText(w.a, 0, 0); g.restore();
   }
 
   /* ================= кадр ================= */
@@ -470,8 +494,7 @@ window.Glade = (() => {
     for (const p of actors.filter(p => p.draw && !(p.person && p.mode === 'ride') && !(S.group && g !== ctx && (p.kind === 'troika' || p.kind === 'staff'))).sort((a, b) => a.y - b.y)) p.draw(p, g);
     drawParts(g, '');
     if (S.dim > .02 && g === ctx) { // луч на того, кто шалит: вокруг темнеет
-      const p = S.dimP, X = V.cx + p.x * V.k, Yy = V.cy + (p.y - 62) * V.k, r = g.createRadialGradient(X, Yy, 105 * V.k, X, Yy, 400 * V.k); r.addColorStop(0, '#050a3000'); r.addColorStop(1, '#050a30a8');
-      g.globalAlpha = S.dim; g.fillStyle = r; g.fillRect(0, 0, V.W, V.H); g.globalAlpha = 1;
+      const p = S.dimP, R = art.dimR; g.globalAlpha = S.dim; g.drawImage(art.dim, V.cx + p.x * V.k - R, V.cy + (p.y - 62) * V.k - R, R * 2, R * 2); g.globalAlpha = 1; // готовой картинкой: круговой градиент во весь кадр, созданный на ходу, давал заминку в 160 мс
     }
     if (!night) { drawParts(g, 'glow'); return; }
     g.drawImage(front, 0, 0, V.W, V.H); const n = g.createRadialGradient(V.cx, V.cy, 60 * V.k, V.cx, V.cy, Math.hypot(V.W, V.H) * .6); n.addColorStop(0, '#6f83d6'); n.addColorStop(1, '#1d2a72');
@@ -485,12 +508,12 @@ window.Glade = (() => {
     const [fx, fy, z] = CV = camNow(), ox = V.W / 2 - fx * z, oy = V.H / 2 - fy * z, css = z === 1 ? '' : `translate(${ox.toFixed(2)}px,${oy.toFixed(2)}px) scale(${z.toFixed(4)})`;
     if (css !== render.css) { render.css = css; for (const n of layers) n.style.transform = css; } // задник, сияние и ближние ели едут вместе с камерой
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, V.W, V.H); ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * ox, DPR * oy); paint(ctx); for (const p of actors) label(ctx, p);
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); words(ctx);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); card(ctx); words(ctx);
   }
   /* ================= камера =================
      Сцена рисуется как раньше, во весь кадр; камера только увеличивает его часть. Цель задаёт S.cam: () => [x, y, приближение] в единицах мира */
   const wideY = () => (V.H / 2 - V.cy) / V.k, zc = z => V.tall ? 1 + (z - 1) * .55 : z; // на телефоне фигурки и так крупные — наезд мягче
-  const shot = (f, t = .9) => { S.cam = f; S.camT = t; };
+  const shot = (f, t = .9) => { S.cam = f; S.camT = t; }, cut = f => { shot(f); stepCam(0, true); }; // cut — склейка: камера встаёт сразу
   function damp(c, k, to, t, dt) { const w = 2 / t, x = w * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), d = c[k] - to, q = (c['v' + k] + w * d) * dt; c['v' + k] = (c['v' + k] - w * q) * e; c[k] = to + (d + q) * e; }
   function stepCam(dt, snap) {
     if (C.FX.reduce) { Object.assign(CAM, {x: V.W / 2, y: V.H / 2, z: 1}); return; }
@@ -502,7 +525,7 @@ window.Glade = (() => {
     return [clamp(CAM.x + Math.sin(T * 61) * 5 * q * V.k, hx, V.W - hx), clamp(CAM.y + Math.cos(T * 53) * 4 * q * V.k, hy, V.H - hy), z];
   }
   const toScreen = (x, y) => [(V.cx + x * V.k - CV[0]) * CV[2] + V.W / 2, (V.cy + y * V.k - CV[1]) * CV[2] + V.H / 2];
-  function stageCam() { const k = friends.find(p => p.pend)?.pend.k, sm = S.snowman; return k === 'snowball' ? [(S.stage[0] + sm.x) / 2, S.stage[1] - 110, zc(1.22)] : [S.stage[0] + (k === 'sleep' ? 50 : 0), S.stage[1] - 88, zc(1.5)]; }
+  function stageCam() { const k = friends.find(p => p.pend)?.pend.k, sm = S.snowman; return k === 'snowball' ? [(S.stage[0] + sm.x) / 2, S.stage[1] - (V.tall ? 110 : 84), zc(1.22)] : [S.stage[0] + (S.card?.off ?? (k === 'sleep' ? 50 : 0)), S.stage[1] - (V.tall ? 96 : S.card ? 78 : 62), zc(1.5)]; }
   function danceCam() { // хоровод: камера чуть ближе и медленно плавает; шалость — крупным планом
     if (S.stage && friends.some(p => p.pend)) return stageCam();
     return V.tall ? [0, wideY(), 1] : [Math.sin(T * .11) * 18, wideY() + 22 + Math.sin(T * .07) * 8, 1.075 + Math.sin(T * .09) * .02];
@@ -560,17 +583,19 @@ window.Glade = (() => {
       [sm.x, sm.y] = P.snow; [sled.x, sled.y] = P.sled; cat.hid = false; [hare.x, hare.y] = P.hare; mouse.to = 1; birds.forEach((b, i) => { b.hid = false; [b.x, b.z, b.y] = P.birds[i]; }); kid.hid = false; kid.goal = S.kidGoal; S.lit = -3; S.beat = S.free = true; S.sky = .16; S.nextAct = 6; return;
     }
     // тройка
-    tr.go = {t: T + 1, d: 4.2, a: tr.x, b: P.stop, e: t => 1 - (1 - t) ** 2.1}; N.jingle(.3, .002, 8);
-    cue(.8, () => shot(() => [tr.x + 120, tr.y - 96, zc(1.42)], .75)); // камера встречает тройку и едет с ней
-    cue(5.1, () => { tr.rear = T; N.jingle(0, .008, 10); N.whoosh(false, .5, .014); puff(tr.x + 300, tr.y, 14); puff(tr.x - 110, tr.y, 14); });
+    S.pics = friends.map(p => cardPic(p.u.nick, S.roles[p.i].why)); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = .02; for (const q of [...S.pics.map(q => q.c), art.band, art.bandH]) ctx.drawImage(q, 0, 0, 8, 8); ctx.restore(); // показываем заранее крошечными, пока кадр ещё тёмный
+    const IN = 3.4; S.cam = () => [V.moon[0], V.moon[1] + 26, zc(1.75)]; cue(.5, () => wrap.classList.add('ttl')); cue(1.2, () => { S.wink = T; N.bell(N.N.G5, 0, 2.4, .014); N.bell(N.N.E5, .3, 2.6, .014); }); cue(1.9, () => shot(null, 2.6)); cue(3.6, () => wrap.classList.remove('ttl')); // начинаем с луны: она подмигивает, камера отъезжает и открывает поляну
+    tr.go = {t: T + 1 + IN, d: 4.2, a: tr.x, b: P.stop, e: t => 1 - (1 - t) ** 2.1}; N.jingle(IN - 1.6, .0014, 6); N.jingle(IN - .4, .002, 8);
+    cue(.9 + IN, () => shot(() => [tr.x + 120, tr.y - 96, zc(1.42)], .9)); // сначала пустая поляна и бубенцы издалека; потом камера встречает тройку и едет с ней
+    cue(5.1 + IN, () => { tr.rear = T; N.jingle(0, .008, 10); N.whoosh(false, .5, .014); puff(tr.x + 300, tr.y, 14); puff(tr.x - 110, tr.y, 14); });
     const landX = i => V.wide ? V.RX + 50 - i % 3 * 30 : tr.x - 132 + i % 4 * 26, landY = i => V.wide ? 74 - i % 4 * 18 : V.RY - 8;
     const GAP = 1.25, eps = n => `${n} ${['серия', 'серии', 'серий'][n % 100 > 10 && n % 100 < 20 ? 2 : n % 10 === 1 ? 0 : n % 10 >= 2 && n % 10 <= 4 ? 1 : 2]} за год`;
-    cue(5.5, () => { S.fx = tr.x - 40; shot(() => [S.fx, (tr.y + landY(0)) / 2 - 80, zc(1.6)], .7); }); // высадка крупным планом: кадр слегка тянется за тем, кто прыгает
-    friends.forEach((p, i) => cue(6.1 + i * GAP, () => {
+    cue(5.5 + IN, () => { S.fx = tr.x - 40; shot(() => [S.fx, (tr.y + landY(0)) / 2 - 80, zc(1.6)], .7); }); // высадка крупным планом: кадр слегка тянется за тем, кто прыгает
+    friends.forEach((p, i) => cue(6.1 + IN + i * GAP, () => {
       p.j = {t: T, d: .72, x0: p.x, y0: p.y, z0: p.z, s0: p.s, x1: landX(i), y1: landY(i), h: 92, spin: i % 2 ? .5 : -.5, next: 'dance'}; p.mode = 'jump'; p.goal = slot(S.order.indexOf(p)); p.lab = {t: T, d: GAP + .1, a: p.u.nick, b: eps(p.u.s.episodes || 0), h: 164}; p.run = 330; S.fx = lerp(tr.x - 40, landX(i), .6);
       N.tine(N.N[['C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'B5', 'C6'][i % 8]], 0, .016); N.paper(.01, .12);
     }));
-    const t1 = 6.3 + friends.length * GAP;
+    const t1 = 6.3 + IN + friends.length * GAP;
     cue(t1, () => { santa.j = {t: T, d: .7, x0: santa.x, y0: santa.y, z0: santa.z, s0: santa.s, x1: landX(0) - 10, y1: landY(0) + 14, h: 56, spin: 0, next: 'stand'}; santa.mode = 'jump'; santa.goal = slot(S.order.indexOf(santa)); santa.run = 260; tr.sack = false; S.fx = landX(0) - 10; });
     cue(t1 + .75, () => { santa.staff = true; N.tick(.012); puff(santa.x, santa.y, 12); });
     if (!V.wide) cue(t1 + 1.2, () => { tr.leave = true; tr.go = {t: T, d: 2.6, a: tr.x, b: V.hw + 500, e: t => t * t}; });
@@ -583,42 +608,57 @@ window.Glade = (() => {
     });
     birds.forEach((b, i) => cue(t2 + 2.2 + i * .5, () => flyTo(b, () => P.birds[i], 2.6)));
     cue(t2 + 4, () => { mouse.to = 1; N.squeak(); });
-    // коза сходит с неба
-    const t3 = t2 + 4.6, [gx, gy, gs] = V.sky, A0 = [gx + 110 * gs, -(gy + 100 * gs)];
-    cue(t3, () => {
-      const t0 = T, comet = {y: -999}; shot(null, 1.1); N.sparkle(.016); N.arp(['C6', 'A5', 'G5', 'E5', 'C5'], .2, .014); actors.push(comet);
+    /* «Раз! Два! Три!» — и осечка: огни добегают до середины ёлки и гаснут. Дед Мороз стучит посохом ещё — без толку.
+       Тогда с неба сходит коза из созвездия, касается звезды — и огни бегут от макушки вниз */
+    const t4 = t2 + 5.2, [gx, gy, gs] = V.sky, A0 = [gx + 110 * gs, -(gy + 100 * gs)], ZT = -STAR.y;
+    const knock = hard => { santa.staffY = -16; cue(.12, () => { santa.staffY = 0; puff(santa.x + 54, santa.y, hard ? 14 : 8); S.shake = T; N.pop(hard ? .04 : .026); }); };
+    ['Раз!', 'Два!', 'Три!'].forEach((w, i) => cue(t4 + i * .95, () => {
+      S.word = {t: T, d: .9, a: w}; S.punch = T; shot(() => [0, -84, zc(1.07 + i * .07)], .55); knock(); N.bell(N.N[['C5', 'E5', 'G5'][i]], .12, 1.8, .034); N.jingle(.12, .005, 4 + i * 2); friends.forEach(p => { p.cheer = T + .5; breath(p, 3); p.nb = T + 2; }); breath(santa, 3);
+    }));
+    cue(t4 + 3, () => { S.try = {t: T, d: 2, h: .6}; ['C5', 'D5', 'E5'].forEach((n, i) => N.bell(N.N[n], i * .24, 1.1, .022)); shot(() => [0, -70, zc(1.22)], 2.4); });
+    cue(t4 + 4.3, () => { N.arp(['E5', 'C5', 'A4', 'F4', 'D4'], .12, .02); N.whoosh(false, .8, .012); });
+    cue(t4 + 4.9, () => { S.sad = true; });
+    cue(t4 + 6, () => { knock(); S.try = {t: T, d: .7, h: .16}; });
+    cue(t4 + 7, () => { knock(true); S.try = {t: T, d: .5, h: .1}; N.jingle(0, .005, 6); C.FX.shed(window.Scene.snowPoints().map(([x, y]) => { const q = toScreen((x - 300) * TS, (y - 708) * TS); return {x: q[0], y: q[1], k: V.k * TS * CV[2]}; })); }); // стукнул сильнее — с ёлки только снег посыпался
+    const salutes = [['#ff6f6a', '#ffe08a', -.62, .62], ['#7fd3ff', '#ffffff', .56, .7], ['#8ff0b8', '#ffe08a', -.28, .8], ['#ff9bd0', '#ffffff', .74, .5], ['#ffd25a', '#ff6f6a', .2, .82], ['#c9a2ff', '#ffffff', -.5, .74, 3.1], ['#ffe08a', '#ff9bd0', .4, .86, 3.4], ['#7fd3ff', '#8ff0b8', -.05, .96, 3.8]];
+    const ignite = () => { // звезда загорелась
+      S.lit = T; S.beat = true; S.sad = S.look = false; shot(null, 2.2); ['C6', 'A5', 'G5', 'E5', 'D5', 'C5'].forEach((n, i) => N.bell(N.N[n], i * .2, 2, .024)); N.sparkle(.02);
+      C.FX.burst(...toScreen(0, STAR.y), 120, 1.2, ['#ffe08a', '#fff6cf', '#f2c14e', '#ffffff']); friends.forEach(p => { p.cheer = T + 2.6; }); santa.staffY = 0;
+      cue(1.9, () => { N.arp(['C4', 'G4', 'C5', 'E5', 'G5'], .05, .03); N.jingle(.2, .007, 14); salutes.forEach((q, i) => cue(q[4] ?? .3 + i * .5, () => salute(q[2] * Math.min(V.hw, 760), (V.up - 170) * q[3], q))); cue(3, () => { friends.forEach(p => { p.cheer = T + 1.6; }); }); }); // пять залпов по одному и тройной в конце
+      cue(7.6, heroes);
+    };
+    cue(t4 + 8.3, () => {
+      const t0 = T, comet = {y: -999}, zl = 40 - kid.y; let lit = false; S.sad = false; S.look = true; S.cx = [A0[0], -A0[1]]; cut(() => [S.cx[0], S.cx[1], zc(1.7)]); S.camT = .4; N.sparkle(.016); N.arp(['C6', 'A5', 'G5', 'E5', 'C5'], .2, .014); actors.push(comet);
       comet.step = () => {
-        const u = clamp((T - t0 - .7) / 1.1, 0, 1), q = 1 - u, x = q * q * A0[0] + 2 * q * u * (A0[0] + 200) + u * u * kid.x, z = q * q * A0[1] + 2 * q * u * (A0[1] + 40) + u * u * (40 - kid.y); S.sky = u > 0 ? lerp(1, .16, u) : .85 + .15 * Math.sin((T - t0) * 16);
-        if (u > 0) for (let i = 0; i < 3; i++) spawn({k: 'glow', x: x + rnd(-5, 5), z: z + rnd(-5, 5), y: 0, vx: rnd(-14, 14), vz: rnd(-20, 6), life: rnd(.4, 1), r: rnd(1.5, 5)});
-        if (u < 1) return; actors.splice(actors.indexOf(comet), 1); kid.hid = false; kid.hop = T; kid.lab = {t: T, d: 1.8, a: 'ме-е-е!', h: 118}; N.meh(); puff(kid.x, kid.y, 22); starBurst(kid, 22, 40, 150, 180); friends.forEach(p => { p.cheer = T + 1.3; }); shot(() => [kid.x, kid.y - 70, zc(1.7)], .6); cue(1.5, () => shot(null, 1));
+        const a = T - t0, u = clamp((a - .9) / 1.25, 0, 1), w = clamp((a - 2.75) / .85, 0, 1), q = 1 - u, r = 1 - w; let x, z;
+        if (!w) { x = q * q * A0[0] + 2 * q * u * A0[0] * .35; z = q * q * A0[1] + 2 * q * u * (A0[1] + 70) + u * u * ZT; } else { x = 2 * r * w * kid.x * .4 + w * w * kid.x; z = r * r * ZT + 2 * r * w * (ZT + 50) + w * w * zl; }
+        S.sky = u > 0 ? lerp(1, .16, u) : .85 + .15 * Math.sin(a * 16); if (!lit) S.cx = [x, -z];
+        if (u > 0) for (let i = 0; i < (u < 1 || w ? 3 : 1); i++) spawn({k: 'glow', x: x + rnd(-5, 5), z: z + rnd(-5, 5), y: 0, vx: rnd(-14, 14), vz: rnd(-20, 6), life: rnd(.4, 1), r: rnd(1.5, 5)});
+        if (u >= 1 && !lit) { lit = true; ignite(); }
+        if (w < 1) return; actors.splice(actors.indexOf(comet), 1); kid.hid = false; kid.hop = T; kid.lab = {t: T, d: 1.8, a: 'ме-е-е!', h: 118}; N.meh(); puff(kid.x, kid.y, 22); starBurst(kid, 22, 40, 150, 180);
       };
     });
-    // ёлочка, гори!
-    const t4 = t3 + 3.6; ['Раз!', 'Два!', 'Три!'].forEach((w, i) => cue(t4 + i * .95, () => {
-      S.word = {t: T, d: .9, a: w}; S.punch = T; santa.staffY = -16; N.bell(N.N[['C5', 'E5', 'G5'][i]], .12, 1.8, .034); N.pop(.03, .12); N.jingle(.12, .005, 4 + i * 2); cue(.12, () => { santa.staffY = 0; puff(santa.x + 54, santa.y, 8); S.shake = T; }); friends.forEach(p => { p.cheer = T + .5; breath(p, 3); p.nb = T + 2; }); breath(santa, 3);
-    }));
-    cue(t4 + 3, () => { S.lit = T; S.beat = true; shot(() => [0, wideY() - 14, 1.04], 1.4); ['C5', 'D5', 'E5', 'G5', 'A5', 'C6'].forEach((n, i) => N.bell(N.N[n], i * .24, 2, .024)); });
-    cue(t4 + 4.5, () => {
-      N.arp(['C4', 'G4', 'C5', 'E5', 'G5'], .05, .03); N.jingle(.2, .007, 14); C.FX.burst(...toScreen(0, STAR.y), 120, 1.2, ['#ffe08a', '#fff6cf', '#f2c14e', '#ffffff']); friends.forEach(p => { p.cheer = T + 2; });
-      [['#ff6f6a', '#ffe08a', -.62, .62], ['#7fd3ff', '#ffffff', .56, .7], ['#8ff0b8', '#ffe08a', -.28, .8], ['#ff9bd0', '#ffffff', .74, .5], ['#ffd25a', '#ff6f6a', .2, .82]].forEach((q, i) => cue(.3 + i * .5, () => salute(q[2] * Math.min(V.hw, 760), V.up * q[3], q)));
-    });
     /* «Герои года»: все встают в ряд перед ёлкой, каждый по очереди делает шаг вперёд и показывает свою шалость — быстрее, чем обычно */
-    const lineY = V.RY + 40, sp = Math.min(80, (V.hw - 44) / 3.5), line = [];
-    const finale = () => { S.enc = false; santa.staff = false; actors.push(staffAt()); santa.mode = 'dance'; santa.run = 250; kid.goal = S.kidGoal; S.free = true; S.order.forEach((p, n) => { p.run = 250; p.goal = slot(n); }); S.nextAct = T + 40; shot(danceCam, 1.6); cue(1.2, () => ui('free')); };
-    const perform = j => {
-      const p = line[j]; if (!p) return finale(); const r = S.roles[p.i], d = ACTS[r.k].d, len = Math.min(d, r.k === 'sleep' ? 3 : r.k === 'angel' ? 2.8 : 2.5), spot = [(V.tall ? 0 : p.lx) - (r.k === 'sleep' ? 36 : 0), lineY + (V.tall ? 78 : 66)]; // на узком экране ряд тесный — выходят в середину
-      p.pend = {k: r.k, d: len, sp: d / len, home: p.goal, spot, done: () => cue(.1, () => perform(j + 1))}; S.stage = spot; S.encX = spot[0]; p.goal = () => spot; p.lab = {t: T, d: 99, a: p.u.nick, b: r.why}; N.tick(.012);
+    const lineY = V.RY + 40, sp = Math.min(V.hw > 560 ? 90 : 80, (V.hw - 44) / 3.5), line = []; let ORD = []; const hostX = () => Math.min((line.length - 1) / 2 * sp + 86, V.hw - 130), home = S.order.indexOf(santa);
+    const finale = () => { // Дед Мороз возвращается, втыкает посох у ёлки и встаёт в круг
+      const st = staffAt(); wrap.classList.remove('cine'); S.card = null; S.enc = false; kid.goal = S.kidGoal; S.free = true; friends.forEach(p => { p.run = 250; p.goal = slot(S.order.indexOf(p)); }); santa.run = 320; santa.goal = () => [st.x - 50, st.y + 4]; S.nextAct = T + 40; shot(danceCam, 1.6); cue(1.2, () => ui('free'));
+      cue(V.tall ? .5 : 1.5, () => { santa.staff = false; actors.push(st); N.tick(.012); santa.run = 250; if (!S.group) { santa.mode = 'dance'; santa.goal = slot(home); } });
     };
-    cue(t4 + 6.6, () => {
+    const perform = j => {
+      const p = line[ORD[j]]; if (!p) return finale(); const r = S.roles[p.i], d = ACTS[r.k].d, len = Math.min(d, r.k === 'sleep' ? 3 : r.k === 'angel' ? 2.8 : 2.5), spot = [(V.tall ? 0 : p.lx) - (r.k === 'sleep' ? 36 : 0), lineY + (V.tall ? 78 : 66)]; // на узком экране ряд тесный — выходят в середину
+      p.pend = {k: r.k, d: len, sp: d / len, home: p.goal, spot, done: () => cue(.1, () => perform(j + 1))}; S.stage = spot; S.encX = spot[0]; p.goal = () => spot; const side = V.tall || r.k === 'snowball' ? 0 : p.lx < 0 ? 1 : -1; S.card = {t: T, d: len + .45, pic: S.pics[p.i], side, off: side * V.hw / zc(1.5) * .4}; N.tick(.012); stepCam(0, true); // склейка: герой в трети кадра, имя — в свободной половине
+    };
+    function heroes() {
       S.enc = true; S.encX = 0; S.word = {t: T, d: 1.6, a: 'Герои года!'}; N.arp(['G4', 'C5', 'E5', 'G5'], .07, .02); N.music.start(); line.push(...[...friends].sort((a, b) => a.x - b.x));
-      line.forEach((p, j) => { const spot = [(j - (line.length - 1) / 2) * sp, lineY + j % 2 * 30]; p.lx = spot[0]; p.run = 340; p.goal = via(p, spot); });
-      kid.run = 260; kid.goal = () => V.tall ? [V.hw - 74, lineY + 112] : [(line.length / 2) * sp + 62, lineY + 10]; shot(() => S.stage ? stageCam() : [S.encX, lineY - 30, zc(1.4)], .8); cue(2.1, () => perform(0));
-    });
+      ORD = line.map((_, j) => j % 2 ? line.length - 1 - (j >> 1) : j >> 1); line.forEach((p, j) => { const spot = [(j - (line.length - 1) / 2) * sp, lineY + j % 2 * 30]; p.lx = spot[0]; p.run = 340; p.goal = via(p, spot); });
+      if (!V.tall) { santa.run = 300; santa.goal = () => [hostX(), lineY - 6]; } // Дед Мороз — ведущий: встаёт сбоку от ряда, а не прячется за ним
+      kid.run = 260; kid.goal = () => V.tall ? [V.hw - 74, lineY + 112] : [Math.min(hostX() + 84, V.hw - 46), lineY + 14]; shot(() => S.stage ? stageCam() : [S.encX, lineY - 30, zc(1.4)], .8); cue(2.1, () => perform(0));
+    }
   }
 
   /* ================= общий снимок ================= */
   function groupPhoto() {
-    if (S.group || !S.free) return; S.group = T; ui('snap'); shot(() => V.tall ? [0, wideY(), 1] : [0, -24, 1.42], 1); const sq = V.hw < 280 ? (V.hw - 78) / 202 : 1, even = (n, w, i) => n < 2 ? 0 : -w + 2 * w * i / (n - 1);
+    if (S.group || !S.free) return; S.group = T; ui('snap'); shot(() => V.tall ? [0, wideY(), 1] : [0, -40, 1.32], 1); const sq = V.hw < 280 ? (V.hw - 78) / 202 : 1, even = (n, w, i) => n < 2 ? 0 : -w + 2 * w * i / (n - 1);
     const L = [...friends].sort((a, b) => a.x - b.x), B = L.filter((_, j) => j % 2 === 0), F = L.filter((_, j) => j % 2); // задний ряд расступается вокруг Деда Мороза
     B.forEach((p, j) => { const x = even(B.length, 148, j); p.gp = [(Math.abs(x) < 78 ? Math.sign(x || 1) * 80 : x) * sq, 20]; p.gb = 1; p.ge = Math.abs(x) > 120 ? Math.sign(x) : 0; }); F.forEach((p, j) => { const x = even(F.length, 120, j); p.gp = [x * sq, 112]; p.gb = 0; p.ge = Math.abs(x) > 90 ? Math.sign(x) : 0; });
     S.stage = null; friends.forEach(p => { p.act = p.pend = null; p.lab = null; p.mode = 'stand'; p.goal = () => p.gp; p.run = 300; }); S.santa.mode = 'stand'; S.santa.goal = () => [0, 16]; S.santa.run = 300; S.kid.goal = () => [-4, 152]; const smx = Math.min(256 * sq, V.hw - 64); S.snowman.goal = () => [smx, 92]; S.hare.goal = () => [-96 * sq, 160];
@@ -695,7 +735,7 @@ window.Glade = (() => {
   const btn = (k, t, l) => `<button class="gl-b" data-b="${k}" title="${t}" aria-label="${l}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg></button>`;
   function dom() {
     wrap = document.createElement('div'); wrap.className = 'glade'; wrap.hidden = true; for (const [k, v] of [['role', 'dialog'], ['aria-modal', 'true'], ['aria-label', 'Тайная поляна: хоровод всей компании вокруг ёлки']]) wrap.setAttribute(k, v);
-    wrap.innerHTML = `<canvas class="gl-back" aria-hidden="true"></canvas><div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div><canvas class="gl-trace" aria-hidden="true"></canvas><canvas class="gl-mid" aria-hidden="true"></canvas><canvas class="gl-front" aria-hidden="true"></canvas><canvas class="gl-vig" width="256" height="256" aria-hidden="true"></canvas><div class="gl-flash"></div>
+    wrap.innerHTML = `<canvas class="gl-back" aria-hidden="true"></canvas><div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div><canvas class="gl-trace" aria-hidden="true"></canvas><canvas class="gl-mid" aria-hidden="true"></canvas><canvas class="gl-front" aria-hidden="true"></canvas><canvas class="gl-vig" width="256" height="256" aria-hidden="true"></canvas><div class="gl-flash"></div><div class="gl-bar t" aria-hidden="true"></div><div class="gl-bar b" aria-hidden="true"></div><div class="gl-title" aria-hidden="true"><b>Тайная поляна</b><i>новогодняя история · ${C.Y.year}</i></div>
       <div class="gl-ctl"><button class="gl-skip">Пропустить</button>${btn('cam', 'Общий снимок', 'Сделать общий снимок')}${btn('again', 'Показать сначала', 'Показать сначала')}${btn('x', 'Закрыть', 'Уйти с поляны')}</div>
       <div class="gl-card" hidden><div class="gl-pic"></div><div class="gl-acts"><button class="gl-save">Сохранить снимок</button><button class="gl-back2">Вернуться на поляну</button></div></div>`;
     document.body.appendChild(wrap); [bg, mid, front] = ['.gl-back', '.gl-mid', '.gl-front'].map(q => wrap.querySelector(q)); trace = wrap.querySelector('.gl-trace'); layers = [bg, front, trace, wrap.querySelector('.aurora'), wrap.querySelector('.gl-vig')]; ctx = mid.getContext('2d'); const on = (q, f) => { wrap.querySelector(q).onclick = f; };
@@ -715,7 +755,7 @@ window.Glade = (() => {
     await Promise.all([build(), paintScenery(V, bg, front, DPR * ZS)]);
   }
   function start(show) {
-    cancelAnimationFrame(raf); const el = wrap.querySelector('.gl-card'); el.hidden = true; el.classList.remove('on'); shut = () => {}; if (!show) first = false; reset(show); stepCam(0, true); ui(show ? '' : 'free'); last = performance.now(); if (!show) C.SND.music.start();
+    cancelAnimationFrame(raf); const el = wrap.querySelector('.gl-card'); el.hidden = true; el.classList.remove('on'); shut = () => {}; if (!show) first = false; wrap.classList.remove('ttl'); wrap.classList.toggle('cine', !!show && !C.FX.reduce); reset(show); stepCam(0, true); ui(show ? '' : 'free'); last = performance.now(); if (!show) C.SND.music.start();
     if (C.FX.reduce) { T = 30; S.nextAct = 1e9; S.lit = 1; S.dark = 0; wrap.classList.add('still'); for (let i = 0; i < 40; i++) step(.02); S.dark = 0; render(); return; } raf = requestAnimationFrame(frame);
   }
   const tickF = () => new Promise(r => { requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 300); });
@@ -727,7 +767,7 @@ window.Glade = (() => {
     C = c; if (!wrap) dom(); wrap.hidden = false; void wrap.offsetWidth; wrap.classList.add('in'); alive = true; first = !seen; await Promise.all([document.fonts.load('40px Lobster', 'Раз').catch(() => {}), fit()]); if (alive) await warm(); if (!alive) return;
     wrap.classList.add('ready'); start(!seen && !c.FX.reduce); wrap.querySelector('[data-b=x]').focus({preventScroll: true});
   }
-  function close() { alive = false; cancelAnimationFrame(raf); wrap.classList.remove('in', 'ready', 'free', 'snap'); setTimeout(() => { if (alive) return; wrap.hidden = true; art = null; for (const q of [bg, mid, front, trace]) q.width = q.height = 1; tg = null; }, 600); }
+  function close() { alive = false; cancelAnimationFrame(raf); wrap.classList.remove('in', 'ready', 'free', 'snap', 'cine', 'ttl'); setTimeout(() => { if (alive) return; wrap.hidden = true; art = null; for (const q of [bg, mid, front, trace]) q.width = q.height = 1; tg = null; }, 600); }
   // run и look нужны проверкам: промотать сцену без ожидания
   return {open, close, play, run(sec, dt = 1 / 60) { for (let i = 0; i < sec / dt; i++) { T += dt; step(dt); } }, look: () => render(), get state() { return {T, S, V, friends, actors, parts}; }};
 })();

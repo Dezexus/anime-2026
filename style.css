@@ -1408,3 +1408,6 @@ html,body{overflow-x:clip}
 .all-nav a:hover,.all-nav a:focus-visible{background:#fff;color:var(--pine);outline:none}
 }
 .frame.wide .pc-card .grid2 b.word{font-size:20px}
+/* слайд «Почерк года»: подписи длиннее обычных */
+.grid2.hand{font-size:13.5px;line-height:1.35;gap:14px 18px}
+.grid2.hand b{font-size:28px;color:var(--gold);margin-bottom:2px}
