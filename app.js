@@ -568,36 +568,182 @@ const notYet = id => { const n = Y.users.filter(x => !WATCH[id].has(x.nick)); re
     return [pick(t1), pick(t2), pick(t3)].filter(Boolean);
   }
 
+  const opt = n => `<button class="qz-opt" data-n="${esc(n)}">${ava(n)}<span>${esc(n).replace(/_/g, '_<wbr>')}</span></button>`;
+  /* ---- каталог: 30 разных испытаний. Игра берёт из него десять и не повторяет сыгранные, пока не пройдёт весь каталог */
+  const METRICS = [
+    ['Кто провёл с аниме больше часов?', u => u.s.hours, v => `${nf(v)} ч`, 'часы аниме за год'],
+    ['У кого больше тайтлов за год?', u => u.s.titles, v => nf(v), 'тайтлы за год'],
+    ['Кто чаще отмечает серии после полуночи?', u => u.s.activeDays && !(u.x && u.x.live < .3) ? u.s.nightShare : null, v => `${Math.round(v * 100)}%`, 'доля серий после полуночи'],
+    ['У кого средняя оценка выше?', u => u.s.scored >= 5 ? u.s.avg : null, v => nfx(v, 2), 'средняя оценка'],
+    ['Кто чаще бросает тайтлы?', u => u.s.dropped, v => nf(v), 'брошенные тайтлы'],
+    ['Чей рекорд серий за день больше?', u => u.s.busiest ? u.s.busiest.episodes : null, v => nf(v), 'рекорд серий за день'],
+  ];
+  const SLIDES = [
+    [n => `Сколько часов аниме набралось за год у ${n}?`, u => Math.round(u.s.hours), 'ч', 5, 50],
+    [n => `Сколько тайтлов за год в списке у ${n}?`, u => u.s.titles, '', 1, 10],
+    [n => `Сколько серий за год на счету у ${n}?`, u => u.s.episodes, '', 10, 100],
+  ];
+  const RATED = {};
+  for (const u of Y.users) for (const r of u.titles) if (r.score && !r.drop) (RATED[r.id] ||= []).push([u.nick, r.score]);
+  const avgOf = id => RATED[id].reduce((a, b) => a + b[1], 0) / RATED[id].length;
+  const ratedIds = Object.keys(RATED).filter(id => RATED[id].length >= 3 && T(id).p);
+  const ttl = id => `«${esc(T(id).n)}»`;
+  const media = (id, h, t) => `<div class="qz-media">${poster(id, 'qz-poster')}<div><h3 class="qz-q">${h}</h3><p>${t}</p></div></div>`;
+  const tbtn = id => `<button class="qz-opt tt" data-n="${esc(String(id))}">${poster(id, '')}<span>${esc(T(id).n)}</span></button>`;
+  const rowOf = (u, id) => u.titles.find(r => r.id === id);
+
+  const duel = k => () => {
+    const [q, f, fmt] = METRICS[k], pool = shuffle(Y.users.filter(u => f(u) != null)), a = pool[0], b = a && pool.find(x => f(x) !== f(a));
+    return b ? {type: 'duel', q, pair: [a.nick, b.nick], vals: [fmt(f(a)), fmt(f(b))], answer: f(a) > f(b) ? a.nick : b.nick, pts: 1} : null;
+  };
+  const orderBy = k => () => {
+    const [, f, fmt, what] = METRICS[k], items = [];
+    for (const u of shuffle(Y.users.filter(u => f(u) != null))) if (items.length < 4 && !items.some(x => x.v === f(u))) items.push({key: u.nick, name: u.nick, html: opt(u.nick), v: f(u), t: fmt(f(u))});
+    return items.length === 4 ? {type: 'order', q: `Расставь от большего к меньшему: ${what}`, items, pts: 3} : null;
+  };
+  const slide = k => () => {
+    const [q, f, unit, step, round] = SLIDES[k], u = pick(Y.users), top = Math.max(...Y.users.map(f));
+    return {type: 'slider', pic: `<div class="qz-who">${ava(u.nick)}<h3 class="qz-q">${q(esc(u.nick))}</h3></div>`, v: f(u), unit, step, min: 0, max: Math.ceil(top * 1.25 / round) * round, pts: 3};
+  };
+
+  const CATALOG = [
+    /* выбрать человека */
+    ['who', 'person', () => { const u = pick(Y.users); return {type: 'who', answer: u.nick, clues: clues(u), pts: 3}; }],
+    ['solo', 'person', () => {
+      const byOwner = {}; for (const [id, w] of Object.entries(WATCH)) if (w.size === 1 && T(id).p) (byOwner[[...w][0]] ||= []).push(id);
+      const nick = pick(Object.keys(byOwner)); return nick ? {type: 'solo', answer: nick, id: pick(byOwner[nick]), pts: 2} : null;
+    }],
+    ['score', 'person', () => {
+      for (const f of shuffle(FIGHTS.filter(f => T(f.id).p))) {
+        const dev = v => { const o = f.w.filter(x => x.score !== v).map(x => x.score); return o.length ? Math.abs(v - o.reduce((a, b) => a + b, 0) / o.length) : 0; };
+        const ext = dev(f.lo) >= dev(f.hi) ? f.lo : f.hi, who = f.w.filter(x => x.score === ext);
+        if (who.length === 1 && dev(ext) >= 2) return {type: 'score', answer: who[0].nick, id: f.id, score: ext, f, pts: 2};
+      }
+      return null;
+    }],
+    ['studio', 'person', () => {
+      const u = pick(Y.users.filter(u => u.s.studios[0] && u.s.studios[0][1] >= 3 && Y.users.filter(o => o.s.studios[0] && o.s.studios[0][0] === u.s.studios[0][0]).length === 1));
+      return u ? {type: 'studio', answer: u.nick, pts: 2, body: `<h3 class="qz-q">Чья любимая студия — ${esc(u.s.studios[0][0])}?</h3><p>У этого человека её тайтлов за год больше, чем любой другой студии.</p>`,
+        extra: `${u.s.studios[0][1]} ${plural(u.s.studios[0][1], W.тайтл)} этой студии за год.`} : null;
+    }],
+    ['genre', 'person', () => {
+      const share = (u, g) => { const x = u.s.genres.find(q => q[0] === g); return x ? x[1] / Math.max(1, u.s.titles) : 0; };
+      for (const g of shuffle(Object.keys(groupGenre))) {
+        const r = Y.users.filter(u => u.s.titles >= 10).map(u => [u, share(u, g)]).sort((a, b) => b[1] - a[1]);
+        if (r.length >= 3 && r[0][1] >= .15 && r[1][1] >= .05 && r[0][1] - r[1][1] >= .04) return {type: 'genre', answer: r[0][0].nick, pts: 2,
+          body: `<h3 class="qz-q">У кого жанр «${esc(g.toLowerCase())}» занимает самую большую долю года?</h3><p>Считаем долю тайтлов этого жанра среди всего, что человек посмотрел.</p>`,
+          extra: r.slice(0, 3).map(([u, v]) => `${esc(u.nick)} — <b>${Math.round(v * 100)}%</b>`).join(' · ')};
+      }
+      return null;
+    }],
+    ['first', 'person', () => {
+      for (const id of shuffle(Object.keys(WATCH).filter(id => T(id).p && WATCH[id].size >= 3))) {
+        const w = Y.users.map(u => [u.nick, rowOf(u, id)]).filter(x => x[1] && x[1].done && x[1].at).sort((a, b) => a[1].at < b[1].at ? -1 : 1);
+        if (w.length >= 3 && w[0][1].at !== w[1][1].at) return {type: 'first', answer: w[0][0], pts: 2, keep: w.map(x => x[0]), note: 'Подсказка: остались только те, кто досмотрел этот тайтл.',
+          body: media(id, ttl(id), `Его досмотрели ${w.length} из нас. Кто отметил финал раньше всех?`), extra: w.slice(0, 3).map(([n, r]) => `${esc(n)} — ${fmtDate(r.at)}`).join(' · ')};
+      }
+      return null;
+    }],
+    ['award', 'person', () => {
+      const a = pick(Y.awards.filter(a => U[a.nick]));
+      return a ? {type: 'award', answer: a.nick, pts: 2, body: `<h3 class="qz-q">Кому досталась номинация «${esc(a.title)}»?</h3><p>За что именно — покажем после ответа.</p>`, extra: `<b>${esc(a.value)}</b> ${esc(a.note)}`} : null;
+    }],
+    ['drop', 'person', () => {
+      for (const id of shuffle(Object.keys(WATCH).filter(id => T(id).p && WATCH[id].size >= 3))) {
+        const rows = Y.users.map(u => [u.nick, rowOf(u, id)]).filter(x => x[1]), d = rows.filter(x => x[1].drop);
+        if (d.length === 1 && rows.length >= 3) return {type: 'drop', answer: d[0][0], pts: 2, keep: rows.map(x => x[0]), note: 'Подсказка: остались только те, кто начинал этот тайтл.',
+          body: media(id, ttl(id), `Его начинали ${rows.length} из нас, и только один человек бросил. Кто?`), extra: rows.filter(x => !x[1].drop && x[1].score).map(([n, r]) => `${esc(n)}: <b>${r.score}</b>`).join(' · ')};
+      }
+      return null;
+    }],
+    /* кто из двоих */
+    ...METRICS.map((_, k) => ['duel' + k, 'duel', duel(k)]),
+    /* расставить по порядку */
+    ...[0, 1, 3, 4].map(k => ['order' + k, 'order', orderBy(k)]),
+    ['ordavg', 'order', () => {
+      const items = [];
+      for (const id of shuffle(ratedIds)) { const v = Math.round(avgOf(id) * 10) / 10; if (items.length < 4 && !items.some(x => x.v === v)) items.push({key: String(id), name: T(id).n, html: tbtn(id), v, t: nfx(v)}); }
+      return items.length === 4 ? {type: 'order', wide: true, q: 'Расставь от большего к меньшему: средняя оценка компании', items, pts: 3} : null;
+    }],
+    ['ordyear', 'order', () => {
+      const items = [];
+      for (const id of shuffle(Object.keys(WATCH).filter(id => T(id).p && T(id).y && WATCH[id].size >= 2))) if (items.length < 4 && !items.some(x => x.v === T(id).y)) items.push({key: String(id), name: T(id).n, html: tbtn(id), v: T(id).y, t: String(T(id).y)});
+      return items.length === 4 ? {type: 'order', wide: true, q: 'Расставь от нового к старому: год выхода', items, pts: 3} : null;
+    }],
+    /* выставить число */
+    ...SLIDES.map((_, k) => ['slide' + k, 'slider', slide(k)]),
+    ['slgroup', 'slider', () => {
+      const [q, v, unit, step, round] = pick([
+        ['Сколько часов аниме набралось у всей компании вместе?', Y.group.hours, 'ч', 50, 500],
+        ['Сколько разных тайтлов посмотрела компания за год?', Y.group.unique, '', 10, 100],
+        ['Сколько серий посмотрела компания за год?', Y.group.episodes, '', 100, 1000],
+      ]);
+      return {type: 'slider', pic: `<h3 class="qz-q">${q}</h3><p>Все ${Y.users.length} человек вместе.</p>`, v, unit, step, min: 0, max: Math.ceil(v * (1.4 + Math.random() * .8) / round) * round, pts: 3};
+    }],
+    ['slscore', 'slider', () => {
+      const id = pick(ratedIds);
+      return id ? {type: 'slider', pic: media(id, ttl(id), `Его оценили ${RATED[id].length} из нас. Какая у компании средняя оценка?`), v: Math.round(avgOf(id) * 10) / 10, unit: '', step: .5, min: 1, max: 10, abs: [.5, 1, 2], pts: 3,
+        after: RATED[id].map(([n, v]) => `${esc(n)}: <b>${v}</b>`).join(' · ')} : null;
+    }],
+    /* соединить пары */
+    ['pairs', 'pairs', () => {
+      for (let tries = 0; tries < 8; tries++) {
+        const fav = [];
+        for (const u of shuffle(Y.users)) {
+          const id = u.s.top[0], sc = id && (rowOf(u, id) || {}).score;
+          if (fav.length < 3 && id && T(id).p && sc >= 8 && !fav.some(x => x.id === id)) fav.push({nick: u.nick, id, sc});
+        }
+        // чужой фаворит не должен быть таким же фаворитом у другого из тройки
+        if (fav.length === 3 && fav.every(a => fav.every(b => a === b || ((rowOf(U[b.nick], a.id) || {}).score || 0) < a.sc))) return {type: 'pairs', items: fav, pts: 3};
+      }
+      return null;
+    }],
+    /* узнать постер */
+    ['blur', 'blur', () => {
+      const pool = shuffle(Object.keys(WATCH).filter(id => WATCH[id].size >= 3 && T(id).p));
+      return pool.length >= 4 ? {type: 'blur', id: pool[0], opts: shuffle(pool.slice(0, 4)), n: WATCH[pool[0]].size, pts: 3} : null;
+    }],
+    /* выбрать постер */
+    ['higher', 'poster', () => {
+      const [a, ...rest] = shuffle(ratedIds), b = a && rest.find(id => Math.abs(avgOf(id) - avgOf(a)) >= .7);
+      return b ? {type: 'higher', q: 'Что компания оценила выше?', sub: 'Сравниваем средние оценки тех, кто смотрел.', ids: [a, b], answer: avgOf(a) > avgOf(b) ? a : b, note: id => `средняя ${nfx(avgOf(id))} · оценок: ${RATED[id].length}`, pts: 1} : null;
+    }],
+    ['odd', 'poster', () => {
+      for (const u of shuffle(Y.users)) {
+        const own = shuffle(u.titles.filter(r => !r.drop && T(r.id).p && WATCH[r.id].size >= 2)).slice(0, 2).map(r => r.id);
+        const other = pick(Object.keys(WATCH).filter(id => T(id).p && WATCH[id].size >= 2 && !WATCH[id].has(u.nick)));
+        if (own.length === 2 && other) return {type: 'odd', q: `Какого из этих тайтлов нет в списке ${esc(u.nick)} за этот год?`, sub: 'Два из трёх этот человек смотрел.', ids: shuffle([...own, other]), answer: other,
+          note: id => id === other ? `смотрели: ${[...WATCH[id]].map(esc).join(', ')}` : 'есть в списке', pts: 2};
+      }
+      return null;
+    }],
+    /* правда или нет */
+    ['truth', 'truth', () => {
+      const yes = Math.random() < .5;
+      if (Math.random() < .5) {
+        const u = pick(Y.users.filter(u => u.s.scored >= 5)), r = u && pick(u.titles.filter(r => r.score && T(r.id).p));
+        if (r) { const d = pick([-3, -2, 2, 3]), shown = yes ? r.score : r.score + d < 1 || r.score + d > 10 ? r.score - d : r.score + d;
+          return {type: 'truth', answer: yes, pts: 1, pic: media(r.id, ttl(r.id), `${esc(u.nick)} поставил этому тайтлу оценку <b class="qz-big hi">${shown}</b>`.replace('поставил этому тайтлу оценку', '— оценка этому тайтлу:')), extra: `На самом деле — <b>${r.score}</b>.`}; }
+      }
+      const u = pick(Y.users), [what, v] = pick([['часов аниме', Math.round(u.s.hours)], ['тайтлов', u.s.titles], ['серий', u.s.episodes]]), lim = Math.max(1, Math.round(v * (yes ? .8 : 1.25)));
+      return {type: 'truth', answer: yes, pts: 1, pic: `<div class="qz-who">${ava(u.nick)}<h3 class="qz-q">У ${esc(u.nick)} за год больше ${nf(lim)} ${what}</h3></div>`, extra: `На самом деле — <b>${nf(v)}</b>.`};
+    }],
+  ];
+  const CAP = {person: 3, duel: 2, order: 2, slider: 2, pairs: 1, blur: 1, poster: 2, truth: 1}, ROUNDS = 10;
+
   function makeRounds() {
-    const R = [];
-    for (const u of shuffle(Y.users).slice(0, 4)) R.push({type: 'who', answer: u.nick, clues: clues(u), pts: 3});
-    const byOwner = {};
-    for (const [id, w] of Object.entries(WATCH)) if (w.size === 1 && T(id).p) (byOwner[[...w][0]] ||= []).push(id);
-    for (const nick of shuffle(Object.keys(byOwner)).slice(0, 2)) R.push({type: 'solo', answer: nick, id: pick(byOwner[nick]), pts: 2});
-    const fights = shuffle(FIGHTS.filter(f => T(f.id).p)).map(f => {
-      const dev = v => { const o = f.w.filter(x => x.score !== v).map(x => x.score); return o.length ? Math.abs(v - o.reduce((a, b) => a + b, 0) / o.length) : 0; };
-      const ext = dev(f.lo) >= dev(f.hi) ? f.lo : f.hi;
-      const who = f.w.filter(x => x.score === ext);
-      return who.length === 1 && dev(ext) >= 2 ? {type: 'score', answer: who[0].nick, id: f.id, score: ext, f, pts: 2} : null;
-    }).filter(Boolean);
-    const used = new Set();
-    for (const r of fights) { if (used.size >= 2) break; if (!used.has(r.answer)) { used.add(r.answer); R.push(r); } }
-    const METRICS = [
-      ['Кто провёл с аниме больше часов?', u => u.s.hours, v => `${nf(v)} ч`],
-      ['У кого больше тайтлов за год?', u => u.s.titles, v => nf(v)],
-      ['Кто чаще смотрит после полуночи?', u => u.s.activeDays ? u.s.nightShare : null, v => `${Math.round(v * 100)}%`],
-      ['У кого средняя оценка выше?', u => u.s.scored >= 5 ? u.s.avg : null, v => nfx(v, 2)],
-      ['Кто чаще бросает тайтлы?', u => u.s.dropped, v => nf(v)],
-      ['Чей рекорд серий за день больше?', u => u.s.busiest ? u.s.busiest.episodes : null, v => nf(v)],
-    ];
-    for (const [q, f, fmt] of shuffle(METRICS).slice(0, 2)) {
-      const pool = shuffle(Y.users.filter(u => f(u) != null));
-      const a = pool[0], b = pool.find(x => f(x) !== f(a));
-      if (!b) continue;
-      R.push({type: 'duel', q, pair: [a.nick, b.nick], vals: [fmt(f(a)), fmt(f(b))], answer: f(a) > f(b) ? a.nick : b.nick, pts: 1});
-    }
-    const [first, ...rest] = R;
-    return [first, ...shuffle(rest)];
+    let used = []; try { used = JSON.parse(localStorage.getItem('qzUsed') || '[]'); } catch (e) {}
+    const R = [], fam = {}, took = new Set();
+    const take = list => { for (const [id, f, gen] of shuffle(list)) {
+      if (R.length >= ROUNDS) break; if (took.has(id) || (fam[f] || 0) >= CAP[f]) continue;
+      const r = gen(); if (!r) continue; r.tid = id; R.push(r); took.add(id); fam[f] = (fam[f] || 0) + 1;
+    } };
+    take(CATALOG.filter(c => !used.includes(c[0])));
+    if (R.length < ROUNDS) take(CATALOG);                    // свежих не хватило на десять — добираем из уже сыгранных
+    used = [...new Set([...used, ...took])];
+    if (used.length >= CATALOG.length) used = [...took];     // каталог пройден: начинаем новый круг
+    try { localStorage.setItem('qzUsed', JSON.stringify(used)); } catch (e) {}
+    return shuffle(R);
   }
 
   const LEVELS = [
@@ -606,14 +752,15 @@ const notYet = id => { const n = Y.users.filter(x => !WATCH[id].has(x.nick)); re
     [.3, 'Мандарин', 'Половину долек угадал. За остальными — в гости к друзьям.'],
     [0, 'Снежинка', 'Каждый ответ уникален. И почти все — мимо.'],
   ];
-  const TYPE = {who: 'Чей это год?', solo: 'Чья находка?', score: 'Чья оценка?', duel: 'Кто больше?'};
+  const TYPE = {who: 'Чей это год?', solo: 'Чья находка?', score: 'Чья оценка?', studio: 'Чья студия?', genre: 'Чей жанр?', first: 'Кто первый?', award: 'Чья номинация?', drop: 'Кто бросил?', duel: 'Кто больше?', order: 'По порядку', slider: 'На глазок', pairs: 'Чей фаворит?', blur: 'Проявка', higher: 'Что выше?', odd: 'Лишний тайтл', truth: 'Правда или нет?'};
+  const PTS = ['очко', 'очка', 'очков'];
   const box = $('quiz');
   let rounds, i, score, max, st;
 
   function intro() {
     box.innerHTML = `<div class="qz-start">
       <div class="qz-badge" aria-hidden="true">?</div>
-      <p>${makeRounds().length} вопросов о друзьях: чей это год, чья находка, чья оценка и кто кого обогнал. Чем меньше подсказок понадобилось, тем больше очков.</p>
+      <p>В каждой игре ${ROUNDS} испытаний из ${CATALOG.length}, и не все — вопросы с вариантами: расставь по порядку, выстави число ползунком, соедини тайтлы с людьми, узнай постер, пока он ещё размыт. Сыгранные не повторяются, пока не пройдёшь все.</p>
       <p class="qz-tip">Лучше всего — на созвоне: один показывает экран, все выкрикивают ответы.</p>
       <button class="qz-go" id="qz-go">Начать игру</button></div>`;
     $('qz-go').onclick = start;
@@ -625,11 +772,12 @@ const notYet = id => { const n = Y.users.filter(x => !WATCH[id].has(x.nick)); re
       <div class="qz-dots" aria-label="Вопрос ${i + 1} из ${rounds.length}">${rounds.map((_, k) => `<i class="${k < i ? 'done' : k === i ? 'now' : ''}"></i>`).join('')}</div>
       <span class="qz-score">Очки: <b>${score}</b></span></div>`;
   }
-  const opt = n => `<button class="qz-opt" data-n="${esc(n)}">${ava(n)}<span>${esc(n).replace(/_/g, '_<wbr>')}</span></button>`;
 
   function next() {
     const r = rounds[i];
     st = {r, level: r.pts, shown: 1, over: false, narrowed: false};
+    box.dataset.tid = r.tid || '';
+    if (PLAY[r.type]) { PLAY[r.type](r); box.classList.remove('qz-in'); void box.offsetWidth; box.classList.add('qz-in'); return; }
     let body = '';
     if (r.type === 'who') body = `<h3 class="qz-q">Чей это год?</h3><ol class="qz-clues" id="qz-clues"></ol>`;
     if (r.type === 'solo') body = `<div class="qz-media">${poster(r.id, 'qz-poster')}<div><h3 class="qz-q">«${esc(T(r.id).n)}»</h3><p>Этот тайтл в компании видел только один человек. Кто?</p></div></div>`;
@@ -639,6 +787,7 @@ const notYet = id => { const n = Y.users.filter(x => !WATCH[id].has(x.nick)); re
         <p>Кто-то поставил этому тайтлу <b class="qz-big ${r.score >= oa ? 'hi' : 'lo'}">${r.score}</b>, а у остальных зрителей в среднем <b>${nfx(oa)}</b>. Кто?</p></div></div>`;
     }
     if (r.type === 'duel') body = `<h3 class="qz-q">${esc(r.q)}</h3>`;
+    if (r.body) body = r.body;
     const opts = r.type === 'duel' ? r.pair : Y.users.map(u => u.nick);
     box.innerHTML = `${head(r)}<div class="qz-body">${body}</div>
       <div class="qz-opts ${r.type === 'duel' ? 'two' : ''}" id="qz-opts">${opts.map(opt).join('')}</div>
@@ -663,11 +812,11 @@ const notYet = id => { const n = Y.users.filter(x => !WATCH[id].has(x.nick)); re
     if (r.type === 'who') { st.shown++; renderClues(); }
     else if (!st.narrowed) {
       st.narrowed = true;
-      const keep = r.type === 'score' ? new Set(r.f.w.map(x => x.nick))
+      const keep = r.keep ? new Set(r.keep) : r.type === 'score' ? new Set(r.f.w.map(x => x.nick))
         : new Set([r.answer, ...shuffle(Y.users.map(u => u.nick).filter(n => n !== r.answer)).slice(0, 3)]);
       box.querySelectorAll('.qz-opt').forEach(b => { if (!keep.has(b.dataset.n)) { b.disabled = true; b.classList.add('out'); } });
       $('qz-body-note')?.remove();
-      box.querySelector('.qz-body').insertAdjacentHTML('beforeend', `<p class="qz-note" id="qz-body-note">${r.type === 'score' ? 'Подсказка: остались только те, кто смотрел этот тайтл.' : 'Подсказка: осталось 4 варианта.'}</p>`);
+      box.querySelector('.qz-body').insertAdjacentHTML('beforeend', `<p class="qz-note" id="qz-body-note">${r.note || (r.type === 'score' ? 'Подсказка: остались только те, кто смотрел этот тайтл.' : 'Подсказка: осталось 4 варианта.')}</p>`);
     }
     if (st.level <= 1 || (r.type === 'who' && st.shown >= r.clues.length) || (r.type !== 'who' && st.narrowed)) $('qz-hint').disabled = true;
     worth();
@@ -684,7 +833,7 @@ const notYet = id => { const n = Y.users.filter(x => !WATCH[id].has(x.nick)); re
   }
   function finish(ok, b) {
     const r = st.r; st.over = true;
-    if (ok) score += st.level; ok ? SND.good() : SND.bad();
+    ok ? SND.good() : SND.bad();
     box.querySelectorAll('.qz-opt').forEach(x => { x.disabled = true; if (x.dataset.n === r.answer) x.classList.add('right'); });
     if (r.type === 'who') { st.shown = r.clues.length; renderClues(); }
     let extra = '';
@@ -692,13 +841,125 @@ const notYet = id => { const n = Y.users.filter(x => !WATCH[id].has(x.nick)); re
     if (r.type === 'score') extra = r.f.w.map(x => `${esc(x.nick)}: <b>${x.score}</b>`).join(' · ');
     if (r.type === 'solo') { const sc = (U[r.answer].titles.find(x => x.id === r.id) || {}).score; extra = sc >= 8 ? `Оценка — <b>${sc}</b>. Есть что посоветовать остальным.` : sc ? `Оценка — <b>${sc}</b>. Смотрел один, чтобы остальным не пришлось.` : 'Оценки нет, но расспросить есть о чём.'; }
     
-    $('qz-foot').innerHTML = `<p class="qz-res ${ok ? 'ok' : 'no'}">${ok ? `Верно! +${st.level} ${plural(st.level, ['очко', 'очка', 'очков'])}` : `Мимо. Правильный ответ — ${esc(r.answer)}`}<span>${extra}</span></p>
+    if (r.extra) extra = r.extra;
+    wrap(ok ? st.level : 0, ok ? 'Верно!' : `Мимо. Правильный ответ — ${esc(r.answer)}`, extra, ok && b);
+  }
+  /* конец любого раунда: очки, разбор и кнопка «дальше» */
+  function wrap(pts, text, extra, el) {
+    const r = st.r; st.over = true; score += pts;
+    $('qz-foot').innerHTML = `<p class="qz-res ${pts >= r.pts ? 'ok' : pts ? 'half' : 'no'}">${text}${pts ? ` +${pts} ${plural(pts, PTS)}` : ''}<span>${extra || ''}</span></p>
       <button class="qz-go" id="qz-next">${i + 1 < rounds.length ? 'Дальше →' : 'Итог игры'}</button>`;
     box.querySelector('.qz-score b').textContent = score;
-    if (ok && b) { const rc = b.getBoundingClientRect(); FX.burst(rc.left + rc.width / 2, rc.top + rc.height / 2, 50); }
+    if (pts >= r.pts && el) { const rc = el.getBoundingClientRect(); FX.burst(rc.left + rc.width / 2, rc.top + rc.height / 2, 50); }
     $('qz-next').onclick = () => { i++; i < rounds.length ? next() : end(); };
     $('qz-next').focus({preventScroll: true});
   }
+
+  /* раунды, где отвечают не выбором человека из списка */
+  const PLAY = {
+    higher(r) { PLAY.posters(r); }, odd(r) { PLAY.posters(r); },
+    /* по порядку: нажимать по очереди, начиная с первого места */
+    order(r) {
+      const seq = [];
+      box.innerHTML = `${head(r)}<div class="qz-body"><h3 class="qz-q">${r.q}</h3><p>Нажимай по очереди, начиная с первого места. Повторное нажатие снимает номер.</p></div>
+        <div class="qz-opts ord${r.wide ? ' wide' : ''}" id="qz-opts">${shuffle(r.items).map(x => x.html).join('')}</div>
+        <div class="qz-foot" id="qz-foot"><button class="qz-go" id="qz-ok" disabled>Готово</button><span class="qz-worth">Все четверо на местах — ${r.pts} ${plural(r.pts, PTS)}</span></div>`;
+      const btns = [...box.querySelectorAll('.qz-opt')];
+      const paint = () => { btns.forEach(b => { const k = seq.indexOf(b.dataset.n); b.classList.toggle('sel', k >= 0); k >= 0 ? b.dataset.pos = k + 1 : delete b.dataset.pos; b.setAttribute('aria-pressed', k >= 0); }); $('qz-ok').disabled = seq.length < r.items.length; };
+      btns.forEach(b => b.onclick = () => { if (st.over) return; const k = seq.indexOf(b.dataset.n); k >= 0 ? seq.splice(k, 1) : seq.push(b.dataset.n); SND.tick(.008); paint(); });
+      paint();
+      $('qz-ok').onclick = () => {
+        const right = [...r.items].sort((a, b) => b.v - a.v), c = seq.filter((n, k) => n === right[k].key).length;
+        const pts = c === right.length ? r.pts : c >= 2 ? 2 : c ? 1 : 0;
+        btns.forEach(b => { b.disabled = true; b.classList.add(seq.indexOf(b.dataset.n) === right.findIndex(x => x.key === b.dataset.n) ? 'right' : 'wrong'); });
+        pts ? SND.good() : SND.bad();
+        wrap(pts, c === right.length ? 'Идеально!' : c ? `На своих местах: ${c} из ${right.length}.` : 'Всё перепутано.', right.map((x, k) => `${k + 1}. ${esc(x.name)} — <b>${x.t}</b>`).join(' · '), $('qz-opts'));
+      };
+    },
+    /* на глазок: число выставляется ползунком, очки — за точность */
+    slider(r) {
+      const dec = r.step < 1 ? 1 : 0, fmt = v => (dec ? nfx(v, 1) : nf(v)) + (r.unit ? ' ' + r.unit : ''), mid = Math.round((r.min + r.max) / 2 / r.step) * r.step;
+      box.innerHTML = `${head(r)}<div class="qz-body">${r.pic}
+        <div class="qz-slide" id="qz-slide"><output id="qz-out" for="qz-range"></output>
+          <div class="qz-track"><input type="range" id="qz-range" min="${r.min}" max="${r.max}" step="${r.step}" value="${mid}" aria-label="Твой ответ"><i class="qz-true" id="qz-true" hidden></i></div>
+          <div class="qz-scale"><span>${fmt(r.min)}</span><span>${fmt(r.max)}</span></div></div></div>
+        <div class="qz-foot" id="qz-foot"><button class="qz-go" id="qz-ok">Ответить</button><span class="qz-worth">${r.abs ? `Промах до ${nfx(r.abs[0])} — ${r.pts} ${plural(r.pts, PTS)}, до ${r.abs[1]} — 2, до ${r.abs[2]} — 1` : `Промах до 10% — ${r.pts} ${plural(r.pts, PTS)}, до 25% — 2, до 50% — 1`}</span></div>`;
+      const range = $('qz-range'), out = $('qz-out'), show = () => { out.textContent = fmt(+range.value); };
+      range.oninput = show; show();
+      $('qz-ok').onclick = () => {
+        const g = +range.value, miss = Math.abs(g - r.v), lim = r.abs || [.1, .25, .5].map(k => k * Math.max(1, r.v)), pts = miss <= lim[0] ? 3 : miss <= lim[1] ? 2 : miss <= lim[2] ? 1 : 0;
+        range.disabled = true; const m = $('qz-true'); m.hidden = false; m.style.left = ((r.v - r.min) / (r.max - r.min) * 100).toFixed(2) + '%'; m.dataset.v = fmt(r.v);
+        pts ? SND.good() : SND.bad();
+        wrap(pts, pts === 3 ? 'В яблочко!' : pts ? 'Близко.' : 'Далековато.', `На самом деле — <b>${fmt(r.v)}</b>, твой ответ — ${fmt(g)}.${r.after ? ' ' + r.after : ''}`, out);
+      };
+    },
+    /* выбрать один постер из двух-трёх */
+    posters(r) {
+      box.innerHTML = `${head(r)}<div class="qz-body"><h3 class="qz-q">${r.q}</h3><p>${r.sub}</p>
+        <div class="qz-pairs n${r.ids.length}" id="qz-pairs">${r.ids.map(id => `<button class="qz-pc" data-n="${esc(String(id))}">${poster(id, '')}<span>${esc(T(id).n)}</span><em></em></button>`).join('')}</div></div>
+        <div class="qz-foot" id="qz-foot"><span class="qz-worth">За верный ответ: ${r.pts} ${plural(r.pts, PTS)}</span></div>`;
+      const cards = [...box.querySelectorAll('.qz-pc')];
+      cards.forEach(c => c.onclick = () => {
+        if (st.over) return; const ok = c.dataset.n === String(r.answer);
+        cards.forEach(x => { x.disabled = true; x.classList.add(x.dataset.n === String(r.answer) ? 'right' : x === c ? 'wrong' : 'dim'); x.querySelector('em').textContent = r.note(x.dataset.n); });
+        ok ? SND.good() : SND.bad();
+        wrap(ok ? r.pts : 0, ok ? 'Верно!' : `Мимо. Это ${ttl(r.answer)}`, '', ok && c);
+      });
+    },
+    /* правда или нет */
+    truth(r) {
+      box.innerHTML = `${head(r)}<div class="qz-body">${r.pic}</div>
+        <div class="qz-opts two yn" id="qz-opts"><button class="qz-opt" data-n="1"><span>Правда</span></button><button class="qz-opt" data-n="0"><span>Неправда</span></button></div>
+        <div class="qz-foot" id="qz-foot"><span class="qz-worth">За верный ответ: ${r.pts} ${plural(r.pts, PTS)}</span></div>`;
+      const btns = [...box.querySelectorAll('.qz-opt')];
+      btns.forEach(b => b.onclick = () => {
+        if (st.over) return; const ok = (b.dataset.n === '1') === r.answer;
+        btns.forEach(x => { x.disabled = true; if ((x.dataset.n === '1') === r.answer) x.classList.add('right'); else if (x === b) x.classList.add('wrong'); });
+        ok ? SND.good() : SND.bad();
+        wrap(ok ? r.pts : 0, ok ? 'Верно!' : `Мимо: это ${r.answer ? 'правда' : 'неправда'}.`, r.extra, ok && b);
+      });
+    },
+    /* пары: тайтл — человек. Сначала постер, потом друг */
+    pairs(r) {
+      const map = {}; let sel = 0;
+      box.innerHTML = `${head(r)}<div class="qz-body"><h3 class="qz-q">Чей это лучший тайтл года?</h3><p>У каждого из троих один из этих тайтлов — на первом месте. Выбери постер, потом человека.</p>
+        <div class="qz-pairs" id="qz-pairs">${r.items.map((x, k) => `<button class="qz-pc" data-k="${k}" aria-label="${esc(T(x.id).n)}">${poster(x.id, '')}<span>${esc(T(x.id).n)}</span><em></em></button>`).join('')}</div></div>
+        <div class="qz-opts three" id="qz-opts">${shuffle(r.items).map(x => opt(x.nick)).join('')}</div>
+        <div class="qz-foot" id="qz-foot"><button class="qz-go" id="qz-ok" disabled>Проверить</button><span class="qz-worth">Очко за каждую верную пару</span></div>`;
+      const cards = [...box.querySelectorAll('.qz-pc')], btns = [...box.querySelectorAll('.qz-opt')];
+      const paint = () => {
+        cards.forEach((c, k) => { c.classList.toggle('sel', k === sel); c.classList.toggle('set', !!map[k]); c.querySelector('em').innerHTML = map[k] ? ava(map[k]) + `<b>${esc(map[k])}</b>` : ''; });
+        btns.forEach(b => { b.disabled = Object.values(map).includes(b.dataset.n); b.classList.toggle('out', b.disabled); });
+        $('qz-ok').disabled = Object.keys(map).length < r.items.length;
+      };
+      cards.forEach((c, k) => c.onclick = () => { if (st.over) return; delete map[k]; sel = k; SND.tick(.008); paint(); });
+      btns.forEach(b => b.onclick = () => { if (st.over || sel == null) return; map[sel] = b.dataset.n; const free = r.items.findIndex((_, k) => !map[k]); sel = free < 0 ? null : free; SND.tick(.008); paint(); });
+      paint();
+      $('qz-ok').onclick = () => {
+        const c = r.items.filter((x, k) => map[k] === x.nick).length;
+        cards.forEach((el, k) => { el.disabled = true; el.classList.remove('sel'); el.classList.add(map[k] === r.items[k].nick ? 'right' : 'wrong'); el.querySelector('em').innerHTML = ava(r.items[k].nick) + `<b>${esc(r.items[k].nick)}</b>`; });
+        btns.forEach(b => b.disabled = true);
+        c ? SND.good() : SND.bad();
+        wrap(c, c === r.items.length ? 'Все пары сошлись!' : c ? `Верных пар: ${c} из ${r.items.length}.` : 'Ни одной пары.', r.items.map(x => `«${esc(T(x.id).n)}» — <b>${esc(x.nick)}</b>, оценка ${x.sc}`).join(' · '), $('qz-pairs'));
+      };
+    },
+    /* проявка: постер резче с каждым шагом, а очков меньше */
+    blur(r) {
+      box.innerHTML = `${head(r)}<div class="qz-body"><div class="qz-media"><div class="qz-blur" id="qz-blur" data-l="${st.level}"><img decoding="async" src="${esc(T(r.id).p)}" alt="Размытый постер"></div>
+        <div><h3 class="qz-q">Что за тайтл на постере?</h3><p>Его смотрели ${r.n} из ${Y.users.length}. Постер можно проявить, но за каждый шаг — минус очко.</p></div></div></div>
+        <div class="qz-opts txt" id="qz-opts">${r.opts.map(id => `<button class="qz-opt" data-n="${esc(String(id))}"><span>${esc(T(id).n)}</span></button>`).join('')}</div>
+        <div class="qz-foot" id="qz-foot"><button class="ghost qz-hint" id="qz-hint">Проявить (−1 очко)</button><span class="qz-worth" id="qz-worth"></span></div>`;
+      const pic = $('qz-blur'), sharpen = () => { if (st.over || st.level <= 1) return false; st.level--; pic.dataset.l = st.level; SND.tick(.008); if (st.level <= 1) $('qz-hint').disabled = true; worth(); return true; };
+      const over = (ok, b) => { pic.dataset.l = 0; box.querySelectorAll('.qz-opt').forEach(x => { x.disabled = true; if (x.dataset.n === String(r.id)) x.classList.add('right'); }); ok ? SND.good() : SND.bad(); wrap(ok ? st.level : 0, ok ? 'Верно!' : `Мимо. Это «${esc(T(r.id).n)}»`, '', ok && b); };
+      $('qz-hint').onclick = sharpen; worth();
+      box.querySelectorAll('.qz-opt').forEach(b => b.onclick = () => {
+        if (st.over) return;
+        if (b.dataset.n === String(r.id)) return over(true, b);
+        b.disabled = true; b.classList.add('wrong'); SND.bad();
+        if (!sharpen()) over(false);
+      });
+    },
+  };
   function end() {
     const p = score / max, [, name, text] = LEVELS.find(([t]) => p >= t);
     box.innerHTML = `<div class="qz-end">
