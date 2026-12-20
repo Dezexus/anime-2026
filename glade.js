@@ -112,7 +112,7 @@ window.Glade = (() => {
   /* ================= кадр и задник ================= */
   function view(W, H) {
     const k = Math.min(W / 540, H / 880), hw = W / 2 / k, tall = H / W > 1.15, v = {W, H, k, hw, tall, wide: hw > 740, cx: W / 2, cy: H * (!tall ? .68 : H / k < 1000 ? .585 : .62)};
-    v.up = v.cy / k; v.dn = (H - v.cy) / k; v.RX = Math.min(240, hw - 46); if (!tall) v.RX = clamp(hw - 310, v.RX, 270); v.RY = tall ? 118 : 100; // на широком экране круг шире ёлки, чтобы за ней никто не терялся
+    v.up = v.cy / k; v.dn = (H - v.cy) / k; v.RX = Math.min(240, hw - 46); if (!tall) v.RX = clamp(hw - 310, v.RX, 250); v.RY = tall ? 118 : 100; // на широком экране круг шире ёлки, чтобы за ней никто не терялся
     v.moon = tall ? [hw * .66, -v.up + 128, .8] : [Math.min(hw * .64, 560), -v.up + 138, 1.05];
     v.sky = tall ? [-hw + 14, -v.up + 96, .72] : [-Math.min(hw * .86, 720), -v.up + 54, 1.15]; // созвездие козы: левый верхний угол и масштаб
     return v;
@@ -252,7 +252,7 @@ window.Glade = (() => {
       p.z = Math.abs(Math.sin(p.ph)) * 5 * p.mv; p.rot = Math.sin(p.ph) * .055 * p.mv + (p.lean || 0) * .1;
       const br = Math.sin(T * 2.2 + p.i * 1.3), beat = Math.sin(T / .6 * Math.PI); p.sq = br * .008; o.hy = br * .8; o.hr = Math.sin(T * 1.1 + p.i * 2.1) * .03;
       if (S.beat) { o.z = Math.abs(beat) * 4.5 * (1 - p.mv * .5); o.hr += beat * .05; }
-      if (!p.hold) { const sw = Math.sin(p.ph) * 10 * p.mv, id = Math.sin(T * 1.7 + p.i * 2.3) * 1.6; p.wl = [rl[0] - sw * .7 + id, rl[1] - Math.max(0, sw) * .9]; p.wr = p.staff ? rr : [rr[0] - sw * .7 - id, rr[1] - Math.max(0, -sw) * .9]; } // шаг — руки по очереди идут вперёд
+      { const sw = Math.sin(p.ph) * 10 * p.mv, id = Math.sin(T * 1.7 + p.i * 2.3) * 1.6; if (!(p.hold & 1)) p.wl = [rl[0] - sw * .7 + id, rl[1] - Math.max(0, sw) * .9]; if (!(p.hold & 2)) p.wr = p.staff ? rr : [rr[0] - sw * .7 - id, rr[1] - Math.max(0, -sw) * .9]; } // шаг — руки по очереди идут вперёд
       if (T < p.cheer) { const a = T * 8.5 + p.i * 1.9, q = Math.sin(a) * 11, e = Math.cos(a) * 4; p.wl = [-36 + q, -122 + e]; p.wr = [36 + q, -122 - e]; o.z = Math.abs(Math.sin(T * 7 + p.i)) * 13; } // машут над головой из стороны в сторону
       if (p.pose !== undefined) pose(p);
       stage(p); if (p.act) ACTS[p.act.k].f(p, (T - p.act.t) * p.act.sp, o, p.act);
@@ -465,7 +465,7 @@ window.Glade = (() => {
       g.globalAlpha = 1;
     } drawAngel(g); if (night && g === ctx) g.drawImage(trace, 0, 0, V.W, V.H); casts(g); // при огнях следы лежат отдельным слоем под холстом, ночью рисуем их сюда
     for (const p of actors) if ((p.person && p.mode !== 'ride') || (p.kind === 'kid' && !p.hid)) shadow(g, p.x, p.y, 36 * p.s * dep(p.y), 1 - (p.z + (p.o?.z || 0)) / 260);
-    for (const p of actors.filter(p => p.draw && !(p.person && p.mode === 'ride') && !(S.group && g !== ctx && (p.kind === 'troika' || p.kind === 'staff'))).concat(S.links || []).sort((a, b) => a.y - b.y)) p.draw(p, g);
+    for (const p of actors.filter(p => p.draw && !(p.person && p.mode === 'ride') && !(S.group && g !== ctx && (p.kind === 'troika' || p.kind === 'staff'))).sort((a, b) => a.y - b.y)) p.draw(p, g);
     drawParts(g, '');
     if (S.dim > .02 && g === ctx) { // луч на того, кто шалит: вокруг темнеет
       const p = S.dimP, X = V.cx + p.x * V.k, Yy = V.cy + (p.y - 62) * V.k, r = g.createRadialGradient(X, Yy, 105 * V.k, X, Yy, 400 * V.k); r.addColorStop(0, '#050a3000'); r.addColorStop(1, '#050a30a8');
@@ -519,20 +519,13 @@ window.Glade = (() => {
     const q = r => 1 - Math.exp(-dt * r); R.w = lerp(R.w, w, q(5)); R.a += R.w * dt; R.c = lerp(R.c, c, q(8)); R.up = lerp(R.up, up, q(8));
   }
   const slot = n => () => { const R = S.ring, a = R.a + n / S.order.length * TAU; return [Math.cos(a) * V.RX * R.c, Math.sin(a) * V.RY * R.c]; };
-  /* круг вокруг ёлки широкий, за руки не взяться: соседи держат общую гирлянду из мишуры, пока они рядом и никто не отвлёкся */
-  const handPx = (p, d) => { const h = d < 0 ? p.al : p.ar, s = dep(p.y) * p.s, r = p.rot + (p.o?.rot || 0), c = Math.cos(r), n = Math.sin(r); return [V.cx + (p.x + (h[0] * c - h[1] * n) * s) * V.k, V.cy + (p.y - p.z - (p.o?.z || 0) + (h[0] * n + h[1] * c) * s) * V.k]; };
-  function drawLink(l, g) {
-    const [x0, y0] = handPx(l.a, l.da), [x1, y1] = handPx(l.b, -l.da), k = V.k, mx = (x0 + x1) / 2, D = Math.hypot(x1 - x0, y1 - y0), my = (y0 + y1) / 2 + D * .3; if (D < 12 * k) return; // руки сошлись — мишура не нужна
-    const line = (c, w) => { g.strokeStyle = c; g.lineWidth = w * k; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, x1, y1); g.stroke(); };
-    g.lineCap = 'round'; line('#8f6a14', 3.6); g.setLineDash([1.6 * k, 4.4 * k]); line('#ffcf52', 7.5); g.lineDashOffset = 3 * k; line('#fff3c0', 4.4); g.lineDashOffset = 0; g.setLineDash([]);
-  }
-  function hands() {
-    const O = S.order, n = O.length, ok = p => p.mode === 'dance' && !p.pend && !p.far && !(T < p.cheer); for (const p of O) p.hold = 0; S.links = []; if (!S.free || S.group) return;
+  function hands() { // соседи берутся за руки, когда дотягиваются друг до друга и никто не отвлёкся; не дотягиваются — руки свободны
+    const O = S.order, n = O.length, ok = p => p.mode === 'dance' && !p.pend && !p.far && !(T < p.cheer); for (const p of O) p.hold = 0; if (!S.free || S.group) return;
     for (let i = 0; i < n; i++) {
-      const a = O[i], b = O[(i + 1) % n]; if (!ok(a) || !ok(b) || Math.hypot(a.x - b.x, a.y - b.y) > 250) continue;
-      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, h = 54 + S.ring.up * 64 + Math.abs(Math.sin(T / .6 * Math.PI)) * 5; a.hold = b.hold = 1;
-      for (const [p, o] of [[a, b], [b, a]]) { const s = dep(p.y), d = o.x < p.x ? -1 : 1; p[d < 0 ? 'wl' : 'wr'] = [d * Math.max(14, Math.abs(mx - p.x) / s), (my - p.y + p.z) / s - h]; } // тянутся к середине, насколько хватает руки
-      S.links.push({kind: 'link', a, b, da: b.x < a.x ? -1 : 1, y: Math.max(a.y, b.y) + .1, draw: drawLink});
+      const a = O[i], b = O[(i + 1) % n]; if (!ok(a) || !ok(b)) continue;
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, h = 60 + S.ring.up * 52 + Math.abs(Math.sin(T / .6 * Math.PI)) * 4, aim = (p, o) => { const s = dep(p.y), d = o.x < p.x ? -1 : 1; return [d, d * Math.max(14, Math.abs(mx - p.x) / s), (my - p.y + p.z) / s - h]; };
+      const far = (p, [d, hx, hy]) => { const [sx, sy, R] = shoulder(p); return Math.hypot(hx - d * sx, hy - sy) > R + 8; }, ta = aim(a, b), tb = aim(b, a); if (far(a, ta) || far(b, tb)) continue;
+      a[ta[0] < 0 ? 'wl' : 'wr'] = [ta[1], ta[2]]; b[tb[0] < 0 ? 'wl' : 'wr'] = [tb[1], tb[2]]; a.hold |= ta[0] < 0 ? 1 : 2; b.hold |= tb[0] < 0 ? 1 : 2; // 1 — занята левая рука, 2 — правая
     }
   }
 
