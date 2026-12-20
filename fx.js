@@ -8,6 +8,17 @@ window.FX = (() => {
   let enabled = !reduce && localStorage.getItem('fx') !== 'off';
   const rnd = (a, b) => a + Math.random() * (b - a);
 
+  /* Точки (снежинки, звёзды, искры) рисуются готовыми картинками-кружками нескольких размеров.
+     Заливать контуры в каждом кадре нельзя: один контур из сотни кружков на весь экран
+     видеокарта каждый раз растрирует заново, и на 144 Гц это съедает треть кадров. */
+  const DOT_SIZES = [6, 12, 24, 48], dotSets = {};
+  const dotSet = c => dotSets[c] || (dotSets[c] = DOT_SIZES.map(n => { const cv = document.createElement('canvas'); cv.width = cv.height = n + 2; const g = cv.getContext('2d'); g.fillStyle = c; g.beginPath(); g.arc(n / 2 + 1, n / 2 + 1, n / 2, 0, 6.2832); g.fill(); return cv; }));
+  // кружок радиуса r (в пикселях страницы) цвета c; прозрачность берётся из ctx.globalAlpha
+  function dot(ctx, x, y, r, c = '#fff') {
+    const set = dotSet(c), d = r * 2 * DPR; let i = 0; while (i < 3 && DOT_SIZES[i] < d) i++;
+    const n = DOT_SIZES[i], q = r * (n + 2) / n; ctx.drawImage(set[i], x - q, y - q, q * 2, q * 2);
+  }
+
   /* ---------- общий холст поверх всего ---------- */
   const top = document.createElement('canvas');
   top.className = 'fx-top'; top.setAttribute('aria-hidden', 'true');
@@ -76,15 +87,12 @@ window.FX = (() => {
       for (let i = 0; i < n; i++) fall.push({x: p.x + rnd(-14, 14) * p.k, y: p.y + rnd(-4, 4), vx: rnd(-.5, .5), vy: rnd(-.6, .4), r: rnd(1, 2.8) * Math.max(.6, p.k * 1.2), ph: rnd(0, 6.28), life: rnd(.8, 1.2), d: rnd(0, 18)});
     }
   }
-  const BUCKETS = 6, bucketPaths = [];
   function drawTop(k) {
     tc.clearRect(0, 0, W, H);
     wind *= Math.pow(0.96, k);
     const t = performance.now() / 1000;
     while (flakes.length < flakeCount()) flakes.push(makeFlake(-10));
     tc.fillStyle = '#fff';
-    // снежинки одной яркости рисуются одним контуром: шесть заливок вместо ста семидесяти
-    for (let b = 0; b < BUCKETS; b++) bucketPaths[b] = new Path2D();
     for (const f of flakes) {
       f.y += f.vy * k;
       f.x += (Math.sin(t * f.sw + f.ph) * 0.4 * (0.4 + f.z) + wind * (0.5 + f.z)) * k;
@@ -93,16 +101,13 @@ window.FX = (() => {
       if (d2 < 3600) { f.x += dx / 30 * k; f.y += dy / 60 * k; }
       if (f.y > H + 6) Object.assign(f, makeFlake(-6));
       if (f.x > W + 6) f.x = -6; else if (f.x < -6) f.x = W + 6;
-      const p = bucketPaths[Math.min(BUCKETS - 1, Math.floor(f.z * BUCKETS))];
-      p.moveTo(f.x + f.r, f.y); p.arc(f.x, f.y, f.r, 0, 6.283);
+      tc.globalAlpha = f.a; dot(tc, f.x, f.y, f.r);
     }
-    for (let b = 0; b < BUCKETS; b++) { tc.globalAlpha = 0.35 + (b + .5) / BUCKETS * 0.6; tc.fill(bucketPaths[b]); }
     for (let i = sparks.length - 1; i >= 0; i--) {
       const s = sparks[i];
       s.x += s.vx * k; s.y += s.vy * k; s.life -= 0.025 * k;
       if (s.life <= 0) { sparks.splice(i, 1); continue; }
-      tc.globalAlpha = s.life; tc.fillStyle = s.c;
-      tc.beginPath(); tc.arc(s.x, s.y, s.r * s.life + .4, 0, 6.283); tc.fill();
+      tc.globalAlpha = s.life; dot(tc, s.x, s.y, s.r * s.life + .4, s.c);
     }
     for (let i = confetti.length - 1; i >= 0; i--) {
       const p = confetti[i];
@@ -122,7 +127,7 @@ window.FX = (() => {
       p.vy = Math.min(p.vy + .06 * k, 2.6); p.x += (p.vx + Math.sin(t * 3 + p.ph) * .35) * k; p.y += p.vy * k; p.life -= .006 * k;
       if (p.life <= 0 || p.y > H + 10) { fall.splice(i, 1); continue; }
       tc.globalAlpha = Math.min(1, p.life * 1.6) * .95;
-      tc.beginPath(); tc.arc(p.x, p.y, p.r, 0, 6.283); tc.fill();
+      dot(tc, p.x, p.y, p.r);
     }
     tc.globalAlpha = 1;
   }
@@ -154,26 +159,19 @@ window.FX = (() => {
       embers.push({x: r.x, y: r.y, px: r.x, py: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, decay: rnd(.009, .016), c: i % 3 ? r.c : c2});
     }
   }
-  const LV = 10, starPaths = [];
   function drawSky(now, k = 1) {
     sc.globalCompositeOperation = 'source-over';
     sc.clearRect(0, 0, SW, SH);
     const t = now / 1000;
     sc.fillStyle = '#fff';
-    // звёзды с близкой яркостью — одним контуром (10 уровней на глаз не отличить от плавных)
-    for (let b = 0; b < LV; b++) starPaths[b] = new Path2D();
-    for (const s of stars) {
-      const a = Math.abs(Math.sin(t * s.sp + s.ph)), p = starPaths[Math.min(LV - 1, Math.floor(a * LV))];
-      p.moveTo(s.x + s.r, s.y); p.arc(s.x, s.y, s.r, 0, 6.283);
-    }
-    for (let b = 0; b < LV; b++) { sc.globalAlpha = .25 + .75 * (b + .5) / LV; sc.fill(starPaths[b]); }
+    for (const s of stars) { sc.globalAlpha = .25 + .75 * Math.abs(Math.sin(t * s.sp + s.ph)); dot(sc, s.x, s.y, s.r); }
     if (now > nextLaunch) { launch(); nextLaunch = now + rnd(900, 2400); }
     sc.globalCompositeOperation = 'lighter';
     for (let i = rockets.length - 1; i >= 0; i--) {
       const r = rockets[i];
       r.y += r.vy * k; r.vy *= Math.pow(0.985, k); r.x += Math.sin(r.y / 20) * .3 * k;
       sc.globalAlpha = 1; sc.fillStyle = '#ffe9b0';
-      sc.beginPath(); sc.arc(r.x, r.y, 2, 0, 6.283); sc.fill();
+      dot(sc, r.x, r.y, 2, '#ffe9b0');
       sc.globalAlpha = .35; sc.fillRect(r.x - .8, r.y, 1.6, 18);
       if (r.y <= r.ty || r.vy > -1.5) { explode(r); rockets.splice(i, 1); }
     }
@@ -209,17 +207,15 @@ window.FX = (() => {
   // холст со своей отрисовкой, но в том же неторопливом ритме
   const layer = (canvas, place, draw) => twinkle(canvas, null, place, false, draw);
   function drawTwinkle(tw, now) {
-    const {ctx, m, items} = tw, t = reduce ? -1 : (now - tw.t0) / 1000, paths = [];
+    const {ctx, m, items} = tw, t = reduce ? -1 : (now - tw.t0) / 1000;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, tw.w, tw.h); ctx.fillStyle = '#fff';
     if (tw.draw) { tw.draw(ctx, m, t); return; }
     for (const s of items) {
       const u = t - s.d, al = u <= 0 ? s.a : s.a + (s.b - s.a) * (1 - Math.cos(u / s.T * 6.2832)) / 2;
-      const b = Math.round(al * 20), p = paths[b] || (paths[b] = new Path2D());
       const x = s.x * m.k * (m.kx || 1) + m.ox, y = s.y * m.k * (m.ky || 1) + m.oy, r = s.r * (m.kr || m.k);
       if (x < -4 || x > tw.w + 4) continue;
-      p.moveTo(x + r, y); p.arc(x, y, r, 0, 6.2832);
+      if (al > .02) { ctx.globalAlpha = Math.min(1, al); dot(ctx, x, y, r); }
     }
-    paths.forEach((p, b) => { ctx.globalAlpha = b / 20; ctx.fill(p); });
   }
 
   // k — длительность кадра в долях 1/60 с: на экранах 120 Гц снег не летит вдвое быстрее, при подтормаживании не замедляется

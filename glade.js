@@ -100,6 +100,8 @@ window.Glade = (() => {
       const a = m[3] * Math.PI / 180; res.spots[m[4]] ||= glowSpot(96, [[0, '#ffffffe6'], [.2, m[4] + 'bf'], [1, m[4] + '00']]); res.tint[m[4]] ||= soft(m[4], 'c8');
       return {x: (+m[1] - 12 * Math.sin(a) - 300) * TS, y: (+m[2] + 12 * Math.cos(a) - 708) * TS, c: m[4], T: rnd(1.3, 2.9), d: rnd(0, 6)};
     });
+    // лампочки гирлянд — готовыми картинками: заливка фигур в каждом кадре стоит видеокарте трети кадров
+    res.dots = {}; for (const c of [...Object.keys(res.spots), '#39415c']) { const d = res.dots[c] = canvas(32, 46), g = d.getContext('2d'); g.fillStyle = c; g.beginPath(); g.ellipse(16, 23, 16, 23, 0, 0, TAU); g.fill(); }
     { const c = res.cast = canvas(160, 64), g = c.getContext('2d'); g.translate(26, 32); g.scale(1, .42); const r = g.createRadialGradient(0, 0, 0, 46, 0, 70); r.addColorStop(0, '#1c2a74d8'); r.addColorStop(.4, '#26367f80'); r.addColorStop(1, '#2b3c8600'); g.fillStyle = r; g.fillRect(-26, -80, 160, 160); } // длинная тень: густая у ног, тает вдаль
     const rim = (p, d, R) => { // тёплая кромка с той стороны, где ёлка
       const c = canvas(p.c.width, p.c.height), g = c.getContext('2d'), k = c.width / p.w, r = g.createLinearGradient((-p.x + d * R) * k, 0, -p.x * k, 0); r.addColorStop(0, '#ffc878e0'); r.addColorStop(.3, '#ffc87878'); r.addColorStop(1, '#ffc87800');
@@ -424,7 +426,7 @@ window.Glade = (() => {
     for (const d of [-1, 1]) {
       const x1 = d * ex, cx = x1 * .5; g.strokeStyle = '#0b1534'; g.lineWidth = 1.6 * V.k; g.beginPath(); g.moveTo(V.cx, V.cy + y0 * V.k); g.quadraticCurveTo(V.cx + cx * V.k, V.cy + cy * V.k, V.cx + x1 * V.k, V.cy + y1 * V.k); g.stroke();
       for (let i = 1; i < n; i++) {
-        const t = i / n, q = 1 - t, px = V.cx + (2 * q * t * cx + t * t * x1) * V.k, py = V.cy + (q * q * y0 + 2 * q * t * cy + t * t * y1 + 5) * V.k, c = cs[(i + (d > 0 ? 2 : 0)) % cs.length], r = 4.4 * V.k; g.fillStyle = on ? c : '#39415c'; g.beginPath(); g.ellipse(px, py, r * .8, r * 1.15, 0, 0, TAU); g.fill();
+        const t = i / n, q = 1 - t, px = V.cx + (2 * q * t * cx + t * t * x1) * V.k, py = V.cy + (q * q * y0 + 2 * q * t * cy + t * t * y1 + 5) * V.k, c = cs[(i + (d > 0 ? 2 : 0)) % cs.length], r = 4.4 * V.k; g.drawImage(art.dots[on ? c : '#39415c'], px - r * .8, py - r * 1.15, r * 1.6, r * 2.3);
         if (on) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = on * (.55 + .35 * Math.sin(T * 2 + i * 1.7)); g.drawImage(art.spots[c], px - r * 4, py - r * 4, r * 8, r * 8); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
       }
     }
