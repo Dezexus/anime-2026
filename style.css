@@ -373,6 +373,8 @@ html.intro-on .dock{display:none}
 /* ===== рисованная сцена: деревня, ёлка, гирлянда, подарки ===== */
 .win{fill:#1c2340;transition:fill .6s;transition-delay:var(--wd)}
 .intro.lit .win{fill:#ffcf5c}
+/* на телефоне окно загорается в два шага: плавное загорание перерисовывает весь рисунок деревни каждый кадр, а домики там едва видны */
+@media(max-width:700px),(hover:none) and (pointer:coarse){.win{transition-timing-function:steps(2,jump-end)}}
 .wglow{transition:opacity 1.2s .8s}.intro:not(.lit) .wglow{opacity:0}
 .smoke{border-radius:50%;background:radial-gradient(closest-side,#e9effcf2,#d5dff599 55%,#d5dff500);opacity:0;animation:smoke 5s ease-out infinite;animation-delay:var(--sd)}
 @keyframes smoke{15%{opacity:.4}to{opacity:0;transform:translate(18px,-70px) scale(3)}}

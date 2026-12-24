@@ -1222,7 +1222,7 @@ function shootingStar() {
   el.addEventListener('animationend', () => el.remove());
   $('intro-stars').appendChild(el);
   // подсказка у первой падающей звезды, один раз
-  if (lit && !shootingStar.told) { shootingStar.told = true; const r = el.getBoundingClientRect(), under = document.querySelector('.intro-title').getBoundingClientRect().bottom + 44; setTimeout(() => whisper(r.left - 120, Math.max(r.top + 90, under), 'загадай желание'), 500); }
+  if (lit && !shootingStar.told && !$('intro').classList.contains('op-hold')) { shootingStar.told = true; const r = el.getBoundingClientRect(), under = document.querySelector('.intro-title').getBoundingClientRect().bottom + 44; setTimeout(() => whisper(r.left - 120, Math.max(r.top + 90, under), 'загадай желание'), 500); }
 }
 setInterval(shootingStar, 3800);
 
@@ -1270,19 +1270,23 @@ function lightUp(fast) {
   if (lit) return;
   lit = true;
   intro.classList.toggle('fast', fast);
+  // заставка-опенинг (op.js): пока она идёт, заголовок и подарки ждут
+  const hasOp = !fast && !!OP, full = hasOp && OP.want();
+  intro.classList.toggle('op-hold', full); if (full) OP.prep();
   intro.classList.remove('dark'); intro.classList.add('lit');
   if (fast) { tree.instant(); intro.classList.add('star-on'); setTimeout(() => SND.music.start(), 600); callKid(3000); return; }
   const dur = tree.SPARK_DUR;
   // искра бежит по гирлянде — мелодия поднимается вместе с ней
   ['C5', 'D5', 'E5', 'G5', 'A5', 'C6'].forEach((n, i) => SND.bell(SND.N[n], dur / 1000 * (i / 6) ** .8, 2.2, .026));
-  tree.ignite(() => {
+  tree.ignite(() => { const fin = () => {
+    intro.classList.remove('op-hold'); intro.classList.toggle('op-done', full);
     intro.classList.add('star-on');
     SND.arp(['C4', 'G4', 'C5', 'E5', 'G5'], .05, .03); SND.bell(SND.N.E6, .35, 3, .012); SND.jingle(.3, .007, 14); SND.sparkle(.01);
     setTimeout(() => SND.music.start(), 3200); callKid(5500);
     const st = tree.star();
     FX.burst(st.x, st.y, 130, 1.25, ['#ffe08a', '#fff6cf', '#f2c14e', '#ffffff']);
     [[.18, .2], [.82, .18], [.5, .08]].forEach(([x, y], k) => setTimeout(() => FX.burst(innerWidth * x, innerHeight * y, 90), 350 + k * 300));
-  });
+  }; hasOp ? OP.hit(full, fin) : fin(); });
 }
 $('r-btn').addEventListener('click', e => { e.stopPropagation(); tap(); });
 intro.addEventListener('click', e => {
@@ -1473,6 +1477,7 @@ const tree = (() => {
     star() { const r = document.querySelector('.tree-star .star-facets').getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2}; },
   };
 })();
+const OP = window.makeOP && window.makeOP({Y, $, esc, SND, tree, GIFT}); // заставка-опенинг, op.js
 drawStars();
 let ti = 0;
 function setTitle(el) { if (nyHere()) el.textContent = 'С Новым годом!'; el.innerHTML = [...el.textContent].map(c => c === ' ' ? ' ' : `<span class="ch" style="--i:${ti++}">${esc(c)}</span>`).join(''); }

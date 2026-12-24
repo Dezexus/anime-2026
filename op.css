@@ -1,0 +1,39 @@
+/* ===== заставка после «Ёлочка, гори!»: вихрь постеров года (op.js) ===== */
+/* пока идёт заставка, заголовок, подарки и нижняя строка ждут */
+.intro.op-hold .intro-top,.intro.op-hold .intro-bottom{visibility:hidden}
+.intro.op-hold .gift,.intro.op-hold .intro-title .ch{animation:none}
+/* после заставки заголовок выходит сразу. Задержки задаём самим элементам: переменная на всей сцене заставила бы браузер пересчитать стили у каждой детали рисунка */
+.intro.op-done:not(.fast) .intro-title .ch{animation-delay:calc(var(--i)*45ms + .3s)}
+.intro.op-done:not(.fast) .intro-k{transition-delay:.5s}
+.intro.op-done:not(.fast) .intro-bottom{transition-delay:.9s}
+.intro.op-done:not(.fast) .gift{animation:none;opacity:1}
+.intro .gift.op-in,.intro.op-hold .gift.op-in,.intro.op-done:not(.fast) .gift.op-in{opacity:1;animation:op-gift .6s cubic-bezier(.25,1.6,.4,1) both}
+@keyframes op-gift{from{opacity:0;transform:scale(.2) translateY(30px)}60%{opacity:1}}
+
+.op-cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .4s}
+.op-back{z-index:0}
+.op-front{z-index:4}
+.op-cv.out{opacity:0}
+.op-ui{position:absolute;inset:0;z-index:4;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.op-skip{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));border:1px solid #ffffff35;background:#0a1330aa;color:#dfe6f7;border-radius:20px;padding:7px 14px;font:600 13px Manrope,sans-serif;min-height:36px;cursor:pointer;opacity:0;transition:opacity .5s}
+.op-ui.on .op-skip{opacity:.8}
+.op-cap{position:absolute;left:0;right:0;top:clamp(54px,7vh,80px);margin:0;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:.1em .45em;padding:0 70px;text-align:center;color:#fff;text-shadow:0 2px 14px #000c;opacity:0;transform:translateY(-12px);transition:opacity .6s,transform .6s}
+.op-cap.on{opacity:1;transform:none}
+.op-cap .script{flex-basis:100%;font-size:clamp(19px,3.1vmin,34px);color:#fff6cf}
+.op-cap b{font:400 clamp(30px,6vmin,66px)/1 var(--display);color:var(--gold);font-variant-numeric:tabular-nums;min-width:2.6em;text-align:right}
+.op-cap em{font:800 clamp(14px,2.2vmin,22px) Manrope,sans-serif;font-style:normal;color:#dfe6f7;min-width:5em;text-align:left}
+
+/* вспышка звезды: крестовой блик и кольцо света */
+.op-flare{position:absolute;z-index:3;width:0;height:0;pointer-events:none;animation:op-life 1.3s linear}
+@keyframes op-life{to{opacity:1}}
+.op-flare i{position:absolute;left:-46vmin;top:-.35vmin;width:92vmin;height:.7vmin;border-radius:50%;background:radial-gradient(closest-side,#fff,#ffe9a8 30%,transparent);transform:scaleX(0);animation:op-ray 1s cubic-bezier(.1,.8,.2,1) both}
+.op-flare i+i{left:-.35vmin;top:-30vmin;width:.7vmin;height:60vmin;transform:scaleY(0);animation-name:op-ray-v}
+.op-flare b{position:absolute;left:-60vmin;top:-60vmin;width:120vmin;height:120vmin;border-radius:50%;background:radial-gradient(closest-side,transparent 90%,#f2c14e55 94%,#fff6cf 96.5%,#f2c14e55 98%,transparent);opacity:0;will-change:transform,opacity;animation:op-ring 1.2s cubic-bezier(.1,.7,.3,1) both}
+@keyframes op-ray{25%{transform:scaleX(1);opacity:1}to{transform:scaleX(.25);opacity:0}}
+@keyframes op-ray-v{25%{transform:scaleY(1);opacity:1}to{transform:scaleY(.25);opacity:0}}
+@keyframes op-ring{from{transform:scale(.02);opacity:.95}to{transform:scale(1);opacity:0}}
+@media(max-width:700px){
+  .op-cap{top:50px;padding:0 10px;gap:0 .4em}
+  .op-cap .script{font-size:17px;white-space:nowrap}
+  .op-cap b{font-size:28px}
+}
